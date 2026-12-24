@@ -293,7 +293,7 @@ class Ponte(QObject):
     @_safe
     def runAction(self, action):
         """Executa a ação de um aviso: "undoDelete:<id>", "undoRestore:<arquivo>", "undo:<ficha>",
-        "undoRename:<ficha>", "open:<id>"."""
+        "undoRename:<ficha>", "undoMany:<ficha>", "open:<id>"."""
         kind, _, arg = str(action).partition(":")
         if kind == "undoDelete":
             result = self.svc.undo_delete(int(arg))
@@ -314,6 +314,17 @@ class Ponte(QObject):
             count = self.svc.undo_rename(undo)
             self.dataChanged.emit()
             self.notice.emit("ok", f"Desfeito: “{undo['old']}” voltou em {catalog.plural(count, 'jogo', 'jogos')}.", "", "")
+            return {}
+        if kind == "undoMany":
+            undo = self._undo.pop(arg, None)
+            if undo is None:
+                raise ValueError("Não dá mais para desfazer essa ação.")
+            count = self.svc.undo_many(undo)
+            self._changed()
+            kept = len(undo) - count
+            rest = f" {catalog.plural(kept, 'jogo mudou', 'jogos mudaram')} depois disso e ficou como está." if kept == 1 else (
+                f" {kept} jogos mudaram depois disso e ficaram como estão." if kept else "")
+            self.notice.emit("ok", f"Desfeito em {catalog.plural(count, 'jogo', 'jogos')}.{rest}", "", "")
             return {}
         if kind == "undo":
             snap = self._undo.pop(arg, None)
@@ -506,6 +517,21 @@ class Ponte(QObject):
         self.notice.emit("undo", f"“{game['name']}” agora está em {game['statusLabel']}.{extra}", "Desfazer",
                          f"undo:{token}")
         return result
+
+    @Slot("QVariant", "QVariant", bool, result="QVariant")
+    @_safe
+    def updateMany(self, game_ids, data, dates):
+        """Muda situação, console ou gênero de vários jogos e oferece um só Desfazer para todos."""
+        result = self.svc.update_many(_plain(game_ids) or [], _plain(data) or {}, bool(dates))
+        if not result["changed"]:
+            self.notice.emit("info", "Nada mudou: esses jogos já estavam assim.", "", "")
+            return {"changed": 0}
+        self._note_created(result["created"])
+        token = self._remember_undo(result["undo"])
+        self._changed()
+        self.notice.emit("undo", f"{catalog.plural(result['changed'], 'jogo mudou', 'jogos mudaram')}.", "Desfazer",
+                         f"undoMany:{token}")
+        return {"changed": result["changed"]}
 
     @Slot(int, "QVariant", result="QVariant")
     @_safe

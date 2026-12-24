@@ -74,6 +74,7 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 | Ctrl+1 a Ctrl+5 | Início, Biblioteca, Diário, Estatísticas e Ajustes |
 | Tab, setas e Enter | Andar pela tela, escolher e abrir |
 | M | Ações rápidas do jogo escolhido na Biblioteca |
+| Espaço | Escolher vários jogos na Biblioteca |
 | ← → | Jogo anterior e próximo (na página do jogo) |
 | Esc ou Alt+← | Voltar |
 | Ctrl+V | Colar a capa copiada |

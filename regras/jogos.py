@@ -9,6 +9,8 @@ import store
 from regras.comum import (DATE_LABELS, MAX_COVER_BYTES, QUEUE, TEXT_LIMITS, _date_field, _duration_field, _flag,
                           _text, image_extension)
 
+MANY_FIELDS = ("status", "console", "genre", "subgenre")      # o que dá para mudar em vários jogos de uma vez
+
 
 class Jogos:
     # ------------------------------------------------------------------
@@ -205,24 +207,79 @@ class Jogos:
             filled = self.automatic_fields(row, data)
             changed = {k: data[k] for k in ("console", "genre", "subgenre") if data.get(k) and data[k] != row[k]}
             created = self._new_values(changed, data.get("genre", row["genre"]), taxonomy)
-            store.update_game(db, game_id, data)
-            if "hundred" in data or "hundred_on" in data:
-                store.sync_hundred_achievement(db, game_id)
-            name = data.get("name", row["name"])
+            self._write(db, row, data)
             status = data.get("status", row["status"])
-            if status != row["status"]:
-                store.log_activity(db, game_id, name, "status", from_status=row["status"], to_status=status)
-                if status not in QUEUE:
-                    queue = store.queue_ids(db)
-                    if game_id in queue:
-                        store.set_queue(db, [g for g in queue if g != game_id])
-            if data.get("hundred") and not row["hundred"]:
-                store.log_activity(db, game_id, name, "hundred")
             db.commit()
         # A data do 100% aparece do lado do botão; o aviso fica só para as datas de início e término.
         labels = {"started_on": "início", "finished_on": "término"}
         return {"game": self.game(game_id), "auto": [labels[f] for f in filled if f in labels],
                 "created": created, "statusChanged": status != row["status"]}
+
+    @staticmethod
+    def _write(db, row, data) -> None:
+        """Grava campos já conferidos e o que vem junto: conquista do 100%, histórico e lugar nos próximos."""
+        game_id = row["id"]
+        store.update_game(db, game_id, data)
+        if "hundred" in data or "hundred_on" in data:
+            store.sync_hundred_achievement(db, game_id)
+        name = data.get("name", row["name"])
+        status = data.get("status", row["status"])
+        if status != row["status"]:
+            store.log_activity(db, game_id, name, "status", from_status=row["status"], to_status=status)
+            if status not in QUEUE:
+                queue = store.queue_ids(db)
+                if game_id in queue:
+                    store.set_queue(db, [g for g in queue if g != game_id])
+        if data.get("hundred") and not row["hundred"]:
+            store.log_activity(db, game_id, name, "hundred")
+
+    def update_many(self, game_ids, raw: dict, dates=False) -> dict:
+        """Muda situação, console, gênero ou subgênero de vários jogos: ou todos mudam, ou nenhum.
+
+        O que vier vazio continua como está em cada jogo. `dates` anota hoje nas datas vazias, como na mudança de
+        um jogo só; fica desligado porque quem arruma muitos jogos de uma vez quase nunca os jogou hoje.
+        Devolve {"changed": quantos mudaram, "created": valores novos, "undo": ficha para undo_many}.
+        """
+        raw = {k: raw[k] for k in MANY_FIELDS if str(raw.get(k) or "").strip()}
+        ids = list(dict.fromkeys(int(g) for g in game_ids))
+        if not ids:
+            raise ValueError("Escolha pelo menos um jogo.")
+        if not raw:
+            raise ValueError("Escolha o que mudar: situação, console ou gênero.")
+        if "subgenre" in raw and "genre" not in raw:
+            raise ValueError("Escolha o gênero antes do subgênero.")
+        undo, new_values = [], {}
+        with self.db() as db:
+            taxonomy = self.taxonomy(db)
+            for game_id in ids:
+                row = self._row(db, game_id)
+                data = self.clean_fields(raw, taxonomy, current=row)
+                if dates:
+                    self.automatic_fields(row, data)
+                data = {k: v for k, v in data.items() if v != row[k]}
+                if not data:
+                    continue
+                before = self._undo_state(game_id, db)
+                self._write(db, row, data)
+                undo.append(self._undo_note(game_id, before, self._undo_state(game_id, db)))
+                new_values.update((k, data[k]) for k in ("console", "genre", "subgenre") if data.get(k))
+            created = self._new_values(new_values, catalog.canonical(raw.get("genre", ""), taxonomy["genres"]), taxonomy)
+            db.commit()
+        return {"changed": len(undo), "created": created, "undo": undo}
+
+    def undo_many(self, undo: list) -> int:
+        """Desfaz update_many. Jogo apagado ou que mudou de situação de novo fica como a pessoa deixou."""
+        back = 0
+        with self.db() as db:
+            # os lugares nos próximos voltam na ordem em que cada jogo saiu de lá
+            for note in reversed(undo):
+                row = db.execute("SELECT status FROM games WHERE id = ?", (note["id"],)).fetchone()
+                if row is None or ("status" in note["fields"] and row["status"] != note["fields"]["status"][1]):
+                    continue
+                self._undo_in(db, note)
+                back += 1
+            db.commit()
+        return back
 
     def touch_game(self, game_id) -> None:
         """"Ainda estou jogando": só marca que o jogo foi mexido hoje."""
@@ -235,8 +292,12 @@ class Jogos:
         """Muda a situação com um clique. Devolve (resultado, ficha para desfazer só o que esta ação mudou)."""
         before = self._undo_state(game_id)
         result = self.update_game(game_id, {"status": status})
-        after = self._undo_state(game_id)
-        return result, {
+        return result, self._undo_note(game_id, before, self._undo_state(game_id))
+
+    @staticmethod
+    def _undo_note(game_id, before, after) -> dict:
+        """A ficha para desfazer: só o que mudou entre os dois momentos."""
+        return {
             "id": game_id,
             "fields": {k: (old, after["fields"][k]) for k, old in before["fields"].items() if old != after["fields"][k]},
             "updated_at": (before["updated_at"], after["updated_at"]),
@@ -244,32 +305,38 @@ class Jogos:
                            and game_id not in after["queue"] else None,
             "activity": [a for a in after["activity"] if a not in before["activity"]]}
 
-    def _undo_state(self, game_id) -> dict:
-        with self.db() as db:
-            row = self._row(db, game_id)
-            return {"fields": {k: row[k] for k in store.EDITABLE_FIELDS}, "updated_at": row["updated_at"],
-                    "queue": store.queue_ids(db), "activity": [a["id"] for a in store.list_activity(db, game_id)]}
+    def _undo_state(self, game_id, db=None) -> dict:
+        if db is None:
+            with self.db() as conn:
+                return self._undo_state(game_id, conn)
+        row = self._row(db, game_id)
+        return {"fields": {k: row[k] for k in store.EDITABLE_FIELDS}, "updated_at": row["updated_at"],
+                "queue": store.queue_ids(db), "activity": [a["id"] for a in store.list_activity(db, game_id)]}
 
     def undo_quick_status(self, undo: dict) -> dict:
         """Desfaz a mudança de situação. O que a pessoa escreveu ou trocou depois dela continua como está."""
-        game_id = undo["id"]
         with self.db() as db:
-            row = self._row(db, game_id)
+            row = self._row(db, undo["id"])
             if "status" in undo["fields"] and row["status"] != undo["fields"]["status"][1]:
                 raise ValueError("A situação desse jogo já mudou de novo depois disso.")
-            store.update_game(db, game_id, {k: old for k, (old, new) in undo["fields"].items() if row[k] == new},
-                              touch=False)
-            if row["updated_at"] == undo["updated_at"][1]:
-                db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (undo["updated_at"][0], game_id))
-            store.sync_hundred_achievement(db, game_id)
-            for activity_id in undo["activity"]:
-                db.execute("DELETE FROM activity WHERE id = ?", (activity_id,))
-            queue = store.queue_ids(db)
-            if undo["queue_index"] is not None and game_id not in queue and len(queue) < store.QUEUE_MAX:
-                queue.insert(undo["queue_index"], game_id)
-                store.set_queue(db, queue)
+            self._undo_in(db, undo)
             db.commit()
-        return self.game(game_id)
+        return self.game(undo["id"])
+
+    def _undo_in(self, db, undo) -> None:
+        game_id = undo["id"]
+        row = self._row(db, game_id)
+        store.update_game(db, game_id, {k: old for k, (old, new) in undo["fields"].items() if row[k] == new},
+                          touch=False)
+        if row["updated_at"] == undo["updated_at"][1]:
+            db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (undo["updated_at"][0], game_id))
+        store.sync_hundred_achievement(db, game_id)
+        for activity_id in undo["activity"]:
+            db.execute("DELETE FROM activity WHERE id = ?", (activity_id,))
+        queue = store.queue_ids(db)
+        if undo["queue_index"] is not None and game_id not in queue and len(queue) < store.QUEUE_MAX:
+            queue.insert(undo["queue_index"], game_id)
+            store.set_queue(db, queue)
 
     def delete_game(self, game_id) -> dict:
         with self.db() as db:

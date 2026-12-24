@@ -7,6 +7,8 @@
   total ou dizer que aquele é o total certo.
 - **Histórico de jogatinas:** cada uma fica guardada com o dia e o tempo, na página do jogo e no diário. Dá para
   corrigir ou apagar, e o total acompanha.
+- **Vários jogos de uma vez:** na Biblioteca, "Escolher vários" deixa marcar jogos e mudar a situação, o console
+  ou o gênero de todos juntos, com um só Desfazer.
 - **Teclado:** a tecla Tab passa por tudo o que dá para clicar, as setas escolhem o jogo na Biblioteca e no
   Diário, Enter abre e M mostra as ações rápidas. A tela rola sozinha até o item escolhido.
 - **Leitor de tela:** botões, campos, capas e listas têm nome.

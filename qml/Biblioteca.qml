@@ -9,6 +9,9 @@ Item {
     property var constantes: app.constants()
     property bool filtrosAbertos: false
     property bool focoProprio: false     // voltou de um jogo aberto pelo teclado: o foco fica na lista
+    property bool escolhendo: false      // modo de escolher vários jogos para mudar de uma vez
+    property var escolhidos: ({})        // {id: true}
+    readonly property int quantosEscolhidos: Object.keys(escolhidos).length
     readonly property string vista: app.ui.view === "table" ? "table" : "grid"
     readonly property var args: Nav.libraryArgs
     readonly property string aba: args.status || ""
@@ -28,6 +31,7 @@ Item {
         var r = app.library(Nav.libraryArgs)
         if (r.error) { Nav.toast("error", r.error); return }
         dados = r
+        manterEscolhidos()
         var i = r.games.findIndex(function(g) { return g.id === escolhido })
         if (lista) lista.currentIndex = Math.max(0, i)
         Qt.callLater(function() { pagina.rolarPara(y) })
@@ -36,14 +40,38 @@ Item {
         var g = lista ? dados.games[lista.currentIndex] : null
         return g ? g.id : 0
     }
+    // Só fica escolhido o que está na tela: mudar um jogo que um filtro escondeu seria uma surpresa.
+    function manterEscolhidos() {
+        if (!quantosEscolhidos) return
+        var m = {}
+        dados.games.forEach(function(g) { if (escolhidos[g.id]) m[g.id] = true })
+        escolhidos = m
+    }
+    function alternar(id) {
+        var m = Object.assign({}, escolhidos)
+        if (m[id]) delete m[id]; else m[id] = true
+        escolhidos = m
+    }
+    function escolherTodos() {
+        var m = {}
+        dados.games.forEach(function(g) { m[g.id] = true })
+        escolhidos = m
+    }
+    function pararDeEscolher() { escolhendo = false; escolhidos = ({}) }
+    function clicado(g) { if (escolhendo) alternar(g.id); else Nav.openGame(g.id) }
+    function mudarEscolhidos() {
+        mudarVarios.abrir(dados.games.filter(function(g) { return escolhidos[g.id] }).map(function(g) { return g.id }))
+    }
     function descricao(g) {
-        return g.name + ", " + g.statusLabel + (g.console ? ", " + g.console : "") + (g.score ? ", nota " + g.score : "")
+        return (escolhidos[g.id] ? "Escolhido, " : "") + g.name + ", " + g.statusLabel + (g.console ? ", " + g.console : "") + (g.score ? ", nota " + g.score : "")
     }
     function teclaNaLista(event) {
         var g = dados.games[lista.currentIndex]
+        if (escolhendo && event.key === Qt.Key_A && event.modifiers === Qt.ControlModifier) { escolherTodos(); event.accepted = true; return }
         if (!g || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) return
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Nav.openGame(g.id)
-        else if ((event.key === Qt.Key_M || event.key === Qt.Key_Menu) && lista.currentItem) rapido.abrir(g, lista.currentItem.capaDele)
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) clicado(g)
+        else if (event.key === Qt.Key_Space) { escolhendo = true; alternar(g.id) }
+        else if (!escolhendo && (event.key === Qt.Key_M || event.key === Qt.Key_Menu) && lista.currentItem) rapido.abrir(g, lista.currentItem.capaDele)
         else if (event.key === Qt.Key_Home) lista.currentIndex = 0
         else if (event.key === Qt.Key_End) lista.currentIndex = dados.games.length - 1
         else return
@@ -98,7 +126,7 @@ Item {
     Connections { target: app; function onDataChanged() { pagina.carregar(true) } }
     Connections { target: Nav; function onLibraryArgsChanged() { pagina.carregar(false) } }
     onVistaChanged: Qt.callLater(function() { pagina.rolarPara(0) })
-    Keys.onEscapePressed: function(event) { if (filtrosAbertos) filtrosAbertos = false; else event.accepted = false }
+    Keys.onEscapePressed: function(event) { if (escolhendo) pararDeEscolher(); else if (filtrosAbertos) filtrosAbertos = false; else event.accepted = false }
 
     Item {
         id: miolo
@@ -127,6 +155,14 @@ Item {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                Botao {
+                    visible: pagina.dados.total > 0
+                    text: "Escolher vários"
+                    icone: "list-checks"
+                    dica: "Mudar a situação, o console ou o gênero de vários jogos de uma vez"
+                    tipo: pagina.escolhendo ? "ativo" : "secundario"
+                    onClicked: if (pagina.escolhendo) pagina.pararDeEscolher(); else pagina.escolhendo = true
+                }
                 Segmentos {
                     visible: pagina.vista === "grid"
                     compacto: true
@@ -265,6 +301,36 @@ Item {
                 }
             }
 
+            // Vários de uma vez
+            Rectangle {
+                Layout.fillWidth: true
+                visible: pagina.escolhendo
+                implicitHeight: 56
+                radius: Tema.raio
+                color: Tema.accentSoft
+                border.width: 1
+                border.color: Tema.alfa(Tema.accent, .45)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 10
+                    spacing: 8
+                    Rotulo {
+                        Layout.fillWidth: true
+                        font.weight: Font.DemiBold
+                        text: pagina.quantosEscolhidos === 0 ? "Clique nos jogos que quer mudar"
+                              : pagina.quantosEscolhidos + (pagina.quantosEscolhidos === 1 ? " jogo escolhido" : " jogos escolhidos")
+                    }
+                    Botao {
+                        visible: pagina.quantosEscolhidos < pagina.dados.games.length
+                        tipo: "fantasma"; text: "Escolher todos (" + pagina.dados.games.length + ")"; onClicked: pagina.escolherTodos()
+                    }
+                    Botao { visible: pagina.quantosEscolhidos > 0; tipo: "fantasma"; text: "Nenhum"; onClicked: pagina.escolhidos = ({}) }
+                    Botao { text: "Mudar…"; icone: "pencil"; tipo: "primario"; enabled: pagina.quantosEscolhidos > 0; onClicked: pagina.mudarEscolhidos() }
+                    Botao { tipo: "fantasma"; icone: "x"; dica: "Parar de escolher (Esc)"; onClicked: pagina.pararDeEscolher() }
+                }
+            }
+
             // Painel de filtros
             Rectangle {
                 Layout.fillWidth: true
@@ -342,14 +408,17 @@ Item {
                     width: grade.cellWidth
                     height: grade.cellHeight
                     readonly property int largura: width - 22
+                    readonly property bool marcado: pagina.escolhendo && !!pagina.escolhidos[modelData.id]
                     readonly property bool escolhido: GridView.isCurrentItem && grade.activeFocus
                     Accessible.role: Accessible.ListItem
                     Accessible.focusable: true
                     Accessible.name: pagina.descricao(cartao.modelData)
+                    Accessible.checkable: pagina.escolhendo
+                    Accessible.checked: marcado
                     readonly property var capaDele: capa
                     readonly property bool naFila: modelData.status === "backlog" || modelData.status === "wishlist"
                     HoverHandler { id: sobre }
-                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: rapido.abrir(cartao.modelData, capa) }
+                    TapHandler { acceptedButtons: Qt.RightButton; enabled: !pagina.escolhendo; onTapped: rapido.abrir(cartao.modelData, capa) }
                     Item {
                         id: corpo
                         width: cartao.largura
@@ -369,9 +438,9 @@ Item {
                                 anchors.fill: parent
                                 radius: Tema.raio
                                 color: "transparent"
-                                border.width: cartao.escolhido ? 4 : 2
+                                border.width: cartao.escolhido ? 4 : (cartao.marcado ? 3 : 2)
                                 border.color: Tema.accent
-                                visible: sobre.hovered || cartao.escolhido
+                                visible: sobre.hovered || cartao.escolhido || cartao.marcado
                                 opacity: cartao.escolhido ? 1 : .8
                             }
                             // lugar na fila "Próximos"
@@ -393,8 +462,18 @@ Item {
                                            font.weight: Font.ExtraBold; anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
+                            // marca de escolhido
+                            Rectangle {
+                                visible: pagina.escolhendo
+                                anchors { top: parent.top; left: parent.left; margins: 8 }
+                                width: 28; height: 28; radius: 7
+                                color: cartao.marcado ? Tema.accent : Tema.alfa(Tema.bg, .75)
+                                border.width: 2
+                                border.color: cartao.marcado ? Tema.accent : Tema.text2
+                                Icone { anchors.centerIn: parent; visible: cartao.marcado; nome: "check"; cor: Tema.accentInk; tamanho: 18 }
+                            }
                             Botao {
-                                visible: sobre.hovered
+                                visible: sobre.hovered && !pagina.escolhendo
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.margins: 8
@@ -408,7 +487,7 @@ Item {
                             anchors.fill: capa
                             z: -1
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Nav.openGame(cartao.modelData.id)
+                            onClicked: pagina.clicado(cartao.modelData)
                         }
                         Rotulo {
                             id: nomeJogo
@@ -418,7 +497,7 @@ Item {
                             text: cartao.modelData.name
                             font.weight: Font.Bold
                             font.pixelSize: 15
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(cartao.modelData.id) }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.clicado(cartao.modelData) }
                         }
                         RowLayout {
                             anchors.top: nomeJogo.bottom
@@ -547,12 +626,15 @@ Item {
                     required property int index
                     width: tabela.util
                     height: 60
+                    readonly property bool marcado: pagina.escolhendo && !!pagina.escolhidos[modelData.id]
                     readonly property bool escolhido: ListView.isCurrentItem && tabela.activeFocus
                     Accessible.role: Accessible.ListItem
                     Accessible.focusable: true
                     Accessible.name: pagina.descricao(linha.modelData)
+                    Accessible.checkable: pagina.escolhendo
+                    Accessible.checked: marcado
                     readonly property var capaDele: miniCapa
-                    color: areaLinha.containsMouse || escolhido ? Tema.surface : "transparent"
+                    color: marcado ? Tema.accentSoft : areaLinha.containsMouse || escolhido ? Tema.surface : "transparent"
                     radius: 8
                     border.width: escolhido ? 2 : 0
                     border.color: Tema.accent
@@ -563,12 +645,22 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: function(m) { if (m.button === Qt.RightButton) rapido.abrir(linha.modelData, miniCapa); else Nav.openGame(linha.modelData.id) }
+                        onClicked: function(m) { if (m.button === Qt.RightButton && !pagina.escolhendo) rapido.abrir(linha.modelData, miniCapa); else pagina.clicado(linha.modelData) }
                     }
                     Capa {
                         id: miniCapa
                         x: 8; y: 6; width: 32; height: 48; raio: 5
                         url: linha.modelData.cover; nome: ""; corBase: linha.modelData.consoleColor || Tema.surface3
+                    }
+                    // marca de escolhido
+                    Rectangle {
+                        visible: pagina.escolhendo
+                        x: 12; y: 18
+                        width: 24; height: 24; radius: 7
+                        color: linha.marcado ? Tema.accent : Tema.alfa(Tema.bg, .75)
+                        border.width: 2
+                        border.color: linha.marcado ? Tema.accent : Tema.text2
+                        Icone { anchors.centerIn: parent; visible: linha.marcado; nome: "check"; cor: Tema.accentInk; tamanho: 16 }
                     }
                     Row {
                         x: 56
@@ -707,4 +799,5 @@ Item {
     }
 
     AcoesRapidas { id: rapido }
+    MudarVarios { id: mudarVarios; onClosed: pagina.forceActiveFocus() }
 }
