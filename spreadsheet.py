@@ -180,6 +180,18 @@ def as_hundred(value):
     return 0, None
 
 
+HUNDRED_RE = re.compile(r"\b100\s*%|\bplatin(a|ei|ou|ado|ada)\b")
+NOT_HUNDRED_RE = re.compile(r"\b(nao|nem|nunca|sem|falt\w*|quase|perto|longe|menos|exceto|ainda|desisti\w*|quero|vou|"
+                            r"queria|tentar|tentei|tentando|rumo|pretendo|talvez|proxim\w*)\b|\?")
+
+
+def says_hundred(text) -> bool:
+    """A condição de zeramento afirma que fez 100%? Cada trecho entre vírgulas é lido sozinho, e um
+    trecho com negação ou intenção ("faltou pouco para 100%", "não platinei") não conta."""
+    parts = re.split(r"[,;.()/+\n]|\bmas\b|\be\b", catalog.key(text))
+    return any(HUNDRED_RE.search(p) and not NOT_HUNDRED_RE.search(p) for p in parts)
+
+
 # --------------------------------------------------------------------------
 # Leitura
 # --------------------------------------------------------------------------
@@ -263,7 +275,7 @@ def _read_games(ws, parsed, seen):
                 and status in catalog.QUEUE_STATUSES:
             parsed.queue.append((int(place), name, entry["console"]))
         entry["hundred"], entry["hundred_on"] = as_hundred(get("hundred")) if "hundred" in cols else (0, None)
-        if not entry["hundred"] and re.search(r"100\s*%|platin", catalog.key(entry["completion"])):
+        if not entry["hundred"] and says_hundred(entry["completion"]):
             entry["hundred"] = 1  # "100% das conquistas", "Platina"...
         if entry["hundred"] and not entry["hundred_on"]:
             entry["hundred_on"] = finished
