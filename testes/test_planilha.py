@@ -118,11 +118,18 @@ def test_planilha_antiga_sem_a_coluna_situacao(s, tmp_path):
         ("Terminado", "played"), ("Em Andamento", "playing")]
 
 
-@bug(8)
-def test_opiniao_mantem_os_paragrafos(s, planilha):
-    jogo(s, "Aurora", "played", finished_on="10/02/2026", review="Primeiro.\n\nSegundo.")
-    importar(s, planilha(s), manda=True)
-    assert consulta(s, "SELECT review FROM games") == [("Primeiro.\n\nSegundo.",)]
+def test_textos_longos_mantem_os_paragrafos(novo, planilha):
+    texto = "Primeiro.\n\n- um\n- dois  com espaço"
+    origem, destino = novo("origem"), novo("destino")
+    a = jogo(origem, "Aurora", "played", finished_on="10/02/2026", review=texto)
+    jogo(origem, "Castelo", "dropped", finished_on="10/02/2026", drop_reason=texto)
+    origem.add_replay(a, {"started_on": "01/04/2026", "finished_on": "05/04/2026", "note": texto})
+    arquivo = planilha(origem)
+    for s in (destino, origem):                    # numa biblioteca vazia e por cima da própria
+        importar(s, arquivo, manda=True)
+        assert consulta(s, "SELECT review FROM games WHERE name = 'Aurora'") == [(texto,)]
+        assert consulta(s, "SELECT drop_reason FROM games WHERE name = 'Castelo'") == [(texto,)]
+        assert consulta(s, "SELECT note FROM replays") == [(texto,)]
 
 
 @bug(9)

@@ -17,6 +17,8 @@
   motivo certo, e o espaço livre é conferido antes de começar.
 - **Planilha: jogo zerado sem data de término voltava como “Jogando”.** A aba “Jogos Zerados” ganhou a
   coluna Situação. Planilhas antigas continuam funcionando.
+- **Planilha: as opiniões perdiam os parágrafos** ao importar. Agora voltam como foram escritas, e o
+  mesmo vale para o motivo do abandono e as anotações das rejogadas.
 
 ## Consertos (o que estava errado na 6.0)
 

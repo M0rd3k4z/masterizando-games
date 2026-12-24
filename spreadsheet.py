@@ -91,6 +91,14 @@ def as_text(value):
     return text if text and text != "-" else None
 
 
+def as_long_text(value):
+    """Opinião, motivo e anotação: mantém os parágrafos como a pessoa escreveu."""
+    if not isinstance(value, str):
+        return as_text(value)
+    text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return text if text and text != "-" else None
+
+
 def as_date(value):
     if isinstance(value, datetime.datetime):
         return value.date().isoformat()
@@ -243,8 +251,8 @@ def _read_games(ws, parsed, seen):
             "score": as_score(get("score")),
             "difficulty": (as_text(get("difficulty")) or "").upper() or None,
             "completion": as_text(get("completion")),
-            "drop_reason": as_text(get("drop_reason")),
-            "review": as_text(get("review")) if "review" in cols else None,
+            "drop_reason": as_long_text(get("drop_reason")),
+            "review": as_long_text(get("review")) if "review" in cols else None,
             "estimate_seconds": as_hours(get("estimate")),
             "interest": as_interest(get("interest")) if status in catalog.QUEUE_STATUSES else None,
         }
@@ -286,7 +294,7 @@ def _read_replays(ws, parsed) -> bool:
             continue
         parsed.replays.append({
             "name": name, "console": as_text(cells[1]), "started_on": as_date(cells[2]),
-            "finished_on": as_date(cells[3]), "playtime_seconds": as_seconds(cells[4]), "note": as_text(cells[5]),
+            "finished_on": as_date(cells[3]), "playtime_seconds": as_seconds(cells[4]), "note": as_long_text(cells[5]),
         })
     return True
 
