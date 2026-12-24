@@ -33,6 +33,8 @@
   mudados em seguida ficam.
 - **“Renomear em todos os jogos” não tinha volta.** Agora guarda uma cópia antes, avisa quando os dois
   nomes vão se juntar e traz o botão “Desfazer”.
+- **Horas do ano:** a Retrospectiva mostrava um total diferente do Início. Agora as três telas usam a
+  mesma conta, com zerados, abandonados e rejogadas.
 
 ## Consertos (o que estava errado na 6.0)
 

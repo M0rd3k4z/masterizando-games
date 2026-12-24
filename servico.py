@@ -1131,6 +1131,7 @@ class Servico:
         played = [r for r in rows if r["status"] == "played"]
         done = [r for r in played if (r["finished_on"] or "")[:4] == year]
         done_prev = sum(1 for r in played if (r["finished_on"] or "")[:4] == prev)
+        summary = resumos.year_summary(rows, replays, year)      # a mesma conta do Início e do Resumo do ano
         started = [r for r in rows if (r["started_on"] or "")[:4] == year]
         year_replays = [r for r in replays if ((r["finished_on"] or r["started_on"] or ""))[:4] == year]
         hundred = [r for r in rows if r["hundred"] and (r["hundred_on"] or "")[:4] == year]
@@ -1150,6 +1151,8 @@ class Servico:
             day = rep["finished_on"] or rep["started_on"] or ""
             if len(day) >= 7:
                 month_seconds[int(day[5:7]) - 1] += rep["playtime_seconds"] or 0
+        for r in summary["dropped"]:
+            month_seconds[int(r["finished_on"][5:7]) - 1] += r["playtime_seconds"] or 0
         busiest = max(range(12), key=lambda i: (months[i], month_seconds[i])) if any(months) else None
         weekdays = Counter(date.fromisoformat(r["finished_on"]).weekday() for r in done if len(r["finished_on"] or "") == 10)
         consoles = Counter(r["console"] for r in done if r["console"]).most_common(1)
@@ -1159,7 +1162,6 @@ class Servico:
         first = min(done, key=lambda r: r["finished_on"], default=None)
         last = max(done, key=lambda r: r["finished_on"], default=None)
         reviews = sorted([r for r in done if (r["review"] or "").strip()], key=lambda r: len(r["review"]), reverse=True)
-        year_seconds = seconds(done) + sum((rep["playtime_seconds"] or 0) for rep in year_replays)
         weekday_names = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
         def pick(r, extra=""):
@@ -1177,7 +1179,7 @@ class Servico:
             "finishedPrev": done_prev,
             "finishedDelta": len(done) - done_prev,
             "started": len(started),
-            "timeYear": catalog.fmt_duration(year_seconds) or "0h",
+            "timeYear": catalog.fmt_hours(summary["seconds"]),
             "timeGames": catalog.fmt_duration(seconds(done)) or "0h",
             "replays": len(year_replays),
             "avg": catalog.fmt_number(avg) if avg else "",

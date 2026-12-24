@@ -1,4 +1,6 @@
 """Retrospectiva do ano. As datas são fixas, para o resultado não depender do dia em que o teste roda."""
+from datetime import date
+
 import pytest
 
 from apoio import bug, jogo
@@ -57,8 +59,11 @@ def test_ano_so_com_rejogada_tem_o_que_mostrar(s):
     assert s.retrospective(2024)["hasData"]
 
 
-@bug(15)
-def test_horas_iguais_ao_resumo_do_ano(s):
-    jogo(s, "Zerado", "played", finished_on="02/03/2024", playtime="10h")
-    jogo(s, "Largado", "dropped", finished_on="05/03/2024", playtime="5h")
-    assert s.retrospective(2024)["timeYear"] == s.year_summary(2024)["time"]
+def test_horas_iguais_nas_tres_telas(s):
+    ano = date.today().year
+    a = jogo(s, "Zerado", "played", finished_on=f"01/01/{ano}", playtime="10h20")
+    jogo(s, "Largado", "dropped", finished_on=f"01/01/{ano}", playtime="5h20")
+    s.add_replay(a, {"finished_on": f"01/01/{ano}", "playtime": "1h"})
+    r = s.retrospective(ano)
+    assert r["timeYear"] == s.year_summary(ano)["time"] == s.home()["year"]["time"] == "17h"
+    assert r["months"][0]["time"] == "16h 40min"
