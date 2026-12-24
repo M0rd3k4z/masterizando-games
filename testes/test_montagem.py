@@ -57,3 +57,11 @@ def test_confere_a_biblioteca_embutida(rodar, tmp_path, objdump, erro):
     fim = subprocess.run(["sh", str(tmp_path / "trecho.sh")], env=os.environ | {"PATH": str(tmp_path / "bin")},
                          capture_output=True, text=True)
     assert (fim.returncode, erro or "") == (1 if erro else 0, erro or "") and (erro or "") in fim.stderr
+
+
+def test_toda_pasta_de_codigo_do_app_entra_no_appimage():
+    raiz = ROTEIRO.parent.parent
+    copia = next(linha for linha in ROTEIRO.read_text(encoding="utf-8").splitlines() if linha.startswith("cp -r "))
+    pastas = {p.parent.name for p in raiz.glob("*/__init__.py")} | {p.parent.name for p in raiz.glob("*/Main.qml")}
+    assert {"regras", "qml"} <= pastas
+    assert all(f'"$SRC/{pasta}"' in copia for pasta in pastas)
