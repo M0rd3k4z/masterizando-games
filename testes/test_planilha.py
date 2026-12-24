@@ -1,9 +1,11 @@
 """Exportar e importar a planilha."""
+import datetime
+
 import openpyxl
 import pytest
 
 import backup
-from apoio import bug, consulta, jogo, nomes
+from apoio import consulta, jogo, nomes
 
 CAMPOS = ("name, status, console, genre, subgenre, started_on, finished_on, playtime_seconds, score, difficulty, "
           "completion, drop_reason, review, hundred, hundred_on, estimate_seconds, interest")
@@ -230,11 +232,13 @@ def test_zerado_pela_importacao_sai_dos_proximos(novo, planilha):
     assert [(j["name"], j["queuePos"]) for j in minha.queue()] == [("Bruma", 1)]
 
 
-@bug(20)
-def test_tempo_12_significa_12_horas(s, tmp_path):
+@pytest.mark.parametrize("escrito, horas", [
+    (12, 12), (12.5, 12.5), (300, 300), ("12", 12), ("12h30", 12.5), (0.5, 12), (1.5208333333, 36.5),
+    (datetime.time(12, 30), 12.5), (datetime.timedelta(hours=69), 69)])
+def test_numero_na_coluna_tempo_sao_horas(s, tmp_path, escrito, horas):
     livro = openpyxl.Workbook()
     livro.active.append(["Jogo", "Console", "Finalizado", "Tempo"])
-    livro.active.append(["Aurora", "PS5", "10/02/2026", 12])
+    livro.active.append(["Aurora", "PS5", "10/02/2026", escrito])
     livro.save(tmp_path / "manual.xlsx")
     importar(s, tmp_path / "manual.xlsx")
-    assert consulta(s, "SELECT playtime_seconds FROM games") == [(12 * 3600,)]
+    assert consulta(s, "SELECT playtime_seconds FROM games") == [(round(horas * 3600),)]
