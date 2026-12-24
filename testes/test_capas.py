@@ -1,7 +1,9 @@
 """Importação de capas em lote (`bulk_covers`): o nome do arquivo é o nome do jogo."""
+from pathlib import Path
+
 import pytest
 
-from apoio import bug, consulta, jogo, nomes, png
+from apoio import consulta, jogo, nomes, png
 
 
 @pytest.fixture
@@ -69,7 +71,32 @@ def test_nomes_sem_letras_latinas_nao_se_misturam(s, imagem):
     assert capa(s, "ゼルダ") and capa(s, "ポケモン") is None
 
 
-@bug(21)
 def test_imagem_grande_demais_diz_o_motivo(s, imagem):
-    textos = " ".join(m["text"] for m in s.bulk_covers([imagem("Grande.png", png(1) + b"0" * (21 * 1024 * 1024))]))
-    assert "20 MB" in textos
+    aviso, = s.bulk_covers([imagem("Grande.png", png(1) + b"0" * (21 * 1024 * 1024))])
+    assert aviso["text"] == "Passam do limite de 20 MB: Grande.png."
+    assert nomes(s) == []
+
+
+@pytest.mark.parametrize("ja_existem", [True, False], ids=["jogos do app", "jogos novos"])
+def test_disco_cheio_no_meio_diz_o_que_entrou_e_o_que_faltou(s, imagem, monkeypatch, ja_existem):
+    lote = [imagem(f"Jogo {n}.png", png(n)) for n in range(4)]
+    if ja_existem:
+        for n in range(4):
+            jogo(s, f"Jogo {n}", capa=100 + n)
+    gravar = Path.write_bytes
+
+    def encher(caminho, dados):
+        if caminho.parent == s.covers_dir and dados == png(2):
+            gravar(caminho, dados[:20])
+            raise OSError(28, "No space left on device")
+        return gravar(caminho, dados)
+    monkeypatch.setattr(Path, "write_bytes", encher)
+    mensagens = s.bulk_covers(lote, replace=True)
+    assert tipos(mensagens) == ["ok", "error"]
+    assert "2 " in mensagens[0]["text"] and "Jogo 0, Jogo 1" in mensagens[0]["text"]
+    assert mensagens[1]["text"] == ("Parei no meio: acabou o espaço no disco. Faltaram 2 imagem(ns): "
+                                    "Jogo 2.png, Jogo 3.png.")
+    assert capa(s, "Jogo 1") == png(1)
+    assert len(list(s.covers_dir.iterdir())) == (4 if ja_existem else 2)      # sem imagem cortada nem sobrando
+    if ja_existem:
+        assert capa(s, "Jogo 2") == png(102)

@@ -52,7 +52,7 @@ def make_zip(db_path, covers_dir, dest: Path) -> dict:
     """Escreve a cópia em `dest`. Usa a API de backup do SQLite (cópia consistente)."""
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    covers = 0
+    covers = missing = 0
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         snapshot = store.backup_to(db_path, Path(tmp) / DB_NAME)
         db = sqlite3.connect(snapshot)
@@ -70,7 +70,9 @@ def make_zip(db_path, covers_dir, dest: Path) -> dict:
                     # imagens já são comprimidas: guardar sem recomprimir é mais rápido
                     zf.write(path, f"{COVERS_IN_ZIP}/{name}", compress_type=zipfile.ZIP_STORED)
                     covers += 1
-    return {"games": games, "covers": covers}
+                else:
+                    missing += 1        # o jogo aponta para uma imagem que não está mais na pasta
+    return {"games": games, "covers": covers, "missing": missing}
 
 
 def verify_zip(path) -> None:
