@@ -1,4 +1,4 @@
-"""Vocabulário do Backlog Local, tirado da planilha "Jogos Zerados".
+"""Vocabulário do Zerei, tirado da planilha "Jogos Zerados".
 
 Notas, dificuldades, cores, consoles e a árvore Gênero → Tipo ficam aqui,
 junto com as funções que formatam e interpretam tempos e datas.

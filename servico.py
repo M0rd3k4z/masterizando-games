@@ -1,4 +1,4 @@
-"""Regras do Backlog Local, sem interface: o que cada tela pede e o que cada botão faz.
+"""Regras do Zerei, sem interface: o que cada tela pede e o que cada botão faz.
 
 As telas (QML) só falam com este módulo pela ponte (ponte.py). Tudo aqui devolve
 dicionários e listas simples, prontos para a tela, e levanta ValueError com a

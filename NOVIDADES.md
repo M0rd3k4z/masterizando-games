@@ -1,4 +1,13 @@
-# Novidades do Backlog Local 7.1
+# Novidades do Zerei 1.0
+
+- **Nome novo:** o Backlog Local agora se chama **Zerei**. É o mesmo aplicativo, com os mesmos dados: a pasta deles não
+  mudou de lugar, e as cópias antigas continuam abrindo.
+- **Numeração nova:** a contagem recomeça em 1.0. Ela é **mais nova** que a 7.0 e a 7.1, que eram do nome antigo.
+- **O nome aparece no topo** em mais tamanhos de janela, também com o cronômetro ligado.
+- **Cantos das imagens:** com a tela ampliada, sobrava uma pontinha de cor nos cantos da faixa do perfil. Não sobra mais.
+- O atalho do menu de aplicativos troca de nome sozinho na primeira abertura.
+
+# Quando se chamava Backlog Local: 7.1
 
 - **Cronômetro:** ligue em "Jogando agora" ou na página do jogo, pause, continue e, ao concluir a
   jogatina, confira o tempo antes de guardar. Aparece no topo em qualquer tela. O tempo é gravado a cada 10 segundos; se o
@@ -24,7 +33,7 @@
 - **"Dias de jornada"** conta desde o jogo mais antigo que você anotou, e não desde o dia do cadastro.
 - Os jogos e os totais de antes continuam iguais, e as cópias antigas continuam abrindo.
 
-# Novidades do Backlog Local 7.0
+# Quando se chamava Backlog Local: 7.0
 
 ## Correções depois da primeira 7.0 (dezembro de 2026)
 

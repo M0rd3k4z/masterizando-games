@@ -57,10 +57,12 @@ Item {
     }
     Image {
         id: img
+        // a imagem é feita em pontos da tela: com ampliação (125%...), o raio cresce junto
+        readonly property int raioNaTela: Math.round(capa.raio * Screen.devicePixelRatio)
         anchors.fill: parent
-        source: capa.arquivo ? "image://capa/" + capa.raio + "/" + capa.desfoque + "/" + capa.arquivo : ""
-        sourceSize: Qt.size(Math.max(1, Math.round(capa.width * Screen.devicePixelRatio)),
-                            Math.max(1, Math.round(capa.height * Screen.devicePixelRatio)))
+        source: capa.arquivo ? "image://capa/" + raioNaTela + "/" + capa.desfoque + "/" + capa.arquivo : ""
+        // sem multiplicar pela ampliação da tela: o Qt já faz isso ao pedir a imagem
+        sourceSize: Qt.size(Math.max(1, Math.round(capa.width)), Math.max(1, Math.round(capa.height)))
         asynchronous: true
         cache: true
         smooth: true

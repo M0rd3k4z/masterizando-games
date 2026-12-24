@@ -1,4 +1,4 @@
-"""Resumos e números do Backlog Local: diário, resumo do ano, medalhas, mapa de
+"""Resumos e números do Zerei: diário, resumo do ano, medalhas, mapa de
 atividade, saldo da fila, jogos parados e a sugestão de "O que jogar agora".
 
 Funções puras: recebem as linhas do banco (jogos, rejogadas, atividade) e devolvem

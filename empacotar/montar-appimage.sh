@@ -1,5 +1,5 @@
 #!/bin/sh
-# Monta o BacklogLocal-x86_64.AppImage (Linux, 64 bits): Python + Qt (PySide6) embutidos, sem navegador.
+# Monta o Zerei-x86_64.AppImage (Linux, 64 bits): Python + Qt (PySide6) embutidos, sem navegador.
 #
 # Uso: empacotar/montar-appimage.sh PYTHON.tar.gz APPIMAGETOOL RUNTIME RODAS LIBXCB_CURSOR [SAIDA]
 #   PYTHON.tar.gz  cpython-3.13.*-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
@@ -33,7 +33,7 @@ RUNTIME=$(readlink -f "$3")
 WHEELS=$(readlink -f "$4")
 XCB_CURSOR=$(readlink -f "$5")
 SRC=$(cd "$(dirname "$0")/.." && pwd)
-OUT=$(readlink -f "${6:-$SRC/BacklogLocal-x86_64.AppImage}")
+OUT=$(readlink -f "${6:-$SRC/Zerei-x86_64.AppImage}")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 APPDIR="$WORK/BacklogLocal.AppDir"
@@ -105,7 +105,7 @@ chmod 755 "$APPDIR/AppRun"
 cat > "$APPDIR/backlog-local.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
-Name=Backlog Local
+Name=Zerei
 GenericName=Diário de jogos
 Comment=Seu diário de jogos, sem internet
 Exec=AppRun

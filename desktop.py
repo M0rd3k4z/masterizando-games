@@ -8,8 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
-APP_NAME = "Backlog Local"
+APP_NAME = "Zerei"
 WM_CLASS = "BacklogLocal"
 
 
@@ -99,14 +100,14 @@ def remove_menu_entry() -> None:
 
 
 def refresh_menu_entry() -> None:
-    """Se o .AppImage mudou de lugar, o atalho passa a apontar para o lugar novo."""
+    """Se o .AppImage mudou de lugar ou o aplicativo mudou de nome, o atalho acompanha."""
     target = appimage_path()
     if target is None or not menu_entry_installed():
         return
     text = desktop_file().read_text("utf-8", "replace")
-    wanted = f"Exec={_quote_exec(target)}"
-    if wanted not in text.splitlines():
-        lines = [wanted if line.startswith("Exec=") else line for line in text.splitlines()]
+    wanted = {"Exec=": f"Exec={_quote_exec(target)}", "Name=": f"Name={APP_NAME}"}
+    lines = [wanted.get(line[:5], line) for line in text.splitlines()]
+    if lines != text.splitlines():
         desktop_file().write_text("\n".join(lines) + "\n", encoding="utf-8")
         _refresh_menus(desktop_file().parent)
 

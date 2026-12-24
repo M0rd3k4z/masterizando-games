@@ -1,0 +1,106 @@
+"""O aplicativo mudou de nome, mas continua achando os dados e o atalho de quem já o usava."""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import desktop
+
+RAIZ = Path(desktop.__file__).parent
+
+
+def test_a_pasta_dos_dados_continua_a_mesma(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert desktop.default_data_dir() == tmp_path / "backlog-local"
+
+
+def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
+    novo = tmp_path / "Zerei-x86_64.AppImage"
+    novo.write_bytes(b"x")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("APPIMAGE", str(novo))
+    monkeypatch.setattr(desktop, "_refresh_menus", lambda _pasta: None)
+    atalho = tmp_path / "applications" / "backlog-local.desktop"
+    atalho.parent.mkdir()
+    atalho.write_text("[Desktop Entry]\nName=Backlog Local\nGenericName=Diário de jogos\n"
+                      'Exec="/antigo/BacklogLocal-x86_64.AppImage"\nX-BacklogLocal=1\n', "utf-8")
+    desktop.refresh_menu_entry()
+    assert atalho.read_text("utf-8") == ("[Desktop Entry]\nName=Zerei\nGenericName=Diário de jogos\n"
+                                         f'Exec="{novo}"\nX-BacklogLocal=1\n')
+
+
+def test_nenhuma_tela_mostra_o_nome_antigo():
+    for arquivo in [*(RAIZ / "qml").glob("*.qml"), *RAIZ.glob("*.py"), *(RAIZ / "regras").glob("*.py")]:
+        linhas = [n for n in arquivo.read_text("utf-8").splitlines() if "Backlog Local" in n and not n.lstrip().startswith("#")]
+        assert not linhas, f"{arquivo.name}: {linhas}"
+
+
+@pytest.mark.skipif(not (RAIZ / "README.md").exists(), reason="o LEIA-ME não vai dentro do AppImage")
+def test_imagens_do_leia_me_existem():
+    imagens = re.findall(r'src="([^"]+)"', (RAIZ / "README.md").read_text("utf-8"))
+    assert len(imagens) >= 7 and all((RAIZ / i).is_file() for i in imagens)
+
+
+@pytest.mark.telas
+@pytest.mark.parametrize("largura, contando", [(1160, False), (900, False), (1380, True), (1010, True)])
+def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
+    j = sem_avisos(janela)
+    if contando:
+        j.ponte.startStopwatch(j.jogos["playing"])
+    j.pedir("tamanho", {"w": largura, "h": 700})
+    j.esperar(200)
+    nome = next(i for i in j.itens() if i.objectName() == "nomeDoApp")
+    assert nome.property("text") == "Zerei" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+
+
+MEDIR = """
+import os, sys
+import conftest
+os.environ["QT_SCALE_FACTOR"] = "1.25"
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
+QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+import ponte
+from janela import Janela
+original = ponte.CoverProvider.requestImage
+def anotar(self, ident, size, pedido):
+    print("PEDIDO", *ident.split("/")[:2], pedido.width(), pedido.height(), flush=True)
+    return original(self, ident, size, pedido)
+ponte.CoverProvider.requestImage = anotar
+j = Janela(conftest.CASA / "app", True)
+com_capa = next(i for i in j.jogos.values() if j.svc.game(i)["cover"])
+j.svc.set_banner("game", com_capa)
+j.pedir("ir", {"page": "library", "params": {}})
+j.pedir("ir", {"page": "home", "params": {}})
+j.esperar(500)
+print("TELA", j.janela.width(), flush=True)
+os._exit(0)
+"""
+
+
+@pytest.mark.telas
+def test_canto_da_faixa_acompanha_a_ampliacao_da_tela():
+    """Com a tela em 125%, a faixa de 190 de altura vira uma imagem de 238, e o raio vai de 18 para 23."""
+    saida = subprocess.run([sys.executable, "-B", "-c", MEDIR], cwd=RAIZ, capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "PYTHONPATH": os.pathsep.join([*map(str, (RAIZ, RAIZ / "vendor", RAIZ / "testes")),
+                                                                             os.environ.get("PYTHONPATH", "")])})
+    assert "TELA" in saida.stdout, saida.stderr[-1500:]
+    faixa = [linha.split() for linha in saida.stdout.splitlines() if linha.startswith("PEDIDO") and linha.split()[2] == "44"]
+    assert faixa and {(raio, altura) for _p, raio, _desfoque, _largura, altura in faixa} == {("23", "238")}, faixa
+
+
+def test_canto_da_imagem_e_redondo_e_liso(tmp_path):
+    from PySide6.QtCore import QSize
+    from PySide6.QtGui import QColor, QImage
+
+    import ponte
+    lisa = QImage(200, 100, QImage.Format.Format_RGB32)
+    lisa.fill(QColor("#c03060"))
+    lisa.save(str(tmp_path / "a.png"))
+    feita = ponte.CoverProvider(tmp_path).requestImage("40/0/a.png", None, QSize(200, 100))
+    assert feita.pixelColor(100, 50) == QColor("#c03060") and feita.pixelColor(2, 2).alpha() == 0
+    borda = {feita.pixelColor(x, y).alpha() for x in range(40) for y in range(40)} - {0, 255}
+    assert len(borda) > 5                                              # meios-tons na curva, sem degraus

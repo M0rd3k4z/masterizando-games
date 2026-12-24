@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
-from PySide6.QtGui import QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
+from PySide6.QtGui import QBrush, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
@@ -172,11 +172,13 @@ class CoverProvider(QQuickImageProvider):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         if radius > 0:
+            # pintar a forma com a imagem deixa a borda lisa; recortar (setClipPath) deixava serrilhada
             radius = min(radius, width / 2, height / 2)
-            clip = QPainterPath()
-            clip.addRoundedRect(QRectF(0, 0, width, height), radius, radius)
-            painter.setClipPath(clip)
-        painter.drawImage(0, 0, image)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(image))
+            painter.drawRoundedRect(QRectF(0, 0, width, height), radius, radius)
+        else:
+            painter.drawImage(0, 0, image)
         painter.end()
         if size is not None:
             size.setWidth(width)
@@ -359,7 +361,7 @@ class Ponte(QObject):
             notes.append({"kind": "error", "text": f"A cópia diária dos seus dados não foi feita: {self.svc.daily_problem}. "
                                                    "Resolva isso antes de cadastrar coisas novas."})
         if self.svc.newer_data:
-            notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Backlog Local. "
+            notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Zerei. "
                                                   "Tudo continua funcionando, mas prefira abrir a versão mais nova."})
         reduced = os.environ.pop("BACKLOG_ESCALA_REDUZIDA", "")
         if ">" in reduced:
@@ -753,7 +755,7 @@ class Ponte(QObject):
             return self._image_from_clipboard()
         text = str(source or "")
         if re.match(r"^(https?|ftp):", text, re.I):
-            raise ValueError("Essa imagem está na internet, e o Backlog Local trabalha sem internet. "
+            raise ValueError("Essa imagem está na internet, e o Zerei trabalha sem internet. "
                              "Salve a imagem no computador (ou copie a imagem) e use Ctrl+V.")
         return self.svc.save_cover_file(_local_path(text))
 
@@ -993,7 +995,7 @@ class Ponte(QObject):
     @Slot(result="QVariant")
     @_safe
     def makeBackup(self):
-        files = self._ask("backup", "Salvar a cópia de segurança", "Cópia do Backlog Local (*.zip)",
+        files = self._ask("backup", "Salvar a cópia de segurança", "Cópia do Zerei (*.zip)",
                           save_name=self.svc.backup_name())
         if not files:
             return {"cancelled": True}
@@ -1009,7 +1011,7 @@ class Ponte(QObject):
 
     @Slot(result=str)
     def chooseBackup(self):
-        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Backlog Local (*.zip *.db)")
+        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Zerei (*.zip *.db)")
         return files[0] if files else ""
 
     def _after_restore(self):
@@ -1101,7 +1103,7 @@ class Ponte(QObject):
         try:
             if install:
                 desktop.install_menu_entry(RESOURCES / "icon-256.png")
-                self.notice.emit("ok", "Pronto: o Backlog Local está no menu de aplicativos.", "", "")
+                self.notice.emit("ok", "Pronto: o Zerei está no menu de aplicativos.", "", "")
             else:
                 desktop.remove_menu_entry()
                 self.notice.emit("ok", "Atalho removido do menu de aplicativos.", "", "")
