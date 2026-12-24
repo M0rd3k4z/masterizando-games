@@ -1,4 +1,6 @@
 """Cliques e avisos, cada teste com a sua própria janela."""
+import json
+
 import pytest
 
 from apoio import bug, consulta
@@ -26,23 +28,50 @@ def test_clique_no_botao_retrospectiva(janela, sem_avisos):
     assert j.aberta("Retrospectiva")
 
 
-# ------------------------------------------------------- defeitos conhecidos
-@bug(3)
-def test_falha_da_copia_automatica_aparece_na_tela(janela, tmp_path, monkeypatch):
+@pytest.fixture
+def com_automatica(janela, tmp_path):
+    """Cópia automática ligada e vencida. Devolve a janela, a pasta e a lista de avisos mostrados."""
     pasta = tmp_path / "hd"
     pasta.mkdir()
     janela.svc.set_auto_backup(str(pasta), True)
-    avisos = []
-    janela.ponte.notice.connect(lambda *a: avisos.append(a))
+
+    def rodar():
+        janela.ponte.run_background_tasks()
+        janela.esperar(500)
+        return json.loads(janela.pedir("avisos"))
+    return janela, pasta, rodar
+
+
+def test_copia_automatica_com_disco_cheio_avisa_na_tela(com_automatica, monkeypatch):
+    janela, _pasta, rodar = com_automatica
 
     def falhar(*_a, **_k):
         raise OSError(28, "No space left on device")
     monkeypatch.setattr(janela.svc, "make_backup", falhar)
-    janela.ponte.run_background_tasks()
-    janela.esperar(500)
-    assert avisos
+    aviso, = rodar()
+    assert "não foi feita: acabou o espaço no disco." in aviso
+    janela.clicar("Ver ajustes")
+    assert janela.aberta("Ajustes")
 
 
+def test_copia_automatica_sem_a_pasta_avisa_na_tela(com_automatica):
+    janela, pasta, rodar = com_automatica
+    pasta.rmdir()
+    aviso, = rodar()
+    assert "não foi feita: não encontrei a pasta" in aviso and str(pasta) in aviso
+
+
+def test_copia_automatica_fora_do_prazo_nao_incomoda(com_automatica):
+    janela, pasta, rodar = com_automatica
+    assert len(rodar()) == 1                      # "Cópia automática da semana salva em..."
+    janela.svc.auto_backup_if_due()
+    for arquivo in pasta.iterdir():
+        arquivo.unlink()
+    pasta.rmdir()
+    assert len(rodar()) == 1                      # já foi feita nesta semana: nenhum aviso novo
+
+
+# ------------------------------------------------------- defeitos conhecidos
 @bug(13)
 def test_desfazer_nao_apaga_o_que_foi_escrito_depois(janela):
     alvo = janela.jogos["playing"]

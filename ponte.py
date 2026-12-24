@@ -19,8 +19,10 @@ from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
 
+import backup
 import catalog
 import desktop
+import erros
 import library
 import resumos
 import servico
@@ -341,8 +343,13 @@ class Ponte(QObject):
         def work():
             try:
                 done = self.svc.auto_backup_if_due()
-            except Exception:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 - a pessoa precisa saber que está sem a cópia da semana
                 log.exception("A cópia automática falhou")
+                reason = str(exc) if type(exc) in (ValueError, backup.BackupError) else erros.explicar(exc)
+                self.notice.emit("error", "A cópia automática da semana não foi feita"
+                                 + (f": {reason.rstrip('.')}" if reason else "")
+                                 + ". O aplicativo tenta de novo na próxima vez que abrir.",
+                                 "Ver ajustes", "go:settings:dados")
                 return
             if done:
                 log.info("Cópia automática salva em %s", done)

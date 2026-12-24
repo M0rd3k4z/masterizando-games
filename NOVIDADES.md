@@ -7,6 +7,8 @@
 - **Cópia de segurança que falhava estragava a anterior:** com o disco cheio, o arquivo bom virava um
   inválido, e os estragados empurravam os bons para fora dos 5 guardados. Agora a cópia nova só toma
   o lugar da antiga depois de conferida.
+- **Cópia automática falhava em silêncio.** Agora aparece um aviso com o motivo (disco cheio, HD
+  desligado...) e um botão para os Ajustes.
 
 ## Consertos (o que estava errado na 6.0)
 
