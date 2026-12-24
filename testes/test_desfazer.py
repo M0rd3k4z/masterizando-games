@@ -1,6 +1,8 @@
-"""Desfazer uma mudança rápida de situação: volta só o que ela mudou."""
+"""Desfazer: volta só o que a ação mudou."""
 import pytest
 
+import backup
+import store
 from apoio import consulta, jogo
 
 
@@ -48,3 +50,44 @@ def test_desfazer_antigo_nao_atropela_uma_mudanca_nova(s):
     with pytest.raises(ValueError, match="já mudou de novo"):
         s.undo_quick_status(ficha)
     assert consulta(s, "SELECT status FROM games") == [("played",)]
+
+
+# ------------------------------------------------- renomear em todos os jogos
+def listas(s):
+    with s.db() as db:
+        return consulta(s, "SELECT id, console, genre, subgenre FROM games"), store.load_taxonomy(db)
+
+
+@pytest.mark.parametrize("tipo, antigo, novo_nome, genero", [
+    ("genre", "Luta", "RPG", ""), ("console", "PS4", "PS5", ""), ("subgenre", "JRPG", "Tático", "RPG"),
+    ("genre", "RPG", "Coisa Nova", "")])
+def test_desfazer_renomear_separa_de_novo(s, tipo, antigo, novo_nome, genero):
+    jogo(s, "A", genre="RPG", subgenre="JRPG", console="PS5")
+    jogo(s, "B", genre="Luta", console="PS4")
+    jogo(s, "C", genre="RPG", subgenre="Tático", console="PS4")
+    antes = listas(s)
+    r = s.rename_value(tipo, antigo, novo_nome, genero)
+    assert r["changed"] and listas(s) != antes
+    copia, = s.backups_dir.glob("backlog-antes-de-renomear-*.db")
+    assert backup.check_db(copia) == 3
+    assert s.undo_rename(r["undo"]) == r["changed"]
+    assert listas(s) == antes
+
+
+def test_desfazer_renomear_respeita_o_que_mudou_depois(s):
+    a, b = jogo(s, "A", genre="Luta"), jogo(s, "B", genre="Luta")
+    r = s.rename_value("genre", "Luta", "RPG")
+    s.update_game(a, {"genre": "Corrida"})
+    s.undo_rename(r["undo"])
+    assert consulta(s, "SELECT genre FROM games ORDER BY id") == [("Corrida",), ("Luta",)]
+
+
+def test_sem_a_copia_nao_renomeia(s, monkeypatch):
+    jogo(s, "A", genre="Luta")
+
+    def falhar(*_):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(store, "backup_to", falhar)
+    with pytest.raises(OSError):
+        s.rename_value("genre", "Luta", "RPG")
+    assert consulta(s, "SELECT genre FROM games") == [("Luta",)]

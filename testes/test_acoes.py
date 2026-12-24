@@ -82,3 +82,20 @@ def test_desfazer_nao_apaga_o_que_foi_escrito_depois(janela):
         janela.svc, "SELECT status, drop_reason, score, cover, finished_on FROM games WHERE id = ?", alvo)
     assert (situacao, motivo, nota, fim) == ("playing", "motivo escrito em seguida", 4, None)
     assert (janela.svc.covers_dir / capa).read_bytes() == png(77)
+
+
+def test_renomear_pela_tela_avisa_que_junta_e_oferece_desfazer(janela, sem_avisos):
+    j = sem_avisos(janela)
+    j.pedir("ir", {"page": "settings", "params": {"aba": "dados", "abrir": "avancado"}})
+    j.esperar(300)
+    luta = {"value": "Luta", "genre": ""}
+    j.pedir("prop", {"p": "renomearTipo", "v": "genre"})
+    j.pedir("pagina", {"f": "carregarValores"})
+    for nome, junta in (("  rpg ", True), ("Luta", False), ("Inédito", False)):
+        assert json.loads(j.pedir("pagina", {"f": "jaExiste", "a": [luta, nome]}) or "null") in ((True,) if junta else (None, False))
+    antes = consulta(j.svc, "SELECT genre FROM games ORDER BY id")
+    j.ponte.renameValue("genre", "Luta", "RPG", "")
+    j.esperar()
+    assert consulta(j.svc, "SELECT genre FROM games ORDER BY id") != antes
+    j.clicar("Desfazer")
+    assert consulta(j.svc, "SELECT genre FROM games ORDER BY id") == antes

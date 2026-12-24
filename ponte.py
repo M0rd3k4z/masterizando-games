@@ -273,7 +273,8 @@ class Ponte(QObject):
     @Slot(str, result="QVariant")
     @_safe
     def runAction(self, action):
-        """Executa a ação de um aviso: "undoDelete:<id>", "undoRestore:<arquivo>", "undo:<ficha>", "open:<id>"."""
+        """Executa a ação de um aviso: "undoDelete:<id>", "undoRestore:<arquivo>", "undo:<ficha>",
+        "undoRename:<ficha>", "open:<id>"."""
         kind, _, arg = str(action).partition(":")
         if kind == "undoDelete":
             result = self.svc.undo_delete(int(arg))
@@ -287,6 +288,14 @@ class Ponte(QObject):
             self._after_restore()
             self.notice.emit("ok", "Pronto: a biblioteca de antes está de volta.", "", "")
             return {"go": "home"}
+        if kind == "undoRename":
+            undo = self._undo.pop(arg, None)
+            if undo is None:
+                raise ValueError("Não dá mais para desfazer essa ação.")
+            count = self.svc.undo_rename(undo)
+            self.dataChanged.emit()
+            self.notice.emit("ok", f"Desfeito: “{undo['old']}” voltou em {catalog.plural(count, 'jogo', 'jogos')}.", "", "")
+            return {}
         if kind == "undo":
             snap = self._undo.pop(arg, None)
             if snap is None:
@@ -818,11 +827,14 @@ class Ponte(QObject):
     @Slot(str, str, str, str, result="QVariant")
     @_safe
     def renameValue(self, kind, old, new, genre):
-        changed = self.svc.rename_value(kind, old, new, genre)
+        with self._busy():
+            result = self.svc.rename_value(kind, old, new, genre)
+        token = self._remember_undo(result["undo"])
         self.dataChanged.emit()
-        self.notice.emit("ok", f"“{old}” agora é “{' '.join(new.split())}” em "
-                               f"{catalog.plural(changed, 'jogo', 'jogos')} e nas listas.", "", "")
-        return {"changed": changed}
+        self.notice.emit("undo", f"“{old}” agora é “{' '.join(new.split())}” em "
+                                 f"{catalog.plural(result['changed'], 'jogo', 'jogos')} e nas listas.", "Desfazer",
+                         f"undoRename:{token}")
+        return {"changed": result["changed"]}
 
     @Slot(bool, result="QVariant")
     @_safe
