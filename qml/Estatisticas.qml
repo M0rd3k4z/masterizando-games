@@ -2,16 +2,15 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// Estatísticas: números da biblioteca, gêneros, consoles, a fila e as medalhas.
+// Estatísticas: números da biblioteca, gêneros, consoles e a fila.
 Item {
     id: pagina
     property var s: ({ hasData: true, counts: {}, total: 0, scores: [], difficulties: [], systems: [], genres: [], years: [], subsByGenre: [],
-                       favGenres: [], favSubs: [], radar: [], medals: [], hundredCount: 0, scored: 0,
+                       favGenres: [], favSubs: [], radar: [], hundredCount: 0, scored: 0,
                        queue: { backlog: 0, wishlist: 0, someday: 0, high: 0, time: "", estimated: 0, missing: 0, bands: [], consoles: [],
                                 pace: 0, paceMonths: 0, oldest: [], next: 0, queueMax: 5, balance: [], balanceIn: 0, balanceOut: 0, balancePeak: 1 } })
     property string aba: Nav.params.aba || "geral"
     readonly property bool larga: coluna.width >= 900
-    readonly property int medalhasGanhas: s.medals.filter(function(m) { return m.tier > 0 }).length
 
     function carregar() {
         var r = app.stats()
@@ -56,7 +55,7 @@ Item {
                 Layout.fillWidth: true
                 atual: pagina.aba
                 lista: [{ key: "geral", label: "Visão geral" }, { key: "generos", label: "Gêneros" },
-                        { key: "consoles", label: "Consoles e anos" }, { key: "fila", label: "Fila" }, { key: "medalhas", label: "Medalhas" }]
+                        { key: "consoles", label: "Consoles e anos" }, { key: "fila", label: "Fila" }]
                 onEscolhida: function(k) { pagina.aba = k }
             }
 
@@ -193,7 +192,7 @@ Item {
                         Painel {
                             visible: pagina.s.radar.length >= 3
                             Layout.fillWidth: true
-                            titulo: "O seu perfil"
+                            titulo: "O que você mais zera"
                             icone: "radar"
                             Radar { Layout.fillWidth: true; Layout.preferredHeight: 250; eixos: pagina.s.radar }
                         }
@@ -472,40 +471,6 @@ Item {
                 }
             }
 
-            // ---------------- Medalhas ----------------
-            ColumnLayout {
-                visible: pagina.aba === "medalhas"
-                Layout.fillWidth: true
-                spacing: 18
-                Rotulo {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    color: Tema.text2
-                    text: "Você tem " + pagina.medalhasGanhas + " de " + pagina.s.medals.length + " medalhas. Cada uma tem três níveis (bronze, prata e ouro) e sobe sozinha conforme você registra os seus jogos."
-                }
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: Math.max(1, Math.floor(width / 380))
-                    columnSpacing: 16
-                    rowSpacing: 16
-                    Repeater {
-                        model: pagina.s.medals
-                        Rectangle {
-                            id: caixaMedalha
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: 96
-                            radius: Tema.raioG
-                            color: Tema.surface
-                            border.width: 1
-                            border.color: modelData.tier > 0 ? Tema.alfa(Tema.corMedalha(modelData.tier), .45) : Tema.line
-                            Medalha { anchors.fill: parent; anchors.margins: 16; medalha: caixaMedalha.modelData }
-                        }
-                    }
-                }
-            }
             Item { Layout.preferredHeight: 30 }
         }
     }

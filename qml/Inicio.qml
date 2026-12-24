@@ -6,11 +6,10 @@ import QtQuick.Layouts
 Item {
     id: pagina
     property var h: ({ hasData: true, total: 0,
-        profile: { name: "", note: "", avatar: "", banner: "", bannerBlur: true, bannerMode: "auto", bannerGame: 0, hasBannerImage: false },
         counts: {}, time: "", hundredCount: 0,
         year: { year: "", finished: 0, goal: 0, goalPct: 0, goalLeft: 0, hundred: 0, dropped: 0, started: 0, replays: 0, time: "" },
         playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
-        hundred: [], reviews: [], scores: [], scored: 0, radar: [], medals: [], medalsEarned: 0,
+        hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
     readonly property bool larga: coluna.width >= 1040
     readonly property var ocultas: app.ui.hidden || []
@@ -39,122 +38,48 @@ Item {
             width: Math.min(rolagem.availableWidth - Tema.margem * 2, Tema.larguraMax)
             spacing: 30
 
-            // ---------------- Faixa do perfil ----------------
-            Item {
-                id: faixa
+            // ---------------- Título e totais ----------------
+            RowLayout {
+                visible: pagina.h.hasData
                 Layout.fillWidth: true
-                Layout.topMargin: 22
-                implicitHeight: 190
-                readonly property bool comImagem: pagina.h.profile.banner !== ""
-                readonly property color tinta: comImagem ? "#ffffff" : Tema.text
-                readonly property color tintaFraca: comImagem ? Qt.rgba(1, 1, 1, .76) : Tema.muted
-                Rectangle { anchors.fill: parent; radius: Tema.raioG; color: Tema.surface; border.width: 1; border.color: Tema.line; visible: !faixa.comImagem }
-                Capa {
-                    visible: faixa.comImagem
-                    anchors.fill: parent
-                    raio: Tema.raioG
-                    desfoque: pagina.h.profile.bannerBlur ? 44 : 0
-                    url: pagina.h.profile.banner
-                    nome: ""
-                }
-                Rectangle {
-                    visible: faixa.comImagem
-                    anchors.fill: parent
-                    radius: Tema.raioG
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Qt.rgba(.03, .04, .08, .9) }
-                        GradientStop { position: .55; color: Qt.rgba(.03, .04, .08, .66) }
-                        GradientStop { position: 1; color: Qt.rgba(.03, .04, .08, .5) }
-                    }
-                }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 28
-                    anchors.rightMargin: 30
-                    spacing: 20
-                    Avatar {
-                        url: pagina.h.profile.avatar
-                        nome: pagina.h.profile.name
-                        tamanho: 76
-                        sobreImagem: faixa.comImagem
-                        Clique { nome: "Editar perfil"; raio: width / 2; activeFocusOnTab: false; onClicked: perfil.abrir() }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-                        Rotulo {
-                            Layout.fillWidth: true
-                            text: pagina.h.profile.name !== "" ? pagina.h.profile.name : "Seu backlog"
-                            titulo: true
-                            font.pixelSize: 30
-                            font.weight: Font.ExtraBold
-                            color: faixa.tinta
-                        }
-                        Rotulo {
-                            Layout.fillWidth: true
-                            text: pagina.h.profile.note !== "" ? pagina.h.profile.note
-                                  : "Coloque seu nome, uma foto e um recado em Editar perfil."
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            color: faixa.tintaFraca
-                        }
-                    }
-                    Row {
-                        spacing: pagina.larga ? 30 : 20
-                        Layout.alignment: Qt.AlignVCenter
-                        Repeater {
-                            model: [
-                                { valor: String(pagina.h.counts.played || 0), legenda: "zerados", args: { status: "played", sort: "finished" } },
-                                { valor: String(pagina.h.counts.playing || 0), legenda: "jogando", args: { status: "playing" } },
-                                { valor: String(pagina.h.backlog.count), legenda: "na fila", args: { status: "backlog" } },
-                                { valor: pagina.h.time || "0h", legenda: "jogadas", args: null },
-                                { valor: String(pagina.h.hundredCount), legenda: "com 100%", args: { hundred: "sim" }, ouro: true }
-                            ]
-                            Item {
-                                id: numero
-                                required property var modelData
-                                width: textosNumero.implicitWidth
-                                height: textosNumero.implicitHeight
-                                Column {
-                                    id: textosNumero
-                                    spacing: -2
-                                    Text {
-                                        text: numero.modelData.valor
-                                        color: numero.modelData.ouro ? Tema.gold : faixa.tinta
-                                        font.family: Tema.fonteTitulo
-                                        font.pixelSize: 28
-                                        font.weight: Font.ExtraBold
-                                    }
-                                    Text { text: numero.modelData.legenda; color: faixa.tintaFraca; font.family: Tema.fonte; font.pixelSize: 13 }
+                Layout.topMargin: 26
+                spacing: 20
+                Rotulo { Layout.fillWidth: true; text: "Seu backlog"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                Row {
+                    spacing: pagina.larga ? 30 : 20
+                    Layout.alignment: Qt.AlignVCenter
+                    Repeater {
+                        model: [
+                            { valor: String(pagina.h.counts.played || 0), legenda: "zerados", args: { status: "played", sort: "finished" } },
+                            { valor: String(pagina.h.counts.playing || 0), legenda: "jogando", args: { status: "playing" } },
+                            { valor: String(pagina.h.backlog.count), legenda: "na fila", args: { status: "backlog" } },
+                            { valor: pagina.h.time || "0h", legenda: "jogadas", args: null },
+                            { valor: String(pagina.h.hundredCount), legenda: "com 100%", args: { hundred: "sim" }, ouro: true }
+                        ]
+                        Item {
+                            id: numero
+                            required property var modelData
+                            width: textosNumero.implicitWidth
+                            height: textosNumero.implicitHeight
+                            Column {
+                                id: textosNumero
+                                spacing: -2
+                                Text {
+                                    text: numero.modelData.valor
+                                    color: numero.modelData.ouro ? Tema.goldText : Tema.text
+                                    font.family: Tema.fonteTitulo
+                                    font.pixelSize: 28
+                                    font.weight: Font.ExtraBold
                                 }
-                                Clique {
-                                    nome: numero.modelData.valor + " " + numero.modelData.legenda + ", ver na Biblioteca"
-                                    enabled: numero.modelData.args !== null
-                                    onClicked: Nav.openLibrary(numero.modelData.args)
-                                }
+                                Text { text: numero.modelData.legenda; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 13 }
+                            }
+                            Clique {
+                                nome: numero.modelData.valor + " " + numero.modelData.legenda + ", ver na Biblioteca"
+                                enabled: numero.modelData.args !== null
+                                onClicked: Nav.openLibrary(numero.modelData.args)
                             }
                         }
                     }
-                }
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.margins: 10
-                    width: linhaEditar.implicitWidth + 20
-                    height: 28
-                    radius: 14
-                    color: areaEditar.containsMouse ? (faixa.comImagem ? Qt.rgba(1, 1, 1, .24) : Tema.surface3)
-                                                    : (faixa.comImagem ? Qt.rgba(0, 0, 0, .32) : Tema.surface2)
-                    Row {
-                        id: linhaEditar
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Icone { nome: "pencil"; cor: faixa.comImagem ? "#ffffff" : Tema.text2; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Editar perfil"; color: faixa.comImagem ? "#ffffff" : Tema.text2; font.family: Tema.fonte; font.pixelSize: 12
-                               font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                    Clique { id: areaEditar; nome: "Editar perfil"; raio: 13; onClicked: perfil.abrir() }
                 }
             }
 
@@ -760,29 +685,6 @@ Item {
                         Radar { Layout.fillWidth: true; Layout.preferredHeight: 236; eixos: pagina.h.radar }
                     }
 
-                    Rectangle { visible: pagina.mostra("medals"); Layout.fillWidth: true; height: 1; color: Tema.line }
-
-                    // ---- Medalhas ----
-                    ColumnLayout {
-                        visible: pagina.mostra("medals")
-                        Layout.fillWidth: true
-                        spacing: 12
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Rotulo { text: "Medalhas"; font.pixelSize: 17; font.weight: Font.Bold }
-                            Rotulo { text: pagina.h.medalsEarned + " de " + pagina.h.medals.length; fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
-                            Botao { compacto: true; tipo: "fantasma"; text: "Ver todas"; onClicked: Nav.go("stats", { aba: "medalhas" }) }
-                        }
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: 14
-                            Repeater {
-                                model: pagina.h.medals
-                                Medalha { required property var modelData; medalha: modelData; compacta: true }
-                            }
-                        }
-                    }
-
                     Rectangle { visible: pagina.mostra("activity"); Layout.fillWidth: true; height: 1; color: Tema.line }
 
                     // ---- Atividade ----
@@ -809,7 +711,6 @@ Item {
     }
 
     AcoesRapidas { id: rapido }
-    Perfil { id: perfil }
     Meta { id: meta }
     EscolherJogo {
         id: escolherFila

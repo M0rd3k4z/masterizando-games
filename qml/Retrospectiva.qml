@@ -10,7 +10,7 @@ Item {
                        timeYear: "", timeGames: "", replays: 0, avg: "", avgLabel: "", scored: 0, hundred: 0, months: [],
                        busiestMonth: "", busiestMonthCount: 0, busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
                        best: null, top: [], longest: null, first: null, last: null, memories: [], gamesWithReview: 0 })
-    readonly property var anoVazio: ({ year: "", name: "", dropped: 0, replays: 0, goal: 0, goalMet: false, finished: 0,
+    readonly property var anoVazio: ({ year: "", dropped: 0, replays: 0, goal: 0, goalMet: false, finished: 0,
                                        genres: [], consoles: [], best: [], covers: [], shortest: null })
     property var ano: anoVazio                       // gêneros, consoles, capas e meta do mesmo ano
     property string anoPedido: Nav.params.ano || ""
@@ -71,7 +71,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.rightMargin: controles.width
                 Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold; Layout.fillWidth: true }
-                Rotulo { text: pagina.ano.name ? "O ano de jogos de " + pagina.ano.name : "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
+                Rotulo { text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
 
             // Sem dados no ano

@@ -5,7 +5,7 @@ import openpyxl
 import pytest
 
 import backup
-from apoio import consulta, jogo, nomes
+from apoio import consulta, dados_antigos, jogo, nomes
 
 CAMPOS = ("name, status, console, genre, subgenre, started_on, finished_on, playtime_seconds, score, difficulty, "
           "completion, drop_reason, review, hundred, hundred_on, estimate_seconds, interest")
@@ -36,7 +36,7 @@ def biblioteca(s):
     s.queue_add(d)
     s.add_favorite(a)
     s.add_replay(a, {"started_on": "01/04/2026", "finished_on": "05/04/2026", "playtime": "8h", "note": "de novo"})
-    s.add_achievement("Marco inventado", "01/01/2026")
+    dados_antigos(s)
     s.set_goal("30", 2026)
 
 
@@ -193,18 +193,16 @@ def test_texto_que_comeca_com_igual(novo, planilha):
     a = jogo(origem, "=1+1 Jogo", "played", finished_on="10/02/2026", console="=Console", genre="=Gênero",
              review="=opinião")
     origem.add_favorite(a)
-    origem.add_achievement("=conquista", "01/01/2026")
-    origem.save_profile("Pessoa Inventada", "=recado")
+    dados_antigos(origem, "=conquista", note="=recado")
     importar(destino, planilha(origem))
     assert retrato(destino) == retrato(origem)
-    assert nomes(destino) == ["=1+1 Jogo"] and destino.profile()["note"] == "=recado"
+    assert nomes(destino) == ["=1+1 Jogo"] and destino.setting("note") == "=recado"
 
 
 def test_caractere_invisivel_nao_impede_exportar(novo, planilha):
     origem, destino = novo("origem"), novo("destino")
     jogo(origem, "Aurora", "played", review="texto\x0b colado\x00")
-    origem.add_achievement("mar\x08co", "01/01/2026")
-    origem.save_profile("Pessoa Inventada", "reca\x08do")
+    dados_antigos(origem, "mar\x08co", note="reca\x08do")
     importar(destino, planilha(origem))
     assert consulta(destino, "SELECT name, review FROM games") == [("Aurora", "texto colado")]
     assert consulta(destino, "SELECT title FROM achievements") == [("marco",)]

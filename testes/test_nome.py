@@ -72,25 +72,25 @@ def anotar(self, ident, size, pedido):
     return original(self, ident, size, pedido)
 ponte.CoverProvider.requestImage = anotar
 j = Janela(conftest.CASA / "app", True)
-com_capa = next(i for i in j.jogos.values() if j.svc.game(i)["cover"])
-j.svc.set_banner("game", com_capa)
 j.pedir("ir", {"page": "library", "params": {}})
-j.pedir("ir", {"page": "home", "params": {}})
 j.esperar(500)
-print("TELA", j.janela.width(), flush=True)
+for i in j.itens():
+    if i.metaObject().className().startswith("Capa_QML") and i.property("temImagem"):
+        print("CAPA", "0", round(i.property("raioReal") * 1.25, 1), round(round(i.height()) * 1.25), flush=True)
 os._exit(0)
 """
 
 
 @pytest.mark.telas
-def test_canto_da_faixa_acompanha_a_ampliacao_da_tela():
-    """Com a tela em 125%, a faixa de 190 de altura vira uma imagem de 238, e o raio vai de 18 para 22,5."""
+def test_canto_da_capa_acompanha_a_ampliacao_da_tela():
+    """Com a tela em 125%, a imagem pedida é 1,25 vez maior que a capa na tela, e o raio do canto também."""
     saida = subprocess.run([sys.executable, "-B", "-c", MEDIR], cwd=RAIZ, capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PYTHONPATH": os.pathsep.join([*map(str, (RAIZ, RAIZ / "vendor", RAIZ / "testes")),
                                                                              os.environ.get("PYTHONPATH", "")])})
-    assert "TELA" in saida.stdout, saida.stderr[-1500:]
-    faixa = [linha.split() for linha in saida.stdout.splitlines() if linha.startswith("PEDIDO") and linha.split()[1] == "44"]
-    assert faixa and {tuple(linha[2:]) for linha in faixa} == {("22.5", "238")}, faixa
+    linhas = [linha.split() for linha in saida.stdout.splitlines()]
+    na_tela, pedidas = ({tuple(p[1:]) for p in linhas if p and p[0] == tipo} for tipo in ("CAPA", "PEDIDO"))
+    assert na_tela, saida.stdout + saida.stderr[-1500:]
+    assert na_tela <= pedidas, (na_tela, pedidas)
 
 
 def test_canto_da_imagem_e_redondo_e_liso(tmp_path):

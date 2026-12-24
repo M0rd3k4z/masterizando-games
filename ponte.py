@@ -191,7 +191,7 @@ class CoverProvider(QQuickImageProvider):
 # --------------------------------------------------------------------------
 class Ponte(QObject):
     dataChanged = Signal()                       # algo mudou nos dados: telas abertas recarregam
-    notice = Signal(str, str, str, str)          # tipo (ok/error/info/undo/medal), texto, rótulo da ação, ação
+    notice = Signal(str, str, str, str)          # tipo (ok/error/info/undo), texto, rótulo da ação, ação
     uiChanged = Signal()                         # tema, cor de destaque, tamanho das capas...
     openGame = Signal(int)                       # pedido para abrir um jogo (ex.: depois de desfazer)
     stopwatchChanged = Signal()                  # o cronômetro ligou, pausou, parou ou mudou de jogo
@@ -206,7 +206,6 @@ class Ponte(QObject):
         self.dialog_override = None              # testes: função que responde no lugar da janela de arquivo
         self._ui = svc.ui()
         self._undo = {}                          # ficha -> o que uma ação rápida mudou
-        self._medals = self._medal_tiers()
         self._watch_text = ""
         self._watch_saved = 0                    # segundos contados na última gravação
         self._watch_problem = False              # já avisou que não está conseguindo gravar
@@ -265,32 +264,8 @@ class Ponte(QObject):
         self.svc.set_setting(f"ui_{name}", value)
 
     # ------------------------------------------------------------------
-    # Avisos com ação (desfazer, abrir) e medalhas
+    # Avisos com ação (desfazer, abrir)
     # ------------------------------------------------------------------
-    def _medal_tiers(self) -> dict:
-        try:
-            with self.svc.db() as db:
-                rows, replays, activity, _queue = self.svc._everything(db)
-                journey = store.get_setting(db, "journey_start")
-            return {m["key"]: m for m in resumos.medals(rows, replays, activity, journey)}
-        except Exception:  # noqa: BLE001 - medalha nunca pode atrapalhar uma gravação
-            log.exception("Não consegui calcular as medalhas")
-            return {}
-
-    def _check_medals(self):
-        """Avisa quando uma ação fez a pessoa ganhar ou subir uma medalha."""
-        before, now = self._medals, self._medal_tiers()
-        self._medals = now
-        for key, medal in now.items():
-            if medal["tier"] > before.get(key, {}).get("tier", 99):
-                self.notice.emit("medal", f"Medalha nova: {medal['name']} ({medal['tierName'].lower()}). "
-                                          f"{medal['what']}: {medal['value']}.", "Ver medalhas", "go:stats:medalhas")
-
-    def _changed(self, medals=True):
-        self.dataChanged.emit()
-        if medals:
-            self._check_medals()
-
     @Slot(str, result="QVariant")
     @_safe
     def runAction(self, action):
@@ -300,7 +275,7 @@ class Ponte(QObject):
         if kind == "undoDelete":
             result = self.svc.undo_delete(int(arg))
             self.noticesGone.emit(f"undoDelete:{int(arg)}")   # o mesmo jogo pode ter um "Desfazer" ainda na tela
-            self._changed()
+            self.dataChanged.emit()
             self.notice.emit("ok", f"“{result['name']}” voltou para a biblioteca.", "", "")
             return {"open": result["id"]}
         if kind == "undoRestore":
@@ -322,7 +297,7 @@ class Ponte(QObject):
             if undo is None:
                 raise ValueError("Não dá mais para desfazer essa ação.")
             count = self.svc.undo_many(undo)
-            self._changed()
+            self.dataChanged.emit()
             kept = len(undo) - count
             rest = f" {catalog.plural(kept, 'jogo mudou', 'jogos mudaram')} depois disso e ficou como está." if kept == 1 else (
                 f" {kept} jogos mudaram depois disso e ficaram como estão." if kept else "")
@@ -333,7 +308,7 @@ class Ponte(QObject):
             if snap is None:
                 raise ValueError("Não dá mais para desfazer essa ação.")
             game = self.svc.undo_quick_status(snap)
-            self._changed()
+            self.dataChanged.emit()
             self.notice.emit("ok", f"Desfeito: “{game['name']}” voltou para {game['statusLabel']}.", "", "")
             return {}
         if kind == "open":
@@ -496,7 +471,7 @@ class Ponte(QObject):
         result = self.svc.add_game(_plain(data) or {}, cover_file=cover_file, confirm_dup=confirm_dup)
         if "id" in result:
             self._note_created(result.get("created"))
-            self._changed()
+            self.dataChanged.emit()
         return result
 
     @Slot(int, "QVariant", result="QVariant")
@@ -504,7 +479,7 @@ class Ponte(QObject):
     def updateGame(self, game_id, data):
         result = self.svc.update_game(game_id, _plain(data) or {})
         self._note_created(result.get("created"))
-        self._changed()
+        self.dataChanged.emit()
         return result
 
     @Slot(int, str, result="QVariant")
@@ -513,7 +488,7 @@ class Ponte(QObject):
         """Muda a situação com um clique (Início, ações rápidas) e oferece Desfazer."""
         result, undo = self.svc.quick_status(game_id, status)
         token = self._remember_undo(undo)
-        self._changed()
+        self.dataChanged.emit()
         game = result["game"]
         extra = " A data de hoje foi anotada." if result["auto"] else ""
         self.notice.emit("undo", f"“{game['name']}” agora está em {game['statusLabel']}.{extra}", "Desfazer",
@@ -530,7 +505,7 @@ class Ponte(QObject):
             return {"changed": 0}
         self._note_created(result["created"])
         token = self._remember_undo(result["undo"])
-        self._changed()
+        self.dataChanged.emit()
         self.notice.emit("undo", f"{catalog.plural(result['changed'], 'jogo mudou', 'jogos mudaram')}.", "Desfazer",
                          f"undoMany:{token}")
         return {"changed": result["changed"]}
@@ -547,7 +522,7 @@ class Ponte(QObject):
             count = db.execute("SELECT COUNT(*) FROM games WHERE status = 'played'").fetchone()[0]
         self.notice.emit("ok", f"“{result['game']['name']}” zerado. É o seu {count}º jogo zerado!", "Abrir",
                          f"open:{game_id}")
-        self._changed()
+        self.dataChanged.emit()
         return result
 
     @Slot(int, result="QVariant")
@@ -562,8 +537,7 @@ class Ponte(QObject):
     def deleteGame(self, game_id):
         result = self.svc.delete_game(game_id)
         self.noticesGone.emit(f"open:{game_id}")
-        self._changed(medals=False)
-        self._medals = self._medal_tiers()
+        self.dataChanged.emit()
         self.notice.emit("undo", f"“{result['name']}” foi removido da biblioteca.", "Desfazer",
                          f"undoDelete:{result['trashId']}")
         return result
@@ -605,7 +579,7 @@ class Ponte(QObject):
     @_safe
     def addReplay(self, game_id, data):
         game = self.svc.add_replay(game_id, _plain(data) or {})
-        self._changed()
+        self.dataChanged.emit()
         self.notice.emit("ok", "Rejogada registrada.", "", "")
         return {"game": game}
 
@@ -613,15 +587,14 @@ class Ponte(QObject):
     @_safe
     def updateReplay(self, replay_id, data):
         game = self.svc.update_replay(replay_id, _plain(data) or {})
-        self._changed()
+        self.dataChanged.emit()
         return {"game": game}
 
     @Slot(int, result="QVariant")
     @_safe
     def deleteReplay(self, replay_id):
         game = self.svc.delete_replay(replay_id)
-        self._changed(medals=False)
-        self._medals = self._medal_tiers()
+        self.dataChanged.emit()
         return {"game": game}
 
     # Cronômetro e tempo anotado ----------------------------------------
@@ -685,7 +658,7 @@ class Ponte(QObject):
     @_safe
     def finishStopwatch(self, data):
         game = self.svc.finish_stopwatch(_plain(data) or {})
-        self._changed()
+        self.dataChanged.emit()
         self.notice.emit("ok", f"Tempo guardado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
         return {"game": game}
 
@@ -700,7 +673,7 @@ class Ponte(QObject):
     @_safe
     def addTime(self, game_id, data):
         game = self.svc.add_time(game_id, _plain(data) or {})
-        self._changed()
+        self.dataChanged.emit()
         self.notice.emit("ok", f"Tempo anotado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
         return {"game": game}
 
@@ -708,15 +681,14 @@ class Ponte(QObject):
     @_safe
     def updateSession(self, session_id, data):
         game = self.svc.update_session(session_id, _plain(data) or {})
-        self._changed()
+        self.dataChanged.emit()
         return {"game": game}
 
     @Slot(int, result="QVariant")
     @_safe
     def deleteSession(self, session_id):
         game = self.svc.delete_session(session_id)
-        self._changed(medals=False)
-        self._medals = self._medal_tiers()
+        self.dataChanged.emit()
         return {"game": game}
 
     # ------------------------------------------------------------------
@@ -793,40 +765,6 @@ class Ponte(QObject):
         self.notice.emit("ok", "Capa removida.", "", "")
         return {}
 
-    @Slot(result="QVariant")
-    @_safe
-    def profile(self):
-        return self.svc.profile()
-
-    @Slot(str, str, result="QVariant")
-    @_safe
-    def saveProfile(self, name, note):
-        self.svc.save_profile(name, note)
-        self.dataChanged.emit()
-        return {}
-
-    @Slot(str, str, result="QVariant")
-    @_safe
-    def setProfileImage(self, kind, source):
-        """kind: "avatar" ou "banner". source: "arquivo", "colar", um arquivo arrastado ou "" para tirar."""
-        if kind not in ("avatar", "banner"):
-            raise ValueError("Imagem inválida.")
-        name = ""
-        if source:
-            name = self._stage_image(source, "Escolher a foto" if kind == "avatar" else "Escolher a imagem da faixa")
-            if not name:
-                return {"cancelled": True}
-        self.svc.set_profile_image(kind, name)
-        self.dataChanged.emit()
-        return self.svc.profile()
-
-    @Slot(str, int, result="QVariant")
-    @_safe
-    def setBanner(self, mode, game_id):
-        self.svc.set_banner(mode, game_id)
-        self.dataChanged.emit()
-        return self.svc.profile()
-
     @Slot(str, result="QVariant")
     @_safe
     def setGoal(self, text):
@@ -837,7 +775,7 @@ class Ponte(QObject):
         return {"goal": count}
 
     # ------------------------------------------------------------------
-    # Início, sugestão, diário, estatísticas, conquistas e favoritos
+    # Início, sugestão, diário, estatísticas e favoritos
     # ------------------------------------------------------------------
     @Slot(result="QVariant")
     @_safe
@@ -881,27 +819,6 @@ class Ponte(QObject):
     @_safe
     def stats(self):
         return self.svc.stats()
-
-    @Slot(result="QVariant")
-    @_safe
-    def achievements(self):
-        return self.svc.achievements()
-
-    @Slot(str, str, int, result="QVariant")
-    @_safe
-    def addAchievement(self, title, when, game_id):
-        self.svc.add_achievement(title, when, game_id)
-        self.dataChanged.emit()
-        self.notice.emit("ok", "Conquista registrada.", "", "")
-        return {}
-
-    @Slot(int, result="QVariant")
-    @_safe
-    def deleteAchievement(self, achievement_id):
-        self.svc.delete_achievement(achievement_id)
-        self._changed(medals=False)
-        self._medals = self._medal_tiers()
-        return {}
 
     @Slot(result="QVariant")
     @_safe
@@ -1017,7 +934,6 @@ class Ponte(QObject):
     def _after_restore(self):
         """Os dados inteiros mudaram: relê a personalização e avisa as telas."""
         self._reload_ui()
-        self._medals = self._medal_tiers()
         self._undo.clear()
         self.noticesGone.emit("*")               # "Desfazer" e "Abrir" antigos apontariam para a biblioteca de antes
         self.dataChanged.emit()
@@ -1071,7 +987,6 @@ class Ponte(QObject):
     def importConfirm(self, token, overwrite):
         with self._busy():
             message = self.svc.import_confirm(token, overwrite=overwrite)
-        self._medals = self._medal_tiers()       # importação em lote não dispara aviso de medalha
         self.dataChanged.emit()
         self.notice.emit("ok", message, "", "")
         return {"message": message}

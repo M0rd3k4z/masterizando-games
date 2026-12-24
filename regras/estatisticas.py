@@ -223,7 +223,6 @@ class Estatisticas:
             "finishedYear": sum(1 for r in played if (r["finished_on"] or "")[:4] == year),
             "journeyStart": catalog.fmt_date(journey_start), "journeySet": bool(journey_real),
             "journeyDays": journey_days if journey_days is not None and journey_days >= 0 else -1,
-            "medals": resumos.medals(rows, replays, activity, journey_real, today),
             "queue": {
                 "backlog": numbers["backlog"], "wishlist": numbers["wishlist"], "someday": numbers["someday"],
                 "high": numbers["high"], "time": catalog.fmt_estimate(numbers["seconds"]),

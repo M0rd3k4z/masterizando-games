@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 import nativo
 import servico
-from apoio import jogo
+from apoio import dados_antigos, jogo
 
 
 class Janela:
@@ -38,7 +38,7 @@ class Janela:
         self.svc.queue_add(ids["backlog"])
         self.svc.add_favorite(ids["played"])
         self.svc.add_replay(ids["played"], {"started_on": f"05/01/{ano}", "finished_on": f"06/01/{ano}", "playtime": "3h"})
-        self.svc.add_achievement("Marco inventado", f"01/01/{ano}")
+        dados_antigos(self.svc, quando=f"{ano}-01-01", profile_name="Pessoa Inventada", note="Recado inventado")
         return ids
 
     def esperar(self, ms=120):

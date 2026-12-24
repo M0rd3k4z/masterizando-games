@@ -23,10 +23,10 @@ def test_cores_das_notas_formam_uma_escala_legivel():
 
 
 def test_inicio_comeca_curto_e_guarda_a_escolha(s):
-    assert set(s.ui()["hidden"]) == {"stalled", "favorites", "hundred", "reviews", "scores", "genres", "medals", "activity"}
+    assert set(s.ui()["hidden"]) == {"stalled", "favorites", "hundred", "reviews", "scores", "genres", "activity"}
     assert s.set_ui("hidden", [])["hidden"] == []                      # mostrar tudo é uma escolha e continua valendo
     assert s.ui()["hidden"] == []
-    assert s.set_ui("hidden", ["medals"])["hidden"] == ["medals"]
+    assert s.set_ui("hidden", ["genres"])["hidden"] == ["genres"]
 
 
 def test_quem_ja_tinha_escolhido_as_secoes_nao_perde_a_escolha(s):
@@ -177,4 +177,4 @@ def test_diario_nao_repete_o_resumo_do_ano(janela, sem_avisos):
     j = sem_avisos(janela)
     j.pedir("ir", {"page": "diary", "params": {}})
     j.esperar(200)
-    assert "Conquistas" in textos(j) and "Resumo do ano" not in textos(j)
+    assert "Diário" in textos(j) and "Resumo do ano" not in textos(j)

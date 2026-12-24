@@ -80,7 +80,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         color: Tema.text2
-                        text: "Guarda num arquivo .zip tudo o que é seu: jogos, notas, opiniões, favoritos, próximos, rejogadas, conquistas, selos de 100%, perfil e capas. "
+                        text: "Guarda num arquivo .zip tudo o que é seu: jogos, notas, opiniões, favoritos, próximos, rejogadas, jogatinas, selos de 100% e capas. "
                               + "O aplicativo restaura cópias feitas em qualquer versão, inclusive as antigas."
                     }
                     RowLayout {
@@ -263,7 +263,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         color: Tema.text2
-                        text: "Lê as abas de jogos zerados, abandonados e da fila, as rejogadas, as listas de consoles, os favoritos, as conquistas e o recadinho. "
+                        text: "Lê as abas de jogos zerados, abandonados e da fila, as rejogadas, as listas de consoles e os favoritos. "
                               + "Antes de gravar, o aplicativo mostra uma prévia e guarda uma cópia do banco."
                     }
                     Interruptor {
@@ -550,18 +550,6 @@ Item {
                         ColumnLayout {
                             Layout.preferredWidth: 250
                             spacing: 0
-                            Rotulo { text: "Perfil"; font.weight: Font.Bold }
-                            Rotulo { text: "Nome, foto, recado e imagem da faixa"; fraco: true; font.pixelSize: 13 }
-                        }
-                        Botao { text: "Editar perfil"; icone: "user"; onClicked: perfil.abrir() }
-                        Item { Layout.fillWidth: true }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        ColumnLayout {
-                            Layout.preferredWidth: 250
-                            spacing: 0
                             Rotulo { text: "Meta de " + pagina.info.year; font.weight: Font.Bold }
                             Rotulo { text: "Jogos para zerar no ano (vazio = sem meta)"; fraco: true; font.pixelSize: 13 }
                         }
@@ -612,7 +600,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         color: Tema.text2
-                        text: "A data em que você começou a registrar os seus jogos. As Estatísticas contam os dias a partir dela, e a medalha Veterano também."
+                        text: "A data em que você começou a registrar os seus jogos. As Estatísticas contam os dias a partir dela."
                     }
                     RowLayout {
                         spacing: 10
@@ -818,7 +806,6 @@ Item {
         }
     }
 
-    Perfil { id: perfil }
     Confirmar {
         id: restaurar
         titulo: "Restaurar esta cópia?"

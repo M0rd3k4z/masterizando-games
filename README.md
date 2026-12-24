@@ -27,7 +27,7 @@
     <td><img src="docs/imagens/diario.webp" alt="Diário com o que foi jogado em cada dia"><br><b>Diário</b><br>O que você começou, jogou e zerou, dia a dia.</td>
   </tr>
   <tr>
-    <td><img src="docs/imagens/estatisticas.webp" alt="Estatísticas com totais e notas"><br><b>Estatísticas</b><br>Notas, gêneros, consoles, fila e 12 medalhas.</td>
+    <td><img src="docs/imagens/estatisticas.webp" alt="Estatísticas com totais e notas"><br><b>Estatísticas</b><br>Notas, gêneros, consoles e fila.</td>
     <td><img src="docs/imagens/claro.webp" alt="A biblioteca no tema claro"><br><b>Do seu jeito</b><br>Tema claro ou escuro e oito cores de destaque.</td>
   </tr>
 </table>
@@ -44,7 +44,7 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 | 💙 | **Notas de 1 a 10, e a 11.** A 11 é do Jogo da vida. |
 | 🎲 | **O que jogar agora.** Um sorteio que respeita o tempo que você tem e o gênero que quer. |
 | 📋 | **Próximos.** Uma fila de até 5 jogos, em ordem, para decidir de antemão. |
-| 🎯 | **Meta do ano, rejogadas e conquistas,** tudo no diário. |
+| 🎯 | **Meta do ano e rejogadas,** tudo no diário. |
 | 🖼️ | **Capas** por arquivo, arrastando, colando com Ctrl+V ou várias de uma vez. |
 | ⌨️ | **Tudo pelo teclado,** com nomes para leitor de tela. |
 
@@ -63,7 +63,7 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~/.local/share/backlog-local`
 (o nome antigo ficou para nada se perder na troca).
 
-- **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões, jogatinas e perfil.
+- **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões e jogatinas.
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
@@ -109,7 +109,7 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
 - `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`, que junta os assuntos
   da pasta `regras/`.
 - `store.py` (banco SQLite, esquema 7), `catalog.py` (notas, gêneros, datas), `library.py` (filtros e ordem),
-  `resumos.py` (diário, medalhas, fila), `spreadsheet.py` (planilha), `backup.py` (cópias .zip) e `erros.py`
+  `resumos.py` (diário, fila), `spreadsheet.py` (planilha), `backup.py` (cópias .zip) e `erros.py`
   (motivos dos erros em português).
 - Rodar sem o AppImage: Python 3.10+, `pip install -r requirements.txt` e depois `python nativo.py`.
 - Rodar os testes: `pip install -r requirements-testes.txt` e depois `python -m pytest`.

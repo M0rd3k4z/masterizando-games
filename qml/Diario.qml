@@ -2,16 +2,12 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// Diário: o que você jogou, mês a mês, e as suas conquistas. O resumo de cada ano fica na Retrospectiva.
+// Diário: o que você jogou, mês a mês. O resumo de cada ano fica na Retrospectiva.
 Item {
     id: pagina
-    property string aba: Nav.params.aba || "mes"
     property var d: ({ years: [], year: "", kind: "", entries: [], kinds: [], hasAny: false })
-    property var conquistas: []
     property string anoDiario: ""
     property string tipo: ""
-    property int jogoConquista: 0
-    property string nomeJogoConquista: ""
     readonly property var icones: ({ finished: "circle-check", started: "circle-play", dropped: "circle-x", hundred: "trophy", replay: "repeat", session: "timer" })
 
     function corTipo(k) {
@@ -23,17 +19,12 @@ Item {
         }
         return Tema.accent
     }
-    function carregarDiario() {
+    function carregar() {
         var r = app.diary({ year: anoDiario, kind: tipo })
         if (r.error) { Nav.toast("error", r.error); return }
         d = r
         anoDiario = r.year
     }
-    function carregarConquistas() {
-        var r = app.achievements()
-        conquistas = r && r.error ? [] : r
-    }
-    function carregar() { carregarDiario(); carregarConquistas() }
     function anos(lista) { return lista.map(function(y) { return { key: y, label: y, value: y } }) }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
     Component.onCompleted: carregar()
@@ -57,17 +48,10 @@ Item {
                 Rotulo { text: "Diário"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
                 Rotulo { text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true }
             }
-            Abas {
-                Layout.fillWidth: true
-                atual: pagina.aba
-                lista: [{ key: "mes", label: "Mês a mês" }, { key: "conquistas", label: "Conquistas" }]
-                onEscolhida: function(k) { pagina.aba = k }
-            }
         }
 
         // ================= Mês a mês =================
         Item {
-            visible: pagina.aba === "mes"
             anchors.top: topo.bottom
             anchors.topMargin: 16
             anchors.bottom: parent.bottom
@@ -84,7 +68,7 @@ Item {
                     compacto: true
                     atual: pagina.d.year
                     opcoes: pagina.anos(pagina.d.years)
-                    onEscolhido: function(k) { pagina.anoDiario = k; pagina.carregarDiario(); lista.positionViewAtBeginning() }
+                    onEscolhido: function(k) { pagina.anoDiario = k; pagina.carregar(); lista.positionViewAtBeginning() }
                 }
                 Lista {
                     id: listaAnos
@@ -93,7 +77,7 @@ Item {
                     implicitHeight: 36
                     model: pagina.anos(pagina.d.years)
                     onModelChanged: selecionar(pagina.d.year)
-                    onEscolhido: function(v) { pagina.anoDiario = v; pagina.carregarDiario(); lista.positionViewAtBeginning() }
+                    onEscolhido: function(v) { pagina.anoDiario = v; pagina.carregar(); lista.positionViewAtBeginning() }
                 }
                 Repeater {
                     model: pagina.d.kinds
@@ -119,7 +103,7 @@ Item {
                             Text { text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                         }
                         Clique { id: areaFiltro; nome: filtro.modelData.label + ", " + filtro.modelData.count; raio: 18; marcavel: true; marcado: filtro.marcado
-                                    onClicked: { pagina.tipo = filtro.modelData.key; pagina.carregarDiario(); lista.positionViewAtBeginning() } }
+                                    onClicked: { pagina.tipo = filtro.modelData.key; pagina.carregar(); lista.positionViewAtBeginning() } }
                     }
                 }
             }
@@ -226,117 +210,5 @@ Item {
                          text: pagina.d.hasAny ? "Escolha outro tipo ou outro ano." : "Ele se escreve sozinho: basta anotar nos jogos a data em que você começou e terminou." }
             }
         }
-
-        // ================= Conquistas =================
-        ScrollView {
-            id: rolagemConquistas
-            visible: pagina.aba === "conquistas"
-            anchors.top: topo.bottom
-            anchors.topMargin: 16
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.rightMargin: -14
-            contentWidth: availableWidth
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            GridLayout {
-                width: rolagemConquistas.availableWidth - 14
-                columns: width >= 900 ? 2 : 1
-                columnSpacing: 22
-                rowSpacing: 22
-                Painel {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    titulo: "Conquistas"
-                    icone: "award"
-                    Rotulo {
-                        visible: pagina.conquistas.length === 0
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        fraco: true
-                        text: "Marcos que você quer lembrar: o primeiro jogo zerado no difícil, o 50º jogo, uma série completa. Cada 100% entra aqui sozinho."
-                    }
-                    Repeater {
-                        model: pagina.conquistas
-                        RowLayout {
-                            id: cq
-                            required property var modelData
-                            Layout.fillWidth: true
-                            spacing: 12
-                            Icone { nome: cq.modelData.kind === "hundred" ? "trophy" : "award"; cor: cq.modelData.kind === "hundred" ? Tema.goldText : Tema.accent; tamanho: 18 }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 0
-                                Rotulo { text: cq.modelData.title; font.weight: Font.Bold; Layout.fillWidth: true }
-                                Rotulo { visible: cq.modelData.game !== ""; text: cq.modelData.game; fraco: true; font.pixelSize: 13; Layout.fillWidth: true
-                                         Clique { nome: "Abrir " + cq.modelData.game; raio: 4; enabled: cq.modelData.gameId > 0
-                                                     onClicked: Nav.openGame(cq.modelData.gameId) } }
-                            }
-                            Rotulo { text: cq.modelData.date; fraco: true; font.pixelSize: 14 }
-                            Botao {
-                                compacto: true
-                                tipo: "fantasma"
-                                icone: "trash-2"
-                                dica: cq.modelData.kind === "hundred" ? "Apagar (também desmarca o 100% do jogo)" : "Apagar"
-                                onClicked: {
-                                    apagar.alvo = cq.modelData.id
-                                    apagar.texto = cq.modelData.kind === "hundred" ? "Isso também desmarca o 100% de “" + cq.modelData.game + "”." : ""
-                                    apagar.open()
-                                }
-                            }
-                        }
-                    }
-                }
-                Painel {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    Layout.maximumWidth: columnsAtual === 2 ? 420 : 100000
-                    Layout.preferredWidth: columnsAtual === 2 ? 420 : -1
-                    readonly property int columnsAtual: parent.columns
-                    titulo: "Registrar conquista"
-                    icone: "plus"
-                    Rotulo { text: "O que você conquistou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Campo { nomeLeitor: "O que você conquistou"; id: tituloConquista; Layout.fillWidth: true; maximumLength: 200; placeholderText: "Ex.: Zerei 50 jogos" }
-                    Rotulo { text: "Quando"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    CampoData { nomeLeitor: "Quando"; id: quando; Layout.fillWidth: true }
-                    Rotulo { text: "Jogo (opcional)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-                        Botao { Layout.fillWidth: true; text: pagina.jogoConquista ? pagina.nomeJogoConquista : "Escolher um jogo"; icone: "gamepad-2"
-                                onClicked: escolherJogo.abrir() }
-                        Botao { visible: pagina.jogoConquista > 0; tipo: "fantasma"; icone: "x"; dica: "Sem jogo"
-                                onClicked: { pagina.jogoConquista = 0; pagina.nomeJogoConquista = "" } }
-                    }
-                    Botao {
-                        text: "Registrar conquista"
-                        icone: "check"
-                        tipo: "primario"
-                        onClicked: {
-                            var r = app.addAchievement(tituloConquista.text, quando.text, pagina.jogoConquista)
-                            if (r.error) Nav.toast("error", r.error)
-                            else { tituloConquista.text = ""; quando.text = ""; pagina.jogoConquista = 0; pagina.nomeJogoConquista = "" }
-                        }
-                    }
-                }
-                Item { Layout.preferredHeight: 20; Layout.columnSpan: parent.columns }
-            }
-        }
-    }
-
-    EscolherJogo {
-        id: escolherJogo
-        titulo: "De qual jogo é a conquista?"
-        escopo: "all"
-        onEscolhido: function(id, nome) { pagina.jogoConquista = id; pagina.nomeJogoConquista = nome }
-    }
-    Confirmar {
-        id: apagar
-        property int alvo: 0
-        titulo: "Apagar esta conquista?"
-        sim: "Apagar"
-        perigo: true
-        onConfirmado: { var r = app.deleteAchievement(alvo); if (r.error) Nav.toast("error", r.error) }
     }
 }
