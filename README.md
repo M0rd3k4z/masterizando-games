@@ -24,10 +24,12 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - **Cópia de segurança (.zip):** Ajustes › Seus dados. Leva jogos, notas, opiniões, favoritos,
   próximos, rejogadas, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
 - **Cópia automática toda semana:** escolha uma pasta (outro HD, pen drive, pasta sincronizada)
-  e o aplicativo guarda lá um .zip completo a cada 7 dias (ficam os últimos 5).
+  e o aplicativo guarda lá um .zip completo a cada 7 dias (ficam os últimos 5). Se a cópia não puder
+  ser feita, um aviso diz o motivo.
 - **Restaurar com volta:** antes de restaurar, a biblioteca atual inteira (com capas) é guardada,
   e o aviso traz o botão "Desfazer".
-- **Cópias do banco:** uma por dia (as últimas 14) e antes de cada importação ou restauração.
+- **Cópias do banco:** uma por dia (as últimas 14) e antes de importar, de restaurar e de renomear em
+  todos os jogos.
 - **Removidos recentemente:** jogos removidos ficam 30 dias e dá para devolver à biblioteca.
 - **Planilha:** exportar em Ajustes › Seus dados; importar (com prévia) em Avançado.
 
@@ -48,6 +50,10 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - **Diário:** mês a mês, o resumo do ano (dá para salvar como imagem) e as conquistas.
 - **Estatísticas:** visão geral, gêneros, consoles e anos, a fila (entradas e saídas, tempo
   estimado) e as 12 medalhas em bronze, prata e ouro.
+- **Retrospectiva do ano** (botão em Estatísticas): o que você zerou, as horas, a nota média, os meses
+  mais intensos, o melhor do ano, o top 5 e trechos das suas opiniões, com a troca de ano no topo.
+- **Capas em lote** (Ajustes › Seus dados › Avançado): escolha várias imagens de uma vez, e o nome de cada
+  arquivo diz de qual jogo é a capa. Se o jogo não existe, ele entra na fila.
 - **Personalizar:** tema escuro, claro ou igual ao sistema; cor de destaque; fundo do tema escuro;
   tamanho das capas e de tudo; qual tela abre primeiro; o que aparece no Início.
 
@@ -78,9 +84,10 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`.
 - `store.py` (banco SQLite, esquema 6), `catalog.py` (notas, gêneros, datas), `library.py`
   (filtros e ordem), `resumos.py` (diário, resumo do ano, medalhas, fila), `spreadsheet.py`
-  (planilha) e `backup.py` (cópias .zip).
-- Para rodar sem o AppImage: Python 3.10+ com `pip install PySide6-Essentials==6.8.2.1`
+  (planilha), `backup.py` (cópias .zip) e `erros.py` (motivos dos erros em português).
+- Para rodar sem o AppImage: Python 3.10+ com `pip install -r requirements.txt`
   e depois `python nativo.py`.
+- Para rodar os testes: `pip install -r requirements-testes.txt` e depois `python -m pytest`.
 - Para montar o AppImage: `empacotar/montar-appimage.sh` (as instruções estão no começo do arquivo).
 
 ## Licenças

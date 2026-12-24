@@ -98,6 +98,9 @@
 - **Meta do ano**, opcional.
 - **Rejogadas:** cada vez que você zera de novo fica registrada e conta no tempo total.
 - **Diário:** mês a mês, resumo do ano (salva como imagem) e conquistas.
+- **Retrospectiva do ano**, em Estatísticas: zerados, horas, nota média, meses mais intensos, melhor do
+  ano, top 5 e trechos das suas opiniões.
+- **Capas em lote:** várias imagens de uma vez; o nome do arquivo diz de qual jogo é a capa.
 - **Medalhas:** 12, em bronze, prata e ouro, que sobem sozinhas.
 - **Saldo da fila:** quantos jogos entraram e quantos saíram em cada mês.
 - **Personalização:** cor de destaque, fundo, tamanho das capas, tamanho de tudo, tela inicial e
