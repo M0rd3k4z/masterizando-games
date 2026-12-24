@@ -163,14 +163,14 @@ def test_zip_malicioso_nao_escreve_fora_da_pasta(novo, tmp_path):
 
 # ------------------------------------------------------------- interrupções
 class DiscoCheio:
-    """Deixa passar as primeiras gravações na pasta de dados e falha dali em diante."""
+    """Deixa passar as primeiras gravações na pasta de dados e falha dali em diante (contam as capas e a troca do banco)."""
 
     def __init__(self, m, pasta, depois_de):
         self.falhou, vezes = False, []
 
         def vigiar(original):
             def funcao(origem, destino, **kwargs):
-                if pasta in Path(destino).parents and ("capas" in Path(destino).parts or Path(destino).name == "backlog.db"):
+                if Path(destino) == pasta / "backlog.db" or Path(destino).parent == pasta / "capas":
                     vezes.append(1)
                     if len(vezes) > depois_de:
                         self.falhou = True
@@ -408,27 +408,32 @@ def test_copia_diaria_abre_e_guarda_quatorze(s):
     assert backup.check_db(diarias[-1]) == 1
 
 
-@bug(5)
 def test_copia_diaria_vazia_e_refeita(s):
     jogo(s, "Aurora")
     hoje = next(s.backups_dir.glob("backlog-diario-*.db"))
     hoje.write_bytes(b"")
     servico.Servico(s.data_dir)
-    assert hoje.stat().st_size > 0
+    assert backup.check_db(hoje) == 1
 
 
-@bug(5)
+def test_copia_diaria_que_falha_nao_deixa_arquivo(s, monkeypatch):
+    for copia in s.backups_dir.iterdir():
+        copia.unlink()
+    monkeypatch.setattr(store.os, "replace", sem_espaco)
+    with pytest.raises(OSError):
+        store.daily_backup(s.db_path, s.backups_dir)
+    assert not list(s.backups_dir.iterdir())
+
+
 def test_app_abre_mesmo_sem_espaco_para_a_copia_diaria(s, monkeypatch):
     jogo(s, "Aurora")
     for copia in s.backups_dir.iterdir():
         copia.unlink()
     monkeypatch.setattr(store, "backup_to", lambda *_: (_ for _ in ()).throw(
         sqlite3.OperationalError("database or disk is full")))
-    try:
-        reaberto = servico.Servico(s.data_dir)
-    except sqlite3.OperationalError as erro:
-        raise AssertionError("o app não abriu") from erro
+    reaberto = servico.Servico(s.data_dir)
     assert nomes(reaberto) == ["Aurora"]
+    assert reaberto.daily_problem == "acabou o espaço no disco"
 
 
 def test_versoes_combinadas():

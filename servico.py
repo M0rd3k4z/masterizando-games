@@ -136,7 +136,12 @@ class Servico:
             store.backup_to(self.db_path, self.backups_dir /
                             f"backlog-antes-da-versao-{VERSION}-{datetime.now():%Y-%m-%d_%H%M%S}.db")
         store.init_db(self.db_path)
-        store.daily_backup(self.db_path, self.backups_dir)
+        self.daily_problem = ""
+        try:
+            store.daily_backup(self.db_path, self.backups_dir)
+        except (OSError, sqlite3.Error) as exc:      # sem a cópia do dia, mas a pessoa consegue usar o app
+            log.exception("A cópia diária falhou")
+            self.daily_problem = erros.explicar(exc) or "algo deu errado ao gravar"
         store.prune_safety_copies(self.backups_dir)
         with self.db() as db:
             self._remove_cover_files(db, store.purge_trash(db))
