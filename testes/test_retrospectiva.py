@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from apoio import bug, jogo
+from apoio import jogo
 
 
 @pytest.fixture
@@ -52,11 +52,25 @@ def test_ano_sem_nada(s):
     assert (r["hasData"], r["finished"], r["best"], r["busiestMonth"], r["timeYear"]) == (False, 0, None, "", "0h")
 
 
-@bug(16)
-def test_ano_so_com_rejogada_tem_o_que_mostrar(s):
+def test_ano_so_com_rejogada_ou_abandono_tem_o_que_mostrar(s):
     velho = jogo(s, "Clássico", "played", finished_on="01/01/2020")
     s.add_replay(velho, {"started_on": "01/04/2024", "finished_on": "02/04/2024", "playtime": "6h"})
-    assert s.retrospective(2024)["hasData"]
+    jogo(s, "Largado", "dropped", finished_on="01/01/2022", playtime="2h")
+    assert [s.retrospective(a)["hasData"] for a in (2020, 2021, 2022, 2023, 2024)] == [True, False, True, False, True]
+    assert s.retrospective(2024)["timeYear"] == "6h"
+
+
+def test_primeiro_ano_com_registro(s):
+    for ano in (2020, 2023):
+        jogo(s, f"De {ano}", "played", finished_on=f"01/01/{ano}")
+    assert [s.retrospective(a)["firstYear"] for a in (2020, 2021, 2023)] == [True, False, False]
+
+
+@pytest.mark.parametrize("dia, texto", [("06/01/2024", "num sábado"), ("07/01/2024", "num domingo"),
+                                        ("08/01/2024", "numa segunda-feira")])
+def test_dia_da_semana_com_o_artigo_certo(s, dia, texto):
+    jogo(s, "Aurora", "played", finished_on=dia)
+    assert s.retrospective(2024)["weekday"] == texto
 
 
 def test_horas_iguais_nas_tres_telas(s):

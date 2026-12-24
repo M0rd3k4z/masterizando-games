@@ -5,7 +5,7 @@ import QtQuick.Layouts
 // Retrospectiva de um ano: o que você zerou, quanto jogou, os destaques, os meses e as suas opiniões.
 Item {
     id: pagina
-    property var r: ({ hasData: false, year: "", prevYear: "", finished: 0, finishedPrev: 0, finishedDelta: 0, started: 0,
+    property var r: ({ hasData: false, firstYear: false, year: "", prevYear: "", finished: 0, finishedPrev: 0, finishedDelta: 0, started: 0,
                        timeYear: "", timeGames: "", replays: 0, avg: "", avgLabel: "", scored: 0, hundred: 0, months: [],
                        busiestMonth: "", busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
                        best: null, top: [], longest: null, first: null, last: null, memories: [], gamesWithReview: 0 })
@@ -59,7 +59,7 @@ Item {
                 visible: pagina.r.year !== "" && !pagina.r.hasData
                 Layout.fillWidth: true
                 Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap
-                    text: "Ainda não há jogos registrados em " + pagina.r.year + ". Quando você zerar ou começar um jogo, ele aparece aqui." }
+                    text: "Ainda não há jogos registrados em " + pagina.r.year + ". Quando você começar, zerar, abandonar ou rejogar um jogo, ele aparece aqui." }
             }
 
             // Números
@@ -72,12 +72,12 @@ Item {
                 Repeater {
                     model: [
                         { k: "zerados", big: String(pagina.r.finished), label: "jogos zerados",
-                          sub: pagina.r.finishedPrev === 0 && pagina.r.finished > 0 ? "Primeiro ano com registro"
+                          sub: pagina.r.firstYear ? "Primeiro ano com registro"
                               : (pagina.r.finishedDelta > 0 ? "+" + pagina.r.finishedDelta + " que em " + pagina.r.prevYear
                               : (pagina.r.finishedDelta < 0 ? pagina.r.finishedDelta + " que em " + pagina.r.prevYear
                               : "Igual a " + pagina.r.prevYear)) },
                         { k: "horas", big: pagina.r.timeYear, label: "jogados no ano",
-                          sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "releitura", "releituras") : "em jogos zerados e abandonados" },
+                          sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "rejogada", "rejogadas") : "em jogos zerados e abandonados" },
                         { k: "nota", big: pagina.r.avg || "–", label: "nota média",
                           sub: pagina.r.avgLabel ? pagina.plural(pagina.r.scored, "jogo avaliado", "jogos avaliados") + " · " + pagina.r.avgLabel : "Ainda sem notas" },
                         { k: "comecados", big: String(pagina.r.started), label: "começados",
@@ -222,7 +222,7 @@ Item {
                     Rotulo { visible: pagina.r.longest !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
                         text: pagina.r.longest ? "O mais longo: " + pagina.r.longest.name + " (" + pagina.r.longest.time + ")" : "" }
                     Rotulo { visible: pagina.r.weekday !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: "Você zerou mais jogos numa " + pagina.r.weekday + " (" + pagina.plural(pagina.r.weekdayGames, "jogo", "jogos") + ")." }
+                        text: "Você zerou mais jogos " + pagina.r.weekday + " (" + pagina.plural(pagina.r.weekdayGames, "jogo", "jogos") + ")." }
                     Rotulo { visible: pagina.r.favConsole !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
                         text: "Console dos zerados: " + pagina.r.favConsole + "." }
                     Rotulo { visible: pagina.r.favGenre !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap

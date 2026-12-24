@@ -35,6 +35,8 @@
   nomes vão se juntar e traz o botão “Desfazer”.
 - **Horas do ano:** a Retrospectiva mostrava um total diferente do Início. Agora as três telas usam a
   mesma conta, com zerados, abandonados e rejogadas.
+- **Retrospectiva:** textos corrigidos (“rejogadas”, “num sábado”, “Primeiro ano com registro” só no
+  primeiro ano de verdade), e um ano só com rejogadas ou abandonos também aparece.
 
 ## Consertos (o que estava errado na 6.0)
 
