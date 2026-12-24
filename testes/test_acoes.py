@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from apoio import bug, consulta
+from apoio import consulta, png
 
 pytestmark = pytest.mark.telas
 
@@ -71,13 +71,14 @@ def test_copia_automatica_fora_do_prazo_nao_incomoda(com_automatica):
     assert len(rodar()) == 1                      # já foi feita nesta semana: nenhum aviso novo
 
 
-# ------------------------------------------------------- defeitos conhecidos
-@bug(13)
 def test_desfazer_nao_apaga_o_que_foi_escrito_depois(janela):
     alvo = janela.jogos["playing"]
     janela.ponte.quickStatus(alvo, "dropped")
-    janela.ponte.updateGame(alvo, {"drop_reason": "motivo escrito em seguida"})
+    janela.ponte.updateGame(alvo, {"drop_reason": "motivo escrito em seguida", "score": 4})
+    janela.svc.set_cover(alvo, janela.svc.save_cover_bytes(png(77)))
     janela.esperar()
     janela.clicar("Desfazer")
-    assert consulta(janela.svc, "SELECT status, drop_reason FROM games WHERE id = ?", alvo) == [
-        ("playing", "motivo escrito em seguida")]
+    (situacao, motivo, nota, capa, fim), = consulta(
+        janela.svc, "SELECT status, drop_reason, score, cover, finished_on FROM games WHERE id = ?", alvo)
+    assert (situacao, motivo, nota, fim) == ("playing", "motivo escrito em seguida", 4, None)
+    assert (janela.svc.covers_dir / capa).read_bytes() == png(77)
