@@ -1,0 +1,241 @@
+"""Estatísticas e Retrospectiva."""
+from collections import Counter, defaultdict
+from datetime import date
+
+import catalog
+import library
+import resumos
+import store
+
+from regras.comum import _days_since
+
+
+class Estatisticas:
+    # ------------------------------------------------------------------
+    # Estatísticas
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _groups(rows, key_fn):
+        groups = {}
+        for row in rows:
+            label = key_fn(row)
+            if not label:
+                continue
+            entry = groups.setdefault(catalog.key(label), {"label": label, "games": 0, "seconds": 0, "scores": []})
+            entry["games"] += 1
+            entry["seconds"] += row["playtime_seconds"] or 0
+            if row["score"]:
+                entry["scores"].append(row["score"])
+        result = list(groups.values())
+        for entry in result:
+            entry["avg"] = sum(entry["scores"]) / len(entry["scores"]) if entry["scores"] else None
+        return result
+
+    @staticmethod
+    def _with_pct(entries, field="games"):
+        top = max((e[field] for e in entries), default=0) or 1
+        for entry in entries:
+            entry["pct"] = round(entry[field] / top * 100, 1)
+        return entries
+
+    @staticmethod
+    def _by_volume(entries):
+        return sorted(entries, key=lambda e: (-e["games"], -e["seconds"], catalog.key(e["label"])))
+
+    @staticmethod
+    def _favorites(entries, limit):
+        ranked = [e for e in entries if len(e["scores"]) >= 2]
+        return sorted(ranked, key=lambda e: (-e["avg"], -e["games"], catalog.key(e["label"])))[:limit]
+
+    @staticmethod
+    def _bar(entries):
+        """Linhas de gráfico de barras prontas para a tela."""
+        return [{"label": e["label"], "games": e["games"], "pct": e["pct"],
+                 "time": catalog.fmt_duration(e["seconds"]),
+                 "avg": catalog.fmt_number(e["avg"]) if e.get("avg") else ""} for e in entries]
+
+    def retrospective(self, year=None) -> dict:
+        """Retrospectiva de um ano: o que você zerou, jogou, nota, meses, memórias e comparação com o ano anterior."""
+        today = date.today()
+        year = str(year or today.year)
+        prev = str(int(year) - 1)
+        with self.db() as db:
+            rows, replays, _activity, _queue = self._everything(db)
+        played = [r for r in rows if r["status"] == "played"]
+        done = [r for r in played if (r["finished_on"] or "")[:4] == year]
+        done_prev = sum(1 for r in played if (r["finished_on"] or "")[:4] == prev)
+        summary = resumos.year_summary(rows, replays, year)      # a mesma conta do Início e do Resumo do ano
+        started = [r for r in rows if (r["started_on"] or "")[:4] == year]
+        year_replays = [r for r in replays if ((r["finished_on"] or r["started_on"] or ""))[:4] == year]
+        hundred = [r for r in rows if r["hundred"] and (r["hundred_on"] or "")[:4] == year]
+
+        def seconds(items):
+            return sum((r["playtime_seconds"] or 0) for r in items)
+
+        scored = [r["score"] for r in done if r["score"]]
+        avg = sum(scored) / len(scored) if scored else None
+        months = [0] * 12
+        month_seconds = [0] * 12
+        for r in done:
+            m = int(r["finished_on"][5:7]) - 1
+            months[m] += 1
+            month_seconds[m] += r["playtime_seconds"] or 0
+        for rep in year_replays:
+            day = rep["finished_on"] or rep["started_on"] or ""
+            if len(day) >= 7:
+                month_seconds[int(day[5:7]) - 1] += rep["playtime_seconds"] or 0
+        for r in summary["dropped"]:
+            month_seconds[int(r["finished_on"][5:7]) - 1] += r["playtime_seconds"] or 0
+        busiest = [i for i in range(12) if months[i] == max(months)] if any(months) else []     # pode haver empate
+        weekdays = Counter(date.fromisoformat(r["finished_on"]).weekday() for r in done if len(r["finished_on"] or "") == 10)
+        consoles = Counter(r["console"] for r in done if r["console"]).most_common(1)
+        genres = Counter(r["genre"] for r in done if r["genre"]).most_common(1)
+        scored_sorted = sorted([r for r in done if r["score"]], key=lambda r: (r["score"], r["playtime_seconds"] or 0), reverse=True)
+        longest = max(done, key=lambda r: r["playtime_seconds"] or 0, default=None)
+        first = min(done, key=lambda r: r["finished_on"], default=None)
+        last = max(done, key=lambda r: r["finished_on"], default=None)
+        reviews = sorted([r for r in done if (r["review"] or "").strip()], key=lambda r: len(r["review"]), reverse=True)
+        weekday_names = ["numa segunda-feira", "numa terça-feira", "numa quarta-feira", "numa quinta-feira",
+                         "numa sexta-feira", "num sábado", "num domingo"]
+
+        def pick(r, extra=""):
+            if r is None:
+                return None
+            return self.card(r) | {"time": catalog.fmt_duration(r["playtime_seconds"]) if r["playtime_seconds"] else "",
+                                    "date": catalog.fmt_date(r["finished_on"]) if r["finished_on"] else "", "extra": extra}
+
+        best = scored_sorted[0] if scored_sorted else None
+        return {
+            "year": year,
+            "prevYear": prev,
+            "hasData": bool(done or started or year_replays or summary["dropped"] or hundred),
+            "firstYear": bool(done) and not any(y < year for y in resumos.summary_years(rows, replays)),
+            "finished": len(done),
+            "finishedPrev": done_prev,
+            "finishedDelta": len(done) - done_prev,
+            "started": len(started),
+            "timeYear": catalog.fmt_hours(summary["seconds"]),
+            "timeGames": catalog.fmt_duration(seconds(done)) or "0h",
+            "replays": len(year_replays),
+            "avg": catalog.fmt_number(avg) if avg else "",
+            "avgLabel": catalog.score_label(round(avg)) if avg else "",
+            "scored": len(scored),
+            "hundred": len(hundred),
+            "months": [{"label": catalog.MONTHS_SHORT[i], "games": months[i], "time": catalog.fmt_duration(month_seconds[i]) or "",
+                        "pct": round(months[i] / max(months) * 100) if max(months) else 0,
+                        "top": i in busiest} for i in range(12)],
+            "busiestMonth": catalog.join_words([catalog.MONTHS[i] for i in busiest]),
+            "busiestMonthCount": len(busiest),
+            "busiestMonthGames": months[busiest[0]] if busiest else 0,
+            "weekday": weekday_names[weekdays.most_common(1)[0][0]] if weekdays else "",
+            "weekdayGames": weekdays.most_common(1)[0][1] if weekdays else 0,
+            "favConsole": consoles[0][0] if consoles else "",
+            "favGenre": genres[0][0] if genres else "",
+            "best": pick(best, catalog.score_label(best["score"]) if best else ""),
+            "top": [pick(r) for r in scored_sorted[:5]],
+            "longest": pick(longest),
+            "first": pick(first),
+            "last": pick(last),
+            "memories": [{"id": r["id"], "name": r["name"], "score": r["score"] or 0,
+                          "text": " ".join(r["review"].split())[:320]} for r in reviews[:4]],
+            "gamesWithReview": len(reviews),
+        }
+
+    def stats(self) -> dict:
+        today = date.today()
+        with self.db() as db:
+            rows, replays, activity, queue = self._everything(db)
+            journey_start = store.get_setting(db, "journey_start")
+        by_status = defaultdict(list)
+        for row in rows:
+            by_status[row["status"]].append(row)
+        played = by_status["played"]
+
+        def seconds(items):
+            return sum(r["playtime_seconds"] or 0 for r in items)
+
+        scored = [r["score"] for r in rows if r["score"]]
+        avg = sum(scored) / len(scored) if scored else None
+        timed = [r for r in played if r["playtime_seconds"]]
+        diff_counts = Counter(r["difficulty"] for r in rows if r["difficulty"])
+        finished = [r for r in played if r["finished_on"]]
+        last_finished = max(finished, key=lambda r: r["finished_on"], default=None)
+        journey_real = journey_start
+        if not journey_start:
+            journey_start = min((catalog.local_day(r["created_at"]) or "9999" for r in rows), default=None)
+        journey_days = _days_since(journey_start, today) if journey_start else None
+
+        genres = self._groups(played, lambda r: r["genre"])
+        subs = self._groups(played, lambda r: f"{r['subgenre']} ({r['genre']})" if r["genre"] and r["subgenre"] else None)
+        subs_by_genre = []
+        for genre_entry in self._by_volume(genres):
+            members = [r for r in played if catalog.key(r["genre"]) == catalog.key(genre_entry["label"])]
+            sub = self._with_pct(self._by_volume(self._groups(members, lambda r: r["subgenre"] or "Sem subgênero")))
+            subs_by_genre.append({"genre": genre_entry["label"], "games": genre_entry["games"], "types": self._bar(sub)})
+
+        hundred = [r for r in rows if r["hundred"]]
+        year = str(today.year)
+        longest = max(timed, key=lambda r: r["playtime_seconds"], default=None)
+        shortest = min(timed, key=lambda r: r["playtime_seconds"], default=None)
+        replay_seconds = seconds(replays)
+        numbers = resumos.queue_numbers(rows, today)
+        balance = resumos.queue_balance(rows, activity, today)
+        peak_band = max(numbers["bands"].values(), default=0) or 1
+        peak_console = numbers["consoles"][0][1] if numbers["consoles"] else 1
+
+        def fav(entries):
+            return [{"label": e["label"], "games": e["games"], "avg": catalog.fmt_number(e["avg"])} for e in entries]
+
+        def highlight(row, extra):
+            return {"id": row["id"], "name": row["name"], "extra": extra} if row is not None else None
+
+        return {
+            "hasData": bool(rows),
+            "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
+            "total": len(rows),
+            "avg": catalog.fmt_number(avg) if avg else "",
+            "avgLabel": catalog.score_label(round(avg)) if avg else "",
+            "scored": len(scored),
+            "timeAll": catalog.fmt_duration(seconds(rows) + replay_seconds) or "0h",
+            "timeSheet": catalog.fmt_duration(seconds(played) + seconds(by_status["playing"])) or "0h",
+            "timeDropped": catalog.fmt_duration(seconds(by_status["dropped"])) or "0h",
+            "timeReplays": catalog.fmt_duration(replay_seconds), "replays": len(replays),
+            "longest": highlight(longest, catalog.fmt_duration(longest["playtime_seconds"]) if longest else ""),
+            "shortest": highlight(shortest, catalog.fmt_duration(shortest["playtime_seconds"]) if shortest else ""),
+            "lastFinished": highlight(last_finished, catalog.fmt_date(last_finished["finished_on"]) if last_finished else ""),
+            "scores": self._score_bars(rows),
+            "difficulties": self._with_pct(
+                [{"value": code, "label": lbl, "color": color, "ink": catalog.text_on(color),
+                  "games": diff_counts.get(code, 0)} for code, (lbl, color) in catalog.DIFFICULTIES.items()]),
+            "systems": self._bar(self._with_pct(self._by_volume(self._groups(played, lambda r: r["console"])))),
+            "genres": self._bar(self._with_pct(self._by_volume(genres))),
+            "years": self._bar(self._with_pct(sorted(self._groups(played, lambda r: (r["finished_on"] or "")[:4]),
+                                                     key=lambda e: e["label"], reverse=True))),
+            "subsByGenre": subs_by_genre,
+            "favGenres": fav(self._favorites(genres, 5)),
+            "favSubs": fav(self._favorites(subs, 10)),
+            "radar": self._radar(played),
+            "hundredCount": len(hundred),
+            "hundredYear": sum(1 for r in hundred if (r["hundred_on"] or "")[:4] == year),
+            "year": year,
+            "finishedYear": sum(1 for r in played if (r["finished_on"] or "")[:4] == year),
+            "journeyStart": catalog.fmt_date(journey_start), "journeySet": bool(journey_real),
+            "journeyDays": journey_days if journey_days is not None and journey_days >= 0 else -1,
+            "medals": resumos.medals(rows, replays, activity, journey_real, today),
+            "queue": {
+                "backlog": numbers["backlog"], "wishlist": numbers["wishlist"], "someday": numbers["someday"],
+                "high": numbers["high"], "time": catalog.fmt_estimate(numbers["seconds"]),
+                "estimated": numbers["estimated"], "missing": numbers["backlog"] - numbers["estimated"],
+                "bands": [{"key": k, "label": library.ESTIMATE_FILTERS[k][0], "games": numbers["bands"][k],
+                           "pct": round(numbers["bands"][k] / peak_band * 100)} for k in library.ESTIMATE_FILTERS],
+                "consoles": [{"label": label, "games": games, "pct": round(games / peak_console * 100)}
+                             for label, games in numbers["consoles"]],
+                "pace": numbers["pace"], "paceMonths": numbers["paceMonths"],
+                "oldest": [self.card(r, queue) | {
+                    "waiting": catalog.fmt_ago(_days_since(catalog.local_day(r["created_at"]), today))}
+                    for r in numbers["oldest"]],
+                "next": len(queue), "queueMax": store.QUEUE_MAX,
+                "balance": balance["months"], "balanceIn": balance["in"], "balanceOut": balance["out"],
+                "balancePeak": balance["peak"],
+            },
+        }

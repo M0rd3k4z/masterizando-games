@@ -81,7 +81,9 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 
 ## Para quem mexe no código
 
-- `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`.
+- `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`, que
+  junta os assuntos da pasta `regras/` (biblioteca, jogos, início, diário, estatísticas, ajustes, importação e
+  cópias).
 - `store.py` (banco SQLite, esquema 6), `catalog.py` (notas, gêneros, datas), `library.py`
   (filtros e ordem), `resumos.py` (diário, resumo do ano, medalhas, fila), `spreadsheet.py`
   (planilha), `backup.py` (cópias .zip) e `erros.py` (motivos dos erros em português).
@@ -90,7 +92,11 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - Para rodar os testes: `pip install -r requirements-testes.txt` e depois `python -m pytest`.
 - Para montar o AppImage: primeiro `python3 empacotar/baixar_ferramentas.py`, que baixa as ferramentas em
   versões fixas para `build/ferramentas` e confere cada uma (com `--lista`, só mostra o que seria baixado).
-  Depois, `empacotar/montar-appimage.sh` (as instruções estão no começo do arquivo).
+  Depois, na pasta do projeto:
+
+  ```bash
+  F=build/ferramentas; XCB_UTIL_DIR=$F/xcb empacotar/montar-appimage.sh $F/cpython-*.tar.gz $F/appimagetool-x86_64.AppImage $F/runtime-x86_64 $F/rodas $F/xcb/libxcb-cursor.so.0
+  ```
 
 ## Licenças
 

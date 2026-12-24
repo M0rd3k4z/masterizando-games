@@ -20,6 +20,11 @@ App pessoal de Linux para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quic
 9. Não trocar `servico.VERSION` ("7.0") nem `store.SCHEMA_VERSION` (6) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
+## Onde fica cada coisa
+- `servico.py` abre os dados e junta as regras; cada assunto é um arquivo em `regras/` (uma classe por arquivo, todas somadas em `Servico`). O que mais de um assunto usa fica em `regras/comum.py`, inclusive `VERSION`.
+- Pasta nova com código do app precisa entrar na cópia de `empacotar/montar-appimage.sh`.
+- Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
+
 ## Parece erro, mas não é
 - A nota vai de 1 a 10, 11 é "Jogo da vida" e 0 significa "sem nota".
 - A situação interna `backlog` aparece como "Na fila".

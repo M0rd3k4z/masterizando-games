@@ -79,7 +79,7 @@ echo "3/6 Arquivos do app"
 APP="$APPDIR/usr/app"
 mkdir -p "$APP"
 cp "$SRC"/*.py "$APP/"
-cp -r "$SRC/qml" "$SRC/fontes" "$SRC/recursos" "$SRC/vendor" "$APP/"
+cp -r "$SRC/regras" "$SRC/qml" "$SRC/fontes" "$SRC/recursos" "$SRC/vendor" "$APP/"
 find "$APP" -name "__pycache__" -type d -prune -exec rm -rf {} +
 
 echo "4/6 Pré-compilando (abre mais rápido)"
