@@ -14,6 +14,7 @@ import sqlite3
 import tempfile
 import time
 import uuid
+import zipfile
 from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -61,6 +62,7 @@ BANNER_MODES = ("auto", "game", "image", "none")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5
 AUTO_BACKUP_PREFIX = "backlog-copia-automatica-"
+PART_SUFFIX = ".parte"      # cópia .zip ainda sendo gravada
 RENAME_KINDS = {"console": "console", "genre": "gênero", "subgenre": "subgênero"}
 
 
@@ -1618,13 +1620,24 @@ class Servico:
         return f"backlog-copia-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
 
     def make_backup(self, dest, remember=True) -> dict:
+        """Grava com nome provisório ao lado do destino, confere e só então troca o nome.
+
+        Assim, uma falha no meio (disco cheio, pen drive retirado) nunca estraga a cópia que já estava lá.
+        """
         dest = Path(dest)
         tmp = self.tmp_dir / f"{uuid.uuid4().hex}.zip"
+        part = dest.with_name(f".{uuid.uuid4().hex}{PART_SUFFIX}")
         try:
             info = backup.make_zip(self.db_path, self.covers_dir, tmp)
-            shutil.move(str(tmp), dest)
+            shutil.move(str(tmp), part)
+            backup.verify_zip(part)
+            os.replace(part, dest)
         finally:
-            tmp.unlink(missing_ok=True)
+            for leftover in (tmp, part):
+                try:
+                    leftover.unlink(missing_ok=True)
+                except OSError:
+                    pass
         if remember:
             self.set_setting("last_zip_backup", datetime.now().isoformat(timespec="seconds"))
         return {"path": str(dest), "games": info.get("games", 0), "covers": info.get("covers", 0)}
@@ -1663,7 +1676,9 @@ class Servico:
         dest = Path(folder) / f"{AUTO_BACKUP_PREFIX}{date.today().isoformat()}.zip"
         self.make_backup(dest, remember=False)
         self.set_setting("auto_backup_last", date.today().isoformat())
-        for old in sorted(Path(folder).glob(AUTO_BACKUP_PREFIX + "*.zip"))[:-AUTO_BACKUP_KEEP]:
+        # Arquivos estragados não contam: senão empurrariam as cópias boas para fora.
+        good = [p for p in sorted(Path(folder).glob(AUTO_BACKUP_PREFIX + "*.zip")) if zipfile.is_zipfile(p)]
+        for old in good[:-AUTO_BACKUP_KEEP]:
             try:
                 old.unlink()
             except OSError:
