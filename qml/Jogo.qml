@@ -9,7 +9,7 @@ Item {
     // Fixado ao abrir. Não pode acompanhar Nav.params: ao navegar, os parâmetros mudam antes de esta tela
     // sair, e o texto que ainda não foi salvo seria gravado no jogo errado (ou em nenhum).
     property int jogoId: 0
-    property var jogo: ({ replays: [], history: [] })
+    property var jogo: ({ replays: [], history: [], sessions: [] })
     property var nav: ({})
     property var listas: ({ consoles: [], genres: [], types: {}, completions: [] })
     property var constantes: app.constants()
@@ -350,6 +350,22 @@ Item {
                             }
                         }
 
+                        // ---- Jogando: cronômetro ----
+                        RowLayout {
+                            visible: pagina.jogo.status === "playing" || botoesTempo.meu
+                            Layout.topMargin: 4
+                            spacing: 14
+                            Rotulo {
+                                visible: botoesTempo.meu
+                                text: app.stopwatchText
+                                color: botoesTempo.contando ? Tema.accent : Tema.text2
+                                font.pixelSize: 26
+                                font.weight: Font.ExtraBold
+                                font.features: ({ "tnum": 1 })
+                            }
+                            Cronometro { id: botoesTempo; jogoId: pagina.jogoId; compacto: false }
+                        }
+
                         // ---- Na fila: começar e Próximos ----
                         ColumnLayout {
                             visible: pagina.naFila
@@ -448,6 +464,50 @@ Item {
                                 onEditado: pagina.salvarSeMudou("review", text.trim(), pagina.jogo.review)
                             }
                             Rotulo { fraco: true; font.pixelSize: 12; text: "Salva sozinho enquanto você escreve." }
+                        }
+
+                        Painel {
+                            id: vezes
+                            property bool todas: false
+                            readonly property int poucas: 6
+                            visible: !pagina.naFila || pagina.jogo.sessions.length > 0
+                            Layout.fillWidth: true
+                            titulo: "Vezes que joguei"
+                            icone: "timer"
+                            Rotulo {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                fraco: true
+                                font.pixelSize: 14
+                                text: pagina.jogo.sessions.length === 0
+                                      ? "O tempo do cronômetro e o que você anotar aparecem aqui, com o dia e o tempo exato."
+                                      : (pagina.jogo.sessions.length === 1 ? "1 vez, " : pagina.jogo.sessions.length + " vezes, ") + pagina.jogo.sessionsTime + " ao todo. Já está somado no tempo jogado."
+                            }
+                            Repeater {
+                                model: vezes.todas ? pagina.jogo.sessions : pagina.jogo.sessions.slice(0, vezes.poucas)
+                                RowLayout {
+                                    id: vez
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: 14; Layout.preferredWidth: 90 }
+                                    Rotulo { text: vez.modelData.time; font.weight: Font.Bold; Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
+                                    Botao { compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
+                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta vez"
+                                            onClicked: { apagarVez.alvo = vez.modelData; apagarVez.open() } }
+                                }
+                            }
+                            RowLayout {
+                                spacing: 10
+                                Botao { text: "Anotar tempo"; icone: "plus"; onClicked: Nav.askTime(pagina.jogoId) }
+                                Botao {
+                                    visible: pagina.jogo.sessions.length > vezes.poucas
+                                    tipo: "fantasma"
+                                    text: vezes.todas ? "Mostrar menos" : "Ver todas"
+                                    onClicked: vezes.todas = !vezes.todas
+                                }
+                            }
                         }
 
                         Painel {
@@ -565,7 +625,7 @@ Item {
                                     var r = app.deleteGame(pagina.jogoId)
                                     pagina.salvando = false
                                     if (r.error) { Nav.toast("error", r.error); return }
-                                    pagina.jogo = ({ replays: [], history: [] })      // nada mais para gravar ao sair
+                                    pagina.jogo = ({ replays: [], history: [], sessions: [] })      // nada mais para gravar ao sair
                                     Nav.back()
                                 }
                             }
@@ -574,6 +634,18 @@ Item {
                 }
             }
         }
+    }
+
+    // ---------------- Corrigir ou apagar uma vez que jogou ----------------
+    Tempo { id: corrigirVez }
+    Confirmar {
+        id: apagarVez
+        property var alvo: ({})
+        titulo: "Apagar esta vez?"
+        texto: "O tempo dela (" + (alvo.time || "") + ", em " + (alvo.day || "") + ") sai do total do jogo e do diário."
+        sim: "Apagar"
+        perigo: true
+        onConfirmado: { var r = app.deleteSession(alvo.id); if (r.error) Nav.toast("error", r.error) }
     }
 
     // ---------------- Registrar ou corrigir uma rejogada ----------------
@@ -611,9 +683,9 @@ Item {
             Rotulo { text: "Terminou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
             CampoData { id: rjInicio; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
             CampoData { id: rjFim; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
-            Rotulo { text: "Tempo desta vez"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Rotulo { text: "Tempo desta vez (h : min : s)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
             Rotulo { text: "Onde jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
-            Campo { id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Ex.: 12h34 ou 45min" }
+            CampoTempo { id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1 }
             CampoLista { id: rjConsole; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Console"; opcoes: pagina.listas.consoles || [] }
         }
         Rotulo { text: "Anotação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }

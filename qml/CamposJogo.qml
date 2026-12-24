@@ -196,11 +196,10 @@ ColumnLayout {
             ColumnLayout {
                 visible: f.aparece("playtime", f.jogo.playtimeEdit)
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
-                Rotulo { text: "Tempo jogado"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Campo {
+                Rotulo { text: "Tempo jogado (horas : minutos : segundos)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+                CampoTempo {
                     id: tempo
                     Layout.fillWidth: true
-                    placeholderText: "Ex.: 12:34:56, 12h34 ou 45min"
                     onEditingFinished: f.confirmar("playtime")
                 }
             }

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import catalog
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 QUEUE_MAX = 5          # quantos jogos cabem em "Próximos"
 
 # Todas as colunas da tabela de jogos. Bancos das versões antigas ganham as que faltarem.
@@ -110,6 +110,14 @@ CREATE TABLE IF NOT EXISTS replays (
     note             TEXT,
     created_at       TEXT NOT NULL
 );
+-- Cada vez que a pessoa jogou, com o tempo exato. O tempo daqui já está somado em games.playtime_seconds.
+CREATE TABLE IF NOT EXISTS sessions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id    INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    day        TEXT NOT NULL,
+    seconds    INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
 -- Registro do que aconteceu (entrou, mudou de situação, 100%, rejogada, saiu).
 -- Alimenta o histórico do jogo, o mapa de atividade e o saldo da fila.
 CREATE TABLE IF NOT EXISTS activity (
@@ -128,6 +136,7 @@ INDEXES = """
 CREATE INDEX IF NOT EXISTS idx_games_status ON games(status);
 CREATE INDEX IF NOT EXISTS idx_games_finished ON games(finished_on);
 CREATE INDEX IF NOT EXISTS idx_replays_game ON replays(game_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_game ON sessions(game_id);
 CREATE INDEX IF NOT EXISTS idx_activity_day ON activity(day);
 CREATE INDEX IF NOT EXISTS idx_activity_game ON activity(game_id);
 """
@@ -496,6 +505,22 @@ def update_replay(db, replay_id, data: dict) -> None:
 
 
 # --------------------------------------------------------------------------
+# Vezes que jogou
+# --------------------------------------------------------------------------
+def list_sessions(db, game_id=None):
+    """Da mais nova para a mais velha."""
+    if game_id is None:
+        return db.execute("SELECT * FROM sessions ORDER BY day DESC, id DESC").fetchall()
+    return db.execute("SELECT * FROM sessions WHERE game_id = ? ORDER BY day DESC, id DESC", (game_id,)).fetchall()
+
+
+def add_session(db, game_id, day, seconds, created_at=None) -> int:
+    cur = db.execute("INSERT INTO sessions (game_id, day, seconds, created_at) VALUES (?, ?, ?, ?)",
+                     (game_id, day, int(seconds), created_at or now_iso()))
+    return cur.lastrowid
+
+
+# --------------------------------------------------------------------------
 # Registro de atividade
 # --------------------------------------------------------------------------
 def log_activity(db, game_id, game_name, kind, from_status=None, to_status=None, day=None) -> int:
@@ -536,13 +561,14 @@ def trash_game(db, game_id):
         "genre_review": dict(review) if review else None,
         "queue": queue.index(game_id) + 1 if game_id in queue else None,
         "replays": [dict(r) for r in db.execute("SELECT * FROM replays WHERE game_id = ?", (game_id,))],
+        "sessions": [dict(r) for r in db.execute("SELECT * FROM sessions WHERE game_id = ? ORDER BY id", (game_id,))],
         "activity": [r[0] for r in db.execute("SELECT id FROM activity WHERE game_id = ?", (game_id,))],
         "removed_activity": removed,
     }
     cur = db.execute("INSERT INTO trash (game_id, name, cover, data, deleted_at) VALUES (?, ?, ?, ?, ?)",
                      (game_id, row["name"], row["cover"], json.dumps(data, ensure_ascii=False), now_iso()))
     db.execute("DELETE FROM achievements WHERE game_id = ? AND kind = 'hundred'", (game_id,))
-    db.execute("DELETE FROM games WHERE id = ?", (game_id,))   # leva junto rejogadas e a vaga em Próximos
+    db.execute("DELETE FROM games WHERE id = ?", (game_id,))   # leva junto rejogadas, vezes que jogou e a vaga em Próximos
     set_queue(db, [g for g in queue if g != game_id])          # fecha o buraco na ordem
     return cur.lastrowid
 
@@ -576,6 +602,8 @@ def restore_from_trash(db, trash_id):
                    (game_id, review.get("old_genre"), review.get("old_subgenre")))
     for replay in data.get("replays") or []:
         add_replay(db, game_id, replay, created_at=replay.get("created_at"))
+    for session in data.get("sessions") or []:
+        add_session(db, game_id, session["day"], session["seconds"], created_at=session.get("created_at"))
     for activity_id in data.get("activity") or []:
         db.execute("UPDATE activity SET game_id = ? WHERE id = ? AND game_id IS NULL", (game_id, activity_id))
     if data.get("removed_activity"):

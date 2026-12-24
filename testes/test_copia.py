@@ -502,5 +502,5 @@ def test_sobras_na_pasta_da_copia_automatica(s, tmp_path):
 
 def test_versoes_combinadas():
     """Regra 9: nomes de cópias e migração dependem destes valores. Não trocar sem combinar com a pessoa."""
-    assert servico.VERSION == "7.0"
-    assert store.SCHEMA_VERSION == 6
+    assert servico.VERSION == "7.1"
+    assert store.SCHEMA_VERSION == 7

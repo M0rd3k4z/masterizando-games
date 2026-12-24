@@ -257,8 +257,16 @@ Item {
                                                         tinta: app.inkOn(cj.modelData.consoleColor) }
                                             Rotulo { text: cj.modelData.sinceAgo; fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
                                         }
+                                        Rotulo {
+                                            visible: botoesTempo.meu
+                                            text: app.stopwatchText
+                                            color: botoesTempo.contando ? Tema.accent : Tema.text2
+                                            font.pixelSize: 22
+                                            font.weight: Font.ExtraBold
+                                            font.features: ({ "tnum": 1 })
+                                        }
                                         Rectangle {
-                                            visible: cj.modelData.progress >= 0
+                                            visible: cj.modelData.progress >= 0 && !botoesTempo.meu
                                             Layout.fillWidth: true
                                             Layout.topMargin: 4
                                             height: 6
@@ -267,6 +275,7 @@ Item {
                                             Rectangle { width: parent.width * Math.min(100, cj.modelData.progress) / 100; height: parent.height; radius: 3; color: Tema.accent }
                                         }
                                         Rotulo {
+                                            visible: !botoesTempo.meu
                                             Layout.fillWidth: true
                                             fraco: true
                                             font.pixelSize: 13
@@ -277,7 +286,8 @@ Item {
                                         RowLayout {
                                             Layout.topMargin: 4
                                             spacing: 8
-                                            Botao { compacto: true; tipo: "contorno"; icone: "flag"; text: "Zerei"; onClicked: Nav.askFinish(cj.modelData.id) }
+                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id }
+                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: "Zerei"; onClicked: Nav.askFinish(cj.modelData.id) }
                                             Botao { compacto: true; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: rapido.abrir(cj.modelData, this) }
                                         }
                                     }

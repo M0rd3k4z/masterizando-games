@@ -1,4 +1,4 @@
-# Backlog Local 7.0
+# Backlog Local 7.1
 
 Seu diário de jogos, no estilo do Backloggd, feito a partir da planilha "Jogos Zerados".
 É um programa de verdade: abre na própria janela, sem navegador, sem servidor, sem terminal
@@ -18,11 +18,11 @@ Se o aplicativo já estiver aberto, abrir de novo só traz a janela para a frent
 ## Seus dados
 
 Ficam em `~/.local/share/backlog-local`, a mesma pasta de todas as versões anteriores.
-Trocar a versão não copia nem apaga nada. Na primeira vez que a 7.0 abre dados de uma
+Trocar a versão não copia nem apaga nada. Na primeira vez que a 7.1 abre dados de uma
 versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de atualizar.
 
 - **Cópia de segurança (.zip):** Ajustes › Seus dados. Leva jogos, notas, opiniões, favoritos,
-  próximos, rejogadas, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
+  próximos, rejogadas, vezes que jogou, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
 - **Cópia automática toda semana:** escolha uma pasta (outro HD, pen drive, pasta sincronizada)
   e o aplicativo guarda lá um .zip completo a cada 7 dias (ficam os últimos 5). Se a cópia não puder
   ser feita, um aviso diz o motivo.
@@ -32,6 +32,7 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
   todos os jogos.
 - **Removidos recentemente:** jogos removidos ficam 30 dias e dá para devolver à biblioteca.
 - **Planilha:** exportar em Ajustes › Seus dados; importar (com prévia) em Avançado.
+  A lista "Vezes que joguei" não vai na planilha (o tempo total vai); ela está na cópia .zip.
 
 ## O que tem
 
@@ -45,6 +46,12 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - **Página do jogo:** tudo se salva sozinho. Capa por arquivo, arrastando ou colando (Ctrl+V).
   Para jogos na fila: duração estimada, vontade de jogar e lugar nos Próximos. Rejogadas e
   histórico do jogo ficam ali também.
+- **Cronômetro e tempo exato:** em "Jogando agora" e na página do jogo, "Iniciar" liga o cronômetro
+  (um de cada vez), que aparece no topo em qualquer tela. "Parar e guardar" mostra as horas, os minutos
+  e os segundos para conferir antes de somar. "Anotar tempo" (o relógio) serve para digitar. Cada vez
+  fica em "Vezes que joguei", na página do jogo e no diário, e pode ser corrigida ou apagada. O tempo é
+  gravado a cada 10 segundos; se o aplicativo fechar no meio, ele pergunta na próxima abertura. O tempo
+  com o computador suspenso não conta.
 - **O que jogar agora** (o dado no topo, ou Ctrl+J): sorteia entre a fila, o que você está jogando
   e a lista de desejos, conforme o tempo que você tem e o gênero que quer.
 - **Diário:** mês a mês, o resumo do ano (dá para salvar como imagem) e as conquistas.
@@ -75,16 +82,18 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - O registro do aplicativo fica em `~/.local/share/backlog-local/backlog.log`.
 - Se a janela piscar ou ficar em branco: Ajustes › O aplicativo › "Usar o modo compatível"
   (o aplicativo também liga esse modo sozinho quando a placa de vídeo falha).
+- Para voltar à versão 7.0: é só abrir o AppImage antigo. Os jogos e o tempo total continuam lá; só a lista
+  "Vezes que joguei" não aparece (e se perde a de um jogo que for removido por ele).
 - Para voltar à versão 6.0: abra o AppImage antigo e, nele, vá em Ajustes › Seus dados ›
-  Restaurar cópia de segurança e escolha o arquivo `backlog-antes-da-versao-7.0-*.db`, que a 7.0
-  guardou na pasta `backups` antes de atualizar os dados.
+  Restaurar cópia de segurança e escolha, na pasta `backups`, o arquivo `backlog-antes-da-versao-7.0-*.db`
+  (ou `7.1`, se você passou da 6.0 direto para ela), guardado antes de atualizar os dados.
 
 ## Para quem mexe no código
 
 - `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`, que
   junta os assuntos da pasta `regras/` (biblioteca, jogos, início, diário, estatísticas, ajustes, importação e
   cópias).
-- `store.py` (banco SQLite, esquema 6), `catalog.py` (notas, gêneros, datas), `library.py`
+- `store.py` (banco SQLite, esquema 7), `catalog.py` (notas, gêneros, datas), `library.py`
   (filtros e ordem), `resumos.py` (diário, resumo do ano, medalhas, fila), `spreadsheet.py`
   (planilha), `backup.py` (cópias .zip) e `erros.py` (motivos dos erros em português).
 - Para rodar sem o AppImage: Python 3.10+ com `pip install -r requirements.txt`

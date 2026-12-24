@@ -97,11 +97,15 @@ class Copias:
             covers = [self.covers_dir / name for name in store.covers_in_use(db)]
         return self.db_path.stat().st_size * 2 + sum(p.stat().st_size for p in covers if p.is_file())
 
-    def restore(self, source) -> dict:
+    def restore(self, source, undoing=False) -> dict:
         """Troca a biblioteca pela da cópia. Antes, guarda a atual inteira (com capas) para desfazer."""
         source = Path(source)
         if not source.is_file():
             raise ValueError("Não encontrei esse arquivo.")
+        if self._watch is not None and not undoing:
+            raise ValueError(f"O cronômetro está em “{self.stopwatch()['name']}”. "
+                             "Pare e guarde o tempo dele antes de restaurar uma cópia.")
+        self.save_stopwatch()
         with self.db() as db:
             had_games = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
         previous = None
@@ -128,6 +132,7 @@ class Copias:
                 reason = erros.explicar(exc)
                 raise ValueError("Não consegui restaurar a cópia" + (f": {reason}" if reason else "")
                                  + ". A sua biblioteca continua como estava.") from exc
+        self._load_stopwatch()
         store.prune_safety_copies(self.backups_dir)
         message = f"Cópia restaurada: {result['games']} jogo(s) e {result['covers']} capa(s)."
         if result["missing_covers"]:
@@ -139,4 +144,4 @@ class Copias:
         if path.parent != self.backups_dir.resolve() or not path.is_file() or \
                 not path.name.startswith("backlog-antes-de-restaurar-"):
             raise ValueError("A biblioteca de antes não está mais guardada.")
-        return self.restore(path)
+        return self.restore(path, undoing=True)

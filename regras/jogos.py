@@ -274,8 +274,11 @@ class Jogos:
     def delete_game(self, game_id) -> dict:
         with self.db() as db:
             row = self._row(db, game_id)
+            kept = self._keep_stopwatch_of(db, game_id)
             trash_id = store.trash_game(db, game_id)
             db.commit()
+        if kept:
+            self._watch = None
         return {"trashId": trash_id, "name": row["name"]}
 
     def undo_delete(self, trash_id) -> dict:

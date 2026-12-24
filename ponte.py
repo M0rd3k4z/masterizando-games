@@ -13,7 +13,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QRectF, QSize, Qt, QUrl, Signal, Slot, Property
+from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
 from PySide6.QtGui import QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
@@ -27,11 +27,13 @@ import library
 import resumos
 import servico
 import store
+from regras.cronometro import clock_parts
 
 log = logging.getLogger("backlog")
 BASE_DIR = Path(__file__).resolve().parent
 RESOURCES = BASE_DIR / "recursos"
 COVER_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+WATCH_SAVE_SECONDS = 10      # de quanto em quanto tempo o cronômetro ligado é gravado
 IMAGE_FILTER = "Imagens (*.jpg *.jpeg *.png *.webp *.gif)"
 
 
@@ -190,6 +192,9 @@ class Ponte(QObject):
     notice = Signal(str, str, str, str)          # tipo (ok/error/info/undo/medal), texto, rótulo da ação, ação
     uiChanged = Signal()                         # tema, cor de destaque, tamanho das capas...
     openGame = Signal(int)                       # pedido para abrir um jogo (ex.: depois de desfazer)
+    stopwatchChanged = Signal()                  # o cronômetro ligou, pausou, parou ou mudou de jogo
+    stopwatchTick = Signal()                     # passou um segundo no cronômetro
+    stopwatchFound = Signal()                    # a cópia restaurada tinha um tempo contado e não guardado
     noticesGone = Signal(str)                    # avisos cuja ação deixou de valer ("*" = todos os que têm ação)
 
     def __init__(self, svc: servico.Servico, parent=None):
@@ -200,6 +205,14 @@ class Ponte(QObject):
         self._ui = svc.ui()
         self._undo = {}                          # ficha -> o que uma ação rápida mudou
         self._medals = self._medal_tiers()
+        self._watch_text = ""
+        self._watch_saved = 0                    # segundos contados na última gravação
+        self._watch_problem = False              # já avisou que não está conseguindo gravar
+        self._watch_timer = QTimer(self)
+        self._watch_timer.setInterval(200)
+        self._watch_timer.timeout.connect(self._tick)
+        self.dataChanged.connect(self._watch_changed)      # o jogo pode ter trocado de nome ou saído da biblioteca
+        self._watch_changed()
 
     # ------------------------------------------------------------------
     # Constantes e personalização
@@ -583,6 +596,101 @@ class Ponte(QObject):
         self._medals = self._medal_tiers()
         return {"game": game}
 
+    # Cronômetro e tempo anotado ----------------------------------------
+    def _watch_changed(self):
+        self._watch = self.svc.stopwatch()
+        if self._watch["running"]:
+            self._watch_timer.start()
+        else:
+            self._watch_timer.stop()
+        self._watch_saved = self.svc.stopwatch_seconds()
+        self.stopwatchChanged.emit()
+        self._tick()
+
+    def _tick(self):
+        seconds = self.svc.stopwatch_seconds()
+        text = catalog.fmt_hms(seconds) or "0:00:00"
+        if text != self._watch_text:
+            self._watch_text = text
+            self.stopwatchTick.emit()
+        if seconds - self._watch_saved >= WATCH_SAVE_SECONDS:
+            self._watch_saved = seconds
+            self.saveStopwatch()
+
+    @Slot()
+    def saveStopwatch(self):
+        """Grava o que foi contado até aqui. Também é chamado ao fechar o app."""
+        try:
+            self.svc.save_stopwatch()
+            self._watch_problem = False
+        except Exception as exc:  # noqa: BLE001 - o cronômetro continua contando na memória
+            log.exception("Não consegui gravar o cronômetro")
+            if not self._watch_problem:
+                self._watch_problem = True
+                reason = erros.explicar(exc)
+                self.notice.emit("error", "O cronômetro continua contando, mas não estou conseguindo gravar o tempo"
+                                 + (f": {reason}" if reason else "") + ". Se o aplicativo fechar agora, ele se perde.", "", "")
+
+    stopwatch = Property("QVariant", lambda self: self._watch, notify=stopwatchChanged)
+    stopwatchText = Property(str, lambda self: self._watch_text, notify=stopwatchTick)
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def startStopwatch(self, game_id):
+        self.svc.start_stopwatch(game_id)
+        self._watch_changed()
+        return {}
+
+    @Slot(result="QVariant")
+    @_safe
+    def pauseStopwatch(self):
+        self.svc.pause_stopwatch()
+        self._watch_changed()
+        return {}
+
+    @Slot(result="QVariant")
+    def stopwatchParts(self):
+        """O tempo contado, separado para os três campos: {h, m, s}."""
+        return clock_parts(self.svc.stopwatch_seconds())
+
+    @Slot("QVariant", result="QVariant")
+    @_safe
+    def finishStopwatch(self, data):
+        game = self.svc.finish_stopwatch(_plain(data) or {})
+        self._changed()
+        self.notice.emit("ok", f"Tempo guardado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
+        return {"game": game}
+
+    @Slot(result="QVariant")
+    @_safe
+    def discardStopwatch(self):
+        self.svc.discard_stopwatch()
+        self._watch_changed()
+        return {}
+
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def addTime(self, game_id, data):
+        game = self.svc.add_time(game_id, _plain(data) or {})
+        self._changed()
+        self.notice.emit("ok", f"Tempo anotado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
+        return {"game": game}
+
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def updateSession(self, session_id, data):
+        game = self.svc.update_session(session_id, _plain(data) or {})
+        self._changed()
+        return {"game": game}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def deleteSession(self, session_id):
+        game = self.svc.delete_session(session_id)
+        self._changed(medals=False)
+        self._medals = self._medal_tiers()
+        return {"game": game}
+
     # ------------------------------------------------------------------
     # Capas e imagens do perfil
     # ------------------------------------------------------------------
@@ -885,6 +993,8 @@ class Ponte(QObject):
         self._undo.clear()
         self.noticesGone.emit("*")               # "Desfazer" e "Abrir" antigos apontariam para a biblioteca de antes
         self.dataChanged.emit()
+        if self._watch["recovered"]:
+            self.stopwatchFound.emit()
 
     @Slot(str, result="QVariant")
     @_safe
