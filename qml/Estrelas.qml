@@ -38,15 +38,16 @@ RowLayout {
                 }
             }
         }
-        MouseArea {
-            anchors.fill: parent
+        Clique {
             enabled: e.editavel
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            nome: "Nota: " + (e.nota ? e.nota + ", " + e.rotulos[e.nota] : "sem nota") + ". As setas mudam a nota."
+            Accessible.role: Accessible.Slider
+            Keys.onRightPressed: if (e.nota < 10) e.escolhida(e.nota + 1)
+            Keys.onLeftPressed: if (e.nota > 0) e.escolhida(e.nota - 1)
             function valorEm(x) { return Math.max(1, Math.min(10, Math.ceil(x / (width / 10)))) }
             onPositionChanged: function(m) { e.previa = valorEm(m.x) }
             onExited: e.previa = 0
-            onClicked: function(m) { var v = valorEm(m.x); e.previa = 0; e.escolhida(v === e.nota ? 0 : v) }
+            onClicked: function(m) { if (!m) return; var v = valorEm(m.x); e.previa = 0; e.escolhida(v === e.nota ? 0 : v) }
         }
     }
     Text {

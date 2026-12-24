@@ -7,6 +7,11 @@
   total ou dizer que aquele é o total certo.
 - **Histórico de jogatinas:** cada uma fica guardada com o dia e o tempo, na página do jogo e no diário. Dá para
   corrigir ou apagar, e o total acompanha.
+- **Teclado:** a tecla Tab passa por tudo o que dá para clicar, as setas escolhem o jogo na Biblioteca e no
+  Diário, Enter abre e M mostra as ações rápidas. A tela rola sozinha até o item escolhido.
+- **Leitor de tela:** botões, campos, capas e listas têm nome.
+- **Cinzas mais legíveis**, e o sorteio "O que jogar" agora tem nome no topo.
+- **"Dias de jornada"** conta desde o jogo mais antigo que você anotou, e não desde o dia do cadastro.
 - Os jogos e os totais de antes continuam iguais, e as cópias antigas continuam abrindo.
 
 # Novidades do Backlog Local 7.0

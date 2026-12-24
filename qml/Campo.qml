@@ -5,6 +5,8 @@ import QtQuick.Controls.Basic
 TextField {
     id: c
     property bool invalido: false
+    property string nomeLeitor: ""      // o que o leitor de tela fala (sem ele, o texto de exemplo)
+    Accessible.name: nomeLeitor || placeholderText
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
     color: Tema.text

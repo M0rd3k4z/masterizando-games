@@ -122,10 +122,12 @@ Item {
                                 Text { text: "Escolher"; color: sobreVaga.hovered ? Tema.accent : Tema.muted; font.family: Tema.fonte; font.pixelSize: 13
                                        font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
                             }
-                            MouseArea {
+                            Clique {
+                                nome: vaga.ocupada ? "Abrir " + vaga.modelData.name : "Escolher o favorito"
+                                raio: Tema.raio
+                                anchors.fill: undefined
                                 width: parent.width
                                 height: capaVaga.height
-                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     if (vaga.ocupada) Nav.openGame(vaga.modelData.id)
                                     else { pagina.vagaEscolhida = vaga.index; escolher.abrir() }
@@ -218,7 +220,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 10
                             Capa { Layout.preferredWidth: 32; Layout.preferredHeight: 48; raio: 5; url: sug.modelData.cover; nome: ""; corBase: sug.modelData.consoleColor || Tema.surface3
-                                   MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(sug.modelData.id) } }
+                                   Clique { nome: "Abrir " + sug.modelData.name; raio: 5; onClicked: Nav.openGame(sug.modelData.id) } }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0

@@ -52,11 +52,15 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
-                MouseArea {
+                Clique {
                     id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
+                    nome: op.modelData.dica || op.modelData.label || ""
+                    raio: 9
+                    folga: 0
+                    marcavel: true
+                    marcado: op.marcado
                     cursorShape: op.desligado ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    activeFocusOnTab: !op.desligado
                     onClicked: if (!op.desligado) s.escolhido(op.modelData.key)
                 }
                 Loader {

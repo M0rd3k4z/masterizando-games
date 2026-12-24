@@ -83,7 +83,7 @@ Janela {
         Layout.fillWidth: true
         spacing: 6
         Rotulo { text: "Dia em que jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-        CampoData { id: dia; Layout.fillWidth: true }
+        CampoData { nomeLeitor: "Dia em que jogou"; id: dia; Layout.fillWidth: true }
     }
     RowLayout {
         Layout.fillWidth: true

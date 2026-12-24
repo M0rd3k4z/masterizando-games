@@ -74,7 +74,7 @@ Janela {
                     Text { text: fonte.modelData.label + " (" + (s.opcoes.counts[fonte.modelData.key] || 0) + ")"; color: Tema.text
                            font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
-                MouseArea { id: areaFonte; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: s.alternar(fonte.modelData.key) }
+                Clique { id: areaFonte; nome: fonte.modelData.label; raio: 17; marcavel: true; marcado: fonte.marcada; onClicked: s.alternar(fonte.modelData.key) }
             }
         }
     }

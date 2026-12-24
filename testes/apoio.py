@@ -1,9 +1,11 @@
 """Dados inventados usados pelos testes."""
 import struct
 import zlib
+from pathlib import Path
 
 import pytest
 
+RAIZ_QML = Path(__file__).resolve().parent.parent / "qml"
 
 def bug(numero):
     """Defeito conhecido (issue `numero`): hoje falha. Quando for corrigido, o teste passa e pede a retirada da marca.

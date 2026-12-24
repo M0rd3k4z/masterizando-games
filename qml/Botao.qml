@@ -11,6 +11,8 @@ Button {
     property bool soIcone: text === ""
     property string dica: ""
     hoverEnabled: true
+    Accessible.name: text || dica
+    Accessible.description: text ? dica : ""
     focusPolicy: Qt.StrongFocus
     font.family: Tema.fonte
     font.pixelSize: compacto ? 13 : 14
@@ -23,7 +25,7 @@ Button {
     bottomPadding: 0
 
     readonly property color corTexto: {
-        if (!enabled) return Tema.faint
+        if (!enabled) return Tema.apagado
         switch (tipo) {
         case "primario": return Tema.accentInk
         case "perigo": return Tema.danger

@@ -6,6 +6,7 @@ Switch {
     id: s
     property bool dourado: false
     hoverEnabled: true
+    Accessible.name: text
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
     spacing: 10

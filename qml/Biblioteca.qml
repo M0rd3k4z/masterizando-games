@@ -8,6 +8,7 @@ Item {
     property var dados: ({ games: [], counts: {}, options: {}, chips: [], filters: {}, total: 0 })
     property var constantes: app.constants()
     property bool filtrosAbertos: false
+    property bool focoProprio: false     // voltou de um jogo aberto pelo teclado: o foco fica na lista
     readonly property string vista: app.ui.view === "table" ? "table" : "grid"
     readonly property var args: Nav.libraryArgs
     readonly property string aba: args.status || ""
@@ -23,17 +24,40 @@ Item {
 
     function carregar(manterRolagem) {
         var y = manterRolagem && lista ? lista.contentY - lista.originY : Nav.libraryScroll
+        var escolhido = manterRolagem ? idAtual() : Nav.libraryFoco
         var r = app.library(Nav.libraryArgs)
         if (r.error) { Nav.toast("error", r.error); return }
         dados = r
+        var i = r.games.findIndex(function(g) { return g.id === escolhido })
+        if (lista) lista.currentIndex = Math.max(0, i)
         Qt.callLater(function() { pagina.rolarPara(y) })
+    }
+    function idAtual() {
+        var g = lista ? dados.games[lista.currentIndex] : null
+        return g ? g.id : 0
+    }
+    function descricao(g) {
+        return g.name + ", " + g.statusLabel + (g.console ? ", " + g.console : "") + (g.score ? ", nota " + g.score : "")
+    }
+    function teclaNaLista(event) {
+        var g = dados.games[lista.currentIndex]
+        if (!g || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) return
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Nav.openGame(g.id)
+        else if ((event.key === Qt.Key_M || event.key === Qt.Key_Menu) && lista.currentItem) rapido.abrir(g, lista.currentItem.capaDele)
+        else if (event.key === Qt.Key_Home) lista.currentIndex = 0
+        else if (event.key === Qt.Key_End) lista.currentIndex = dados.games.length - 1
+        else return
+        event.accepted = true
     }
     function rolarPara(y) {
         var l = lista
         if (l) l.contentY = l.originY + Math.max(0, Math.min(y, l.contentHeight - l.height))
     }
     // chamado pela janela antes de sair desta tela: guarda onde a lista estava
-    function descarregar() { Nav.libraryScroll = lista ? Math.max(0, lista.contentY - lista.originY) : 0 }
+    function descarregar() {
+        Nav.libraryScroll = lista ? Math.max(0, lista.contentY - lista.originY) : 0
+        Nav.libraryFoco = lista && lista.activeFocus ? idAtual() : 0
+    }
     function mudar(nome, valor) { Nav.setLibraryArg(nome, valor) }
     function trocarArgs(novos) { Nav.libraryScroll = 0; Nav.libraryArgs = novos }
     function tirarFiltros(nomes) {
@@ -66,7 +90,11 @@ Item {
         return !(abaFila && soJogados.indexOf(nome) >= 0)
     }
 
-    Component.onCompleted: carregar(false)
+    Component.onCompleted: {
+        carregar(false)
+        if (Nav.libraryFoco && idAtual() === Nav.libraryFoco) { focoProprio = true; lista.forceActiveFocus(Qt.TabFocusReason) }
+    }
+    Keys.onDownPressed: if (lista && dados.games.length) lista.forceActiveFocus(Qt.TabFocusReason)
     Connections { target: app; function onDataChanged() { pagina.carregar(true) } }
     Connections { target: Nav; function onLibraryArgsChanged() { pagina.carregar(false) } }
     onVistaChanged: Qt.callLater(function() { pagina.rolarPara(0) })
@@ -158,11 +186,12 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
-                        MouseArea {
+                        Clique {
                             id: areaAba
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            nome: abaItem.modelData.label + ", " + abaItem.quantos
+                            raio: 19
+                            marcavel: true
+                            marcado: abaItem.marcada
                             onClicked: {
                                 // a ordem da fila só existe nas abas da fila: ao sair delas, volta para a ordem padrão
                                 var a = Object.assign({}, Nav.libraryArgs)
@@ -220,6 +249,7 @@ Item {
                 }
                 Lista {
                     id: ordem
+                    nomeLeitor: "Ordem"
                     Layout.preferredWidth: 200
                     model: pagina.constantes.sorts.filter(function(s) { return pagina.abaFila || pagina.aba === "" || s.key !== "priority" })
                                                   .map(function(s) { return { value: s.key, label: s.label } })
@@ -263,6 +293,7 @@ Item {
                             Rotulo { text: pagina.constantes.filterTitles[faceta.modelData]; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
                             Lista {
                                 Layout.fillWidth: true
+                                nomeLeitor: pagina.constantes.filterTitles[faceta.modelData]
                                 destaque: !!pagina.args[faceta.modelData]
                                 model: pagina.opcoes(faceta.modelData)
                                 onModelChanged: selecionar(pagina.args[faceta.modelData] || "")
@@ -289,6 +320,15 @@ Item {
             GridView {
                 id: grade
                 clip: true
+                // teclado: Tab chega na lista, as setas escolhem, Enter abre e M mostra as ações rápidas
+                activeFocusOnTab: true
+                keyNavigationEnabled: true
+                highlightFollowsCurrentItem: false
+                onCurrentIndexChanged: if (activeFocus) positionViewAtIndex(currentIndex, GridView.Contain)
+                onActiveFocusChanged: if (activeFocus) positionViewAtIndex(Math.max(0, currentIndex), GridView.Contain)
+                Keys.onPressed: function(event) { pagina.teclaNaLista(event) }
+                Accessible.role: Accessible.List
+                Accessible.name: "Lista de jogos"
                 readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
                 cellWidth: Math.floor(width / colunas)
                 cellHeight: Math.round((cellWidth - 22) * 1.5) + 86
@@ -302,6 +342,11 @@ Item {
                     width: grade.cellWidth
                     height: grade.cellHeight
                     readonly property int largura: width - 22
+                    readonly property bool escolhido: GridView.isCurrentItem && grade.activeFocus
+                    Accessible.role: Accessible.ListItem
+                    Accessible.focusable: true
+                    Accessible.name: pagina.descricao(cartao.modelData)
+                    readonly property var capaDele: capa
                     readonly property bool naFila: modelData.status === "backlog" || modelData.status === "wishlist"
                     HoverHandler { id: sobre }
                     TapHandler { acceptedButtons: Qt.RightButton; onTapped: rapido.abrir(cartao.modelData, capa) }
@@ -324,10 +369,10 @@ Item {
                                 anchors.fill: parent
                                 radius: Tema.raio
                                 color: "transparent"
-                                border.width: 2
+                                border.width: cartao.escolhido ? 4 : 2
                                 border.color: Tema.accent
-                                visible: sobre.hovered
-                                opacity: .8
+                                visible: sobre.hovered || cartao.escolhido
+                                opacity: cartao.escolhido ? 1 : .8
                             }
                             // lugar na fila "Próximos"
                             Rectangle {
@@ -422,6 +467,15 @@ Item {
             ListView {
                 id: tabela
                 clip: true
+                // teclado: Tab chega na lista, as setas escolhem, Enter abre e M mostra as ações rápidas
+                activeFocusOnTab: true
+                keyNavigationEnabled: true
+                highlightFollowsCurrentItem: false
+                onCurrentIndexChanged: if (activeFocus) positionViewAtIndex(currentIndex, ListView.Contain)
+                onActiveFocusChanged: if (activeFocus) positionViewAtIndex(Math.max(0, currentIndex), ListView.Contain)
+                Keys.onPressed: function(event) { pagina.teclaNaLista(event) }
+                Accessible.role: Accessible.List
+                Accessible.name: "Lista de jogos"
                 model: pagina.vista === "table" ? pagina.dados.games : []
                 boundsBehavior: Flickable.StopAtBounds
                 headerPositioning: ListView.OverlayHeader
@@ -482,7 +536,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.ordenarPor(cab.chave) }
+                                Clique { nome: "Ordenar por " + cab.modelData.label; raio: 4; folga: 4; onClicked: pagina.ordenarPor(cab.chave) }
                             }
                         }
                     }
@@ -493,8 +547,15 @@ Item {
                     required property int index
                     width: tabela.util
                     height: 60
-                    color: areaLinha.containsMouse ? Tema.surface : "transparent"
+                    readonly property bool escolhido: ListView.isCurrentItem && tabela.activeFocus
+                    Accessible.role: Accessible.ListItem
+                    Accessible.focusable: true
+                    Accessible.name: pagina.descricao(linha.modelData)
+                    readonly property var capaDele: miniCapa
+                    color: areaLinha.containsMouse || escolhido ? Tema.surface : "transparent"
                     radius: 8
+                    border.width: escolhido ? 2 : 0
+                    border.color: Tema.accent
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line; opacity: .6 }
                     MouseArea {
                         id: areaLinha

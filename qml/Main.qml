@@ -31,12 +31,14 @@ ApplicationWindow {
     readonly property var listaAtalhos: [
         ["/ ou Ctrl+F", "Procurar jogo"], ["N ou Ctrl+N", "Adicionar jogo"], ["Ctrl+J", "O que jogar agora"],
         ["Ctrl+1 a Ctrl+5", "Início, Biblioteca, Diário, Estatísticas e Ajustes"],
+        ["Tab e setas", "Andar pela tela e pelos jogos"], ["M", "Ações rápidas do jogo escolhido"],
         ["← →", "Jogo anterior e próximo (na página do jogo)"], ["Esc ou Alt+←", "Voltar"],
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
     readonly property bool estreita: width < (contando ? 1450 : 1230)      // some o nome do app
     readonly property bool apertada: width < (contando ? 1270 : 1110)      // o menu fica só com os ícones
+    readonly property bool comNomeSorteio: width >= (contando ? 1480 : 1290)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
 
@@ -79,6 +81,22 @@ ApplicationWindow {
             if (x + w > t.virtualX + 120 && x < t.virtualX + t.width - 120 && y >= t.virtualY - 10 && y < t.virtualY + t.height - 120) return true
         }
         return false
+    }
+
+    // Quem anda com a tecla Tab vê sempre onde está: a tela rola até o item que recebeu o foco.
+    onActiveFocusItemChanged: {
+        var item = activeFocusItem
+        if (!item) return
+        for (var p = item.parent; p; p = p.parent) {
+            if (p.contentY === undefined || p.contentHeight === undefined || !p.contentItem) continue
+            var y = item.mapToItem(p.contentItem, 0, 0).y, folga = 24
+            if (item.height + 2 * folga < p.height) {
+                if (y - folga < p.contentY) p.contentY = Math.max(0, y - folga)
+                else if (y + item.height + folga > p.contentY + p.height)
+                    p.contentY = Math.max(0, Math.min(p.contentHeight - p.height, y + item.height + folga - p.height))
+            }
+            return
+        }
     }
 
     onClosing: guardarTudo()
@@ -184,7 +202,7 @@ ApplicationWindow {
                     GradientStop { position: 1; color: Qt.darker(Tema.accent, 1.35) }
                 }
                 Icone { anchors.centerIn: parent; nome: "gamepad-2"; cor: Tema.accentInk; tamanho: 20 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.go("home", {}) }
+                Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
             Rotulo {
                 visible: !janela.estreita
@@ -296,6 +314,7 @@ ApplicationWindow {
             }
             Botao {
                 icone: "dices"
+                text: janela.comNomeSorteio ? "O que jogar" : ""
                 dica: "O que jogar agora (Ctrl+J)"
                 Layout.leftMargin: 4
                 onClicked: sugerir.abrir()
@@ -332,6 +351,8 @@ ApplicationWindow {
             model: avisos
             Rectangle {
                 id: av
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: texto
                 required property int index
                 required property string tipo
                 required property string texto

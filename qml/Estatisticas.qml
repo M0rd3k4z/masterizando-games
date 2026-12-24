@@ -144,7 +144,7 @@ Item {
                                     font.weight: Font.Bold
                                     Layout.fillWidth: true
                                     color: dest.modelData.j ? Tema.text : Tema.muted
-                                    MouseArea { anchors.fill: parent; enabled: !!dest.modelData.j; cursorShape: Qt.PointingHandCursor
+                                    Clique { nome: "Abrir " + (dest.modelData.j ? dest.modelData.j.name : ""); raio: 4; enabled: !!dest.modelData.j
                                                 onClicked: Nav.openGame(dest.modelData.j.id) }
                                 }
                                 Rotulo { text: dest.modelData.j ? dest.modelData.j.extra : ""; fraco: true; font.pixelSize: 14 }
@@ -425,7 +425,7 @@ Item {
                                 implicitHeight: 54
                                 radius: 10
                                 color: areaAntigo.containsMouse ? Tema.surface2 : "transparent"
-                                MouseArea { id: areaAntigo; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(antigo.modelData.id) }
+                                Clique { id: areaAntigo; nome: "Abrir " + antigo.modelData.name; folga: 0; onClicked: Nav.openGame(antigo.modelData.id) }
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 6

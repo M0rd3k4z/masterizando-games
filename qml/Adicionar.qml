@@ -194,11 +194,10 @@ Item {
                                 text: "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
                             }
                         }
-                        MouseArea {
+                        Clique {
                             id: areaCapa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            nome: "Escolher a imagem da capa"
+                            raio: Tema.raio
                             onClicked: pagina.prepararCapa("arquivo")
                         }
                         DropArea {
@@ -226,7 +225,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 6
                         Rotulo { text: "Nome do jogo"; font.weight: Font.DemiBold }
-                        Campo {
+                        Campo { nomeLeitor: "Nome do jogo";
                             id: nome
                             Layout.fillWidth: true
                             font.pixelSize: 17
