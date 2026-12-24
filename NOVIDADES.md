@@ -21,6 +21,8 @@
   mesmo vale para o motivo do abandono e as anotações das rejogadas.
 - **Planilha: só um de dois jogos com o mesmo nome era importado.** Agora o console também conta, e
   favoritos, rejogadas e Próximos voltam para o jogo certo.
+- **Planilha: nome começado por “=” sumia** ao importar, e um caractere invisível num texto impedia
+  exportar tudo. Os dois casos funcionam.
 
 ## Consertos (o que estava errado na 6.0)
 

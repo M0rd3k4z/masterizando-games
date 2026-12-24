@@ -186,21 +186,26 @@ def test_unico_na_planilha_atualiza_o_jogo_que_ja_existe(novo, planilha):
     assert consulta(minha, "SELECT status, console, score FROM games") == [("played", "PS5", 8)]
 
 
-@bug(10)
-def test_nome_que_comeca_com_igual(novo, planilha):
+def test_texto_que_comeca_com_igual(novo, planilha):
     origem, destino = novo("origem"), novo("destino")
-    jogo(origem, "=1+1 Jogo", "played", finished_on="10/02/2026")
+    a = jogo(origem, "=1+1 Jogo", "played", finished_on="10/02/2026", console="=Console", genre="=Gênero",
+             review="=opinião")
+    origem.add_favorite(a)
+    origem.add_achievement("=conquista", "01/01/2026")
+    origem.save_profile("Pessoa Inventada", "=recado")
     importar(destino, planilha(origem))
-    assert nomes(destino) == ["=1+1 Jogo"]
+    assert retrato(destino) == retrato(origem)
+    assert nomes(destino) == ["=1+1 Jogo"] and destino.profile()["note"] == "=recado"
 
 
-@bug(10)
-def test_caractere_invisivel_nao_impede_exportar(s, planilha):
-    jogo(s, "Aurora", "played", review="texto\x0bcolado")
-    try:
-        planilha(s)
-    except openpyxl.utils.exceptions.IllegalCharacterError as erro:
-        raise AssertionError("a exportação falhou") from erro
+def test_caractere_invisivel_nao_impede_exportar(novo, planilha):
+    origem, destino = novo("origem"), novo("destino")
+    jogo(origem, "Aurora", "played", review="texto\x0b colado\x00")
+    origem.add_achievement("mar\x1fco", "01/01/2026")
+    origem.save_profile("Pessoa Inventada", "reca\x08do")
+    importar(destino, planilha(origem))
+    assert consulta(destino, "SELECT name, review FROM games") == [("Aurora", "texto colado")]
+    assert consulta(destino, "SELECT title FROM achievements") == [("marco",)]
 
 
 @bug(11)
