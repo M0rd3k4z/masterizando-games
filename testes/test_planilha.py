@@ -221,13 +221,13 @@ def test_so_vira_100_quando_o_texto_afirma(novo, planilha, condicao, fez):
     assert len(consulta(destino, "SELECT 1 FROM achievements")) == fez
 
 
-@bug(19)
 def test_zerado_pela_importacao_sai_dos_proximos(novo, planilha):
     origem, minha = novo("origem"), novo("minha")
     jogo(origem, "Aurora", "played", finished_on="10/02/2026")
     minha.queue_add(jogo(minha, "Aurora"))
+    minha.queue_add(jogo(minha, "Bruma"))
     importar(minha, planilha(origem))
-    assert minha.queue() == []
+    assert [(j["name"], j["queuePos"]) for j in minha.queue()] == [("Bruma", 1)]
 
 
 @bug(20)

@@ -24,6 +24,7 @@
 - **Planilha: nome começado por “=” sumia** ao importar, e um caractere invisível num texto impedia
   exportar tudo. Os dois casos funcionam.
 - **Planilha: “faltou pouco para 100%” ganhava o selo de 100%.** Agora só ganha quando o texto afirma.
+- **Planilha: jogo zerado pela importação continuava em Próximos.** Agora sai da fila.
 
 ## Consertos (o que estava errado na 6.0)
 
