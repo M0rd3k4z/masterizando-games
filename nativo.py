@@ -134,14 +134,17 @@ def _clean_old_qml_cache():
         pass
 
 
-OLD_VERSION = "antiga"
+NO_ANSWER = "sem resposta"
+ALREADY_OPEN = ("O Backlog Local já está aberto, mas não respondeu.\n\n"
+                "Espere um instante e tente de novo. Se a janela estiver travada ou for de uma versão anterior, "
+                "feche-a e abra o aplicativo outra vez.")
 
 
 def _hand_over(server_name, wait_ms) -> str:
     """Se o app já está aberto, pede para ele mostrar a janela.
 
-    Devolve "" se ninguém respondeu, a versão de quem respondeu ou OLD_VERSION quando quem está aberto é uma
-    versão de antes da 7.0 (ela traz a janela para a frente, mas não diz quem é).
+    Devolve "" se o app não está aberto, a versão de quem respondeu ou NO_ANSWER quando há um app aberto que
+    não disse quem é: ou ele está travado, ou é uma versão de antes da 7.0 (que não sabe responder).
     """
     from PySide6.QtNetwork import QLocalSocket
     socket = QLocalSocket()
@@ -154,7 +157,7 @@ def _hand_over(server_name, wait_ms) -> str:
     answer = bytes(socket.readAll()) if socket.bytesAvailable() or socket.waitForReadyRead(2500) else b""
     socket.disconnectFromServer()
     text = answer.decode("utf-8", "replace").strip()
-    return text.rpartition(" ")[2] if text.startswith(APP_KEY + " ") else OLD_VERSION
+    return text.rpartition(" ")[2] if text.startswith(APP_KEY + " ") else NO_ANSWER
 
 
 def main() -> int:
@@ -228,11 +231,10 @@ def main() -> int:
         answer = _hand_over(server_name, wait_ms)
         if not answer:
             return False
-        if answer == OLD_VERSION:
-            # A versão anterior usa os mesmos dados: as duas não podem ficar abertas juntas.
-            log.info("Uma versão anterior está aberta; esta não abriu")
-            QMessageBox.information(None, "Backlog Local", "Uma versão anterior do Backlog Local está aberta.\n\n"
-                                    "Feche a janela dela e abra esta versão de novo.")
+        if answer == NO_ANSWER:
+            # Os dois usariam os mesmos dados: não podem ficar abertos juntos.
+            log.info("Já há um aplicativo aberto que não respondeu; este não abriu")
+            QMessageBox.information(None, "Backlog Local", ALREADY_OPEN)
         else:
             log.info("Já estava aberto (versão %s): janela trazida para a frente", answer)
         return True
