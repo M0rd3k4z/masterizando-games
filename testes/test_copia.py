@@ -1,0 +1,353 @@
+"""Cópia de segurança e restauração: o que protege os dados da pessoa."""
+import errno
+import os
+import shutil
+import sqlite3
+import zipfile
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+import backup
+import servico
+import store
+from apoio import bug, capas_que_faltam, consulta, jogo, nomes, png
+
+TABELAS = ("games", "top10", "achievements", "up_next", "replays", "activity", "trash")
+
+
+def sem_espaco(*_args, **_kwargs):
+    raise OSError(errno.ENOSPC, "No space left on device")
+
+
+def biblioteca_completa(s):
+    a = jogo(s, "Aurora de Teste", "played", capa=1, score="9", hundred="1", started_on="01/02/2026",
+             finished_on="10/02/2026", playtime="12h34", review="Primeiro parágrafo.\n\nSegundo, com ç e ã.")
+    b = jogo(s, "Bruma", "backlog", capa=2, estimate="20h", interest="high")
+    jogo(s, "Castelo", "dropped", drop_reason="Repetitivo", finished_on="03/03/2026")
+    apagado = jogo(s, "Apagado", capa=3)
+    s.queue_add(b)
+    s.add_favorite(a)
+    s.add_replay(a, {"started_on": "01/04/2026", "finished_on": "05/04/2026", "playtime": "8h", "note": "de novo"})
+    s.add_achievement("Marco inventado", "01/01/2026", a)
+    s.delete_game(apagado)
+    s.save_profile("Pessoa Inventada", "Recado inventado")
+    s.set_profile_image("avatar", s.save_cover_bytes(png(4)))
+    s.set_goal("30")
+
+
+def retrato(s) -> dict:
+    """Tudo o que uma cópia precisa trazer de volta."""
+    dados = {tabela: consulta(s, f"SELECT * FROM {tabela} ORDER BY 1") for tabela in TABELAS}
+    with s.db() as db:
+        capas = store.covers_in_use(db)
+    dados["perfil"] = s.profile() | {"avatar": "", "banner": ""}     # os endereços mudam com a pasta
+    dados["meta"] = s.goal()
+    dados["imagens"] = {nome: (s.covers_dir / nome).read_bytes() for nome in sorted(capas)}
+    return dados
+
+
+# ---------------------------------------------------------------- ida e volta
+def test_ida_e_volta_traz_tudo(novo, tmp_path):
+    origem, destino = novo("origem"), novo("destino")
+    biblioteca_completa(origem)
+    info = origem.make_backup(tmp_path / "copia.zip")
+    assert (info["games"], info["covers"]) == (3, 4)
+
+    resultado = destino.restore(tmp_path / "copia.zip")
+
+    assert resultado["undo"] == ""                  # não havia jogos: nada para desfazer
+    assert retrato(destino) == retrato(origem)
+
+
+def test_copia_nao_leva_arquivos_alheios(s, tmp_path):
+    jogo(s, "Aurora", capa=1)
+    (s.covers_dir / "sobra.png").write_bytes(png(9))
+    (s.data_dir / "backlog.log").write_text("registro")
+    s.make_backup(tmp_path / "copia.zip")
+    conteudo = zipfile.ZipFile(tmp_path / "copia.zip").namelist()
+    capa = consulta(s, "SELECT cover FROM games")[0][0]
+    assert sorted(conteudo) == sorted(["backlog.db", "LEIA-ME.txt", f"capas/{capa}"])
+
+
+def test_desfazer_devolve_a_biblioteca_de_antes(novo, tmp_path):
+    outra, minha = novo("outra"), novo("minha")
+    jogo(outra, "Da Cópia", capa=5)
+    outra.make_backup(tmp_path / "copia.zip")
+    biblioteca_completa(minha)
+    antes = retrato(minha)
+
+    resultado = minha.restore(tmp_path / "copia.zip")
+    assert nomes(minha) == ["Da Cópia"]
+    minha.undo_restore(resultado["undo"])
+
+    assert retrato(minha) == antes
+
+
+def test_restaura_tambem_o_banco_solto(novo):
+    origem, destino = novo("origem"), novo("destino")
+    jogo(origem, "Aurora", "played")
+    destino.restore(origem.db_path)
+    assert nomes(destino) == ["Aurora"]
+
+
+def test_copia_de_versao_antiga_continua_abrindo(novo, tmp_path):
+    """Regra 5: cópias antigas precisam abrir. Aqui, uma do esquema 2, com nomes de pasta antigos."""
+    banco = tmp_path / "antigo.db"
+    db = sqlite3.connect(banco)
+    db.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT NOT NULL, cover TEXT, status TEXT, "
+               "rating REAL, created_at TEXT, updated_at TEXT)")
+    db.execute("INSERT INTO games VALUES (1, 'Relíquia', 'velha.png', 'played', 4.5, '2024-01-01', '2024-01-01')")
+    db.execute("PRAGMA user_version = 2")
+    db.commit()
+    db.close()
+    with zipfile.ZipFile(tmp_path / "antiga.zip", "w") as zf:
+        zf.write(banco, "backlog-local/backlog.db")
+        zf.writestr("backlog-local/covers/velha.png", png(7))
+    s = novo()
+    s.restore(tmp_path / "antiga.zip")
+    assert consulta(s, "SELECT name, score FROM games") == [("Relíquia", 9)]
+    assert capas_que_faltam(s) == 0
+    assert store.schema_version(s.db_path) == store.SCHEMA_VERSION
+
+
+# ------------------------------------------------------------- arquivos ruins
+def _zip_cortado(bom):
+    return bom[:len(bom) // 2]
+
+
+def _zip_sem_banco(_bom, pasta):
+    with zipfile.ZipFile(pasta / "z.zip", "w") as zf:
+        zf.writestr("foto.txt", "oi")
+    return (pasta / "z.zip").read_bytes()
+
+
+def _banco_de_outro_app(_bom, pasta):
+    db = sqlite3.connect(pasta / "outro.db")
+    db.execute("CREATE TABLE coisas (a)")
+    db.commit()
+    db.close()
+    return (pasta / "outro.db").read_bytes()
+
+
+@pytest.mark.parametrize("estraga", [
+    lambda bom, _: _zip_cortado(bom), lambda *_: b"", lambda *_: b"nao sou uma copia",
+    _zip_sem_banco, _banco_de_outro_app], ids=["cortado", "vazio", "texto", "sem banco", "outro app"])
+def test_arquivo_ruim_nao_mexe_em_nada(novo, tmp_path, estraga):
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Da Cópia", capa=5)
+    origem.make_backup(tmp_path / "boa.zip")
+    biblioteca_completa(minha)
+    antes = retrato(minha)
+    ruim = tmp_path / "ruim.zip"
+    ruim.write_bytes(estraga((tmp_path / "boa.zip").read_bytes(), tmp_path))
+    with pytest.raises(ValueError):
+        minha.restore(ruim)
+    assert retrato(minha) == antes
+    # recusado antes de guardar outra cópia: só ficam 3, e uma inútil expulsaria uma boa
+    assert not list(minha.backups_dir.glob("backlog-antes-de-restaurar-*"))
+
+
+def test_zip_malicioso_nao_escreve_fora_da_pasta(novo, tmp_path):
+    origem, s = novo("origem"), novo("alvo")
+    jogo(origem, "Aurora")
+    with zipfile.ZipFile(tmp_path / "m.zip", "w") as zf:
+        zf.write(origem.db_path, "backlog.db")
+        zf.writestr("capas/../../../fora.png", png(1))
+    s.restore(tmp_path / "m.zip")
+    assert not list(tmp_path.rglob("fora.png"))
+
+
+# ------------------------------------------------------------- interrupções
+@pytest.fixture
+def interrompida(novo, tmp_path, monkeypatch):
+    """Restauração em que o disco enche depois da primeira capa. Vale a regra: ou tudo, ou nada."""
+    origem, minha = novo("origem"), novo("minha")
+    for n in range(4):
+        jogo(origem, f"Novo {n}", "played", capa=n)
+    origem.make_backup(tmp_path / "copia.zip")
+    jogo(minha, "Antigo", "played", capa=9)
+    copiar, vezes = shutil.copyfile, []
+
+    def copia_que_falha(origem_, destino_, **kwargs):
+        if minha.covers_dir in Path(destino_).parents:
+            vezes.append(1)
+            if len(vezes) > 1:
+                sem_espaco()
+        return copiar(origem_, destino_, **kwargs)
+
+    with monkeypatch.context() as m:
+        m.setattr(shutil, "copyfile", copia_que_falha)
+        try:
+            minha.restore(tmp_path / "copia.zip")
+        except Exception:  # noqa: BLE001 - o que importa é como os dados ficaram
+            pass
+    return minha
+
+
+def test_interrompida_deixa_a_biblioteca_anterior_guardada(interrompida):
+    guardada = next(interrompida.backups_dir.glob("backlog-antes-de-restaurar-*.zip"))
+    interrompida.restore(guardada)
+    assert nomes(interrompida) == ["Antigo"]
+    assert capas_que_faltam(interrompida) == 0
+
+
+@bug(1)
+def test_interrompida_nao_fica_pela_metade(interrompida):
+    completa = nomes(interrompida) == [f"Novo {n}" for n in range(4)]
+    intacta = nomes(interrompida) == ["Antigo"]
+    assert (completa or intacta) and capas_que_faltam(interrompida) == 0
+
+
+def test_falha_ao_preparar_o_banco_nao_muda_nada(novo, tmp_path, monkeypatch):
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Da Cópia")
+    origem.make_backup(tmp_path / "copia.zip")
+    biblioteca_completa(minha)
+    antes = retrato(minha)
+    with monkeypatch.context() as m:
+        m.setattr(backup.store, "init_db", sem_espaco)
+        with pytest.raises(OSError):
+            minha.restore(tmp_path / "copia.zip")
+    assert retrato(minha) == antes
+
+
+@bug(6)
+def test_disco_cheio_nao_culpa_a_copia(novo, tmp_path, monkeypatch):
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Da Cópia", capa=1)
+    origem.make_backup(tmp_path / "copia.zip")
+    with monkeypatch.context() as m:
+        m.setattr(shutil, "copyfileobj", sem_espaco)
+        with pytest.raises(Exception) as erro:
+            minha.restore(tmp_path / "copia.zip")
+    assert "danificado" not in str(erro.value)
+
+
+@bug(2)
+def test_copia_que_falha_nao_estraga_a_anterior(s, tmp_path, monkeypatch):
+    """Pen drive (outro disco) que enche no meio da gravação, por cima de uma cópia boa."""
+    jogo(s, "Aurora", capa=1)
+    pendrive = tmp_path / "pendrive"
+    pendrive.mkdir()
+    destino = pendrive / "copia.zip"
+    s.make_backup(destino)
+    renomear = os.rename
+
+    def outro_disco(origem, alvo, **kwargs):
+        if Path(alvo).parent == pendrive and Path(origem).parent != pendrive:
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+        return renomear(origem, alvo, **kwargs)
+
+    def grava_metade(origem, alvo, **_kwargs):
+        dados = Path(origem).read_bytes()
+        Path(alvo).write_bytes(dados[:len(dados) // 2])
+        sem_espaco()
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "rename", outro_disco)
+        m.setattr(shutil, "copyfile", grava_metade)
+        try:
+            s.make_backup(destino)
+        except OSError:
+            pass
+    assert zipfile.is_zipfile(destino)
+
+
+# --------------------------------------------------------- cópia automática
+def ligar_automatica(s, pasta):
+    pasta.mkdir()
+    s.set_auto_backup(str(pasta), True)
+    return pasta
+
+
+def test_automatica_vem_desligada(s):
+    jogo(s, "Aurora")
+    assert s.auto_backup_if_due() is None
+
+
+def test_automatica_respeita_a_semana_e_guarda_cinco(s, tmp_path):
+    jogo(s, "Aurora")
+    pasta = ligar_automatica(s, tmp_path / "hd")
+    s.make_backup(tmp_path / "boa.zip")
+    for dia in range(1, 8):
+        shutil.copy(tmp_path / "boa.zip", pasta / f"{servico.AUTO_BACKUP_PREFIX}2020-01-0{dia}.zip")
+    (pasta / "foto-da-familia.zip").write_bytes(b"nao e do app")
+
+    assert s.auto_backup_if_due()
+    assert s.auto_backup_if_due() is None                                    # já foi feita hoje
+    feitas = sorted(pasta.glob(servico.AUTO_BACKUP_PREFIX + "*.zip"))
+    assert len(feitas) == servico.AUTO_BACKUP_KEEP == 5
+    assert feitas[-1].name.endswith(f"{date.today().isoformat()}.zip")
+    assert (pasta / "foto-da-familia.zip").exists()                          # arquivo alheio fica
+
+    s.set_setting("auto_backup_last", (date.today() - timedelta(days=6)).isoformat())
+    assert s.auto_backup_if_due() is None
+    s.set_setting("auto_backup_last", (date.today() - timedelta(days=7)).isoformat())
+    assert s.auto_backup_if_due()
+
+
+@bug(2)
+def test_copias_estragadas_nao_expulsam_as_boas(s, tmp_path):
+    jogo(s, "Aurora")
+    pasta = ligar_automatica(s, tmp_path / "hd")
+    s.make_backup(tmp_path / "boa.zip")
+    boa = (tmp_path / "boa.zip").read_bytes()
+    for dia in range(1, 6):
+        (pasta / f"{servico.AUTO_BACKUP_PREFIX}2020-01-0{dia}.zip").write_bytes(boa)
+    for dia in range(1, 5):
+        (pasta / f"{servico.AUTO_BACKUP_PREFIX}2020-02-0{dia}.zip").write_bytes(boa[:200])
+    s.auto_backup_if_due()
+    assert sum(zipfile.is_zipfile(p) for p in pasta.iterdir()) >= 5
+
+
+@bug(4)
+def test_restaurar_nao_desliga_a_automatica(s, tmp_path):
+    jogo(s, "Aurora")
+    s.make_backup(tmp_path / "antes-de-ligar.zip")
+    pasta = ligar_automatica(s, tmp_path / "hd")
+    s.restore(tmp_path / "antes-de-ligar.zip")
+    assert (s.setting("auto_backup_on"), s.setting("auto_backup_dir")) == ("1", str(pasta))
+
+
+# ------------------------------------------------------------- cópia diária
+def test_copia_diaria_abre_e_guarda_quatorze(s):
+    jogo(s, "Aurora")
+    for dia in range(1, 21):
+        shutil.copy(s.db_path, s.backups_dir / f"backlog-diario-2020-01-{dia:02d}.db")
+    for hoje in s.backups_dir.glob(f"backlog-diario-{date.today().isoformat()}.db"):
+        hoje.unlink()
+    servico.Servico(s.data_dir)
+    diarias = sorted(s.backups_dir.glob("backlog-diario-*.db"))
+    assert len(diarias) == 14
+    assert backup.check_db(diarias[-1]) == 1
+
+
+@bug(5)
+def test_copia_diaria_vazia_e_refeita(s):
+    jogo(s, "Aurora")
+    hoje = next(s.backups_dir.glob("backlog-diario-*.db"))
+    hoje.write_bytes(b"")
+    servico.Servico(s.data_dir)
+    assert hoje.stat().st_size > 0
+
+
+@bug(5)
+def test_app_abre_mesmo_sem_espaco_para_a_copia_diaria(s, monkeypatch):
+    jogo(s, "Aurora")
+    for copia in s.backups_dir.iterdir():
+        copia.unlink()
+    monkeypatch.setattr(store, "backup_to", lambda *_: (_ for _ in ()).throw(
+        sqlite3.OperationalError("database or disk is full")))
+    try:
+        reaberto = servico.Servico(s.data_dir)
+    except sqlite3.OperationalError as erro:
+        raise AssertionError("o app não abriu") from erro
+    assert nomes(reaberto) == ["Aurora"]
+
+
+def test_versoes_combinadas():
+    """Regra 9: nomes de cópias e migração dependem destes valores. Não trocar sem combinar com a pessoa."""
+    assert servico.VERSION == "7.0"
+    assert store.SCHEMA_VERSION == 6

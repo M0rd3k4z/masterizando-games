@@ -1,0 +1,40 @@
+# Backlog Local: regras para trabalhar neste projeto
+
+App pessoal de Linux para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quick/QML), SQLite e openpyxl (em `vendor/`).
+
+## Como falar com a pessoa
+- Ela não é programadora: português do Brasil simples, explicando cada termo técnico no primeiro uso.
+- Uma etapa por vez. No fim: o que mudou, como testar, qual é a próxima. Depois, esperar o "ok".
+- Quando ela precisar fazer algo, dar o passo a passo.
+- Dizer o que foi testado e o que não foi. Se um documento e o código discordarem, vale o código; avisar.
+
+## Regras que não podem ser quebradas
+1. Nunca usar os dados reais (`~/.local/share/backlog-local` e `~/.local/share/estante-local`). Só dados inventados ou uma cópia, com `BACKLOG_DATA_DIR` apontando para outra pasta.
+2. Nunca enviar ao GitHub bancos, cópias `.zip`, capas, planilhas, vídeos ou registros da pessoa. Apagar depois não resolve.
+3. Não expor o e-mail dela: nos commits, só o endereço `noreply` do GitHub.
+4. O repositório é privado. Só torná-lo público se ela pedir.
+5. Cópia e restauração em `.zip` não podem ser removidas, e cópias antigas precisam continuar abrindo.
+6. O app é 100% sem internet.
+7. App nativo, sem navegador embutido, distribuído como AppImage.
+8. Interface toda em pt-BR.
+9. Não trocar `servico.VERSION` ("7.0") nem `store.SCHEMA_VERSION` (6) sem falar com ela.
+10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
+
+## Parece erro, mas não é
+- A nota vai de 1 a 10, 11 é "Jogo da vida" e 0 significa "sem nota".
+- A situação interna `backlog` aparece como "Na fila".
+
+## Testes
+```bash
+python3 -m venv --system-site-packages .venv
+.venv/bin/pip install pytest==9.2.0
+.venv/bin/python -m pytest
+```
+- Isso usa o PySide6 do sistema. No GitHub, os testes rodam com as versões oficiais (`requirements-testes.txt`).
+- `testes/conftest.py` cria uma casa falsa e barra as pastas reais e a internet. Não contornar.
+- `@bug(n)` marca um defeito conhecido (issue n): o teste falha hoje e isso é esperado. Ao corrigir, o teste passa, a suíte acusa e a marca deve ser retirada na mesma mudança.
+
+## Correções
+- Um problema por ramo e por pull request; primeiro o teste que mostra o erro, depois a correção.
+- No pull request: o que mudou, por quê, como testar e qual é o risco. Atualizar `NOVIDADES.md` junto.
+- `main` deve sempre funcionar.
