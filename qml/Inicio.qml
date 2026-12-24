@@ -577,27 +577,6 @@ Item {
                         }
                     }
 
-                    // ---- Últimos zerados ----
-                    ColumnLayout {
-                        visible: pagina.mostra("recent") && pagina.h.recent.length > 0
-                        Layout.fillWidth: true
-                        spacing: 14
-                        Secao {
-                            Layout.fillWidth: true
-                            titulo: "Últimos zerados"
-                            acao: "Ver todos"
-                            onAcionado: Nav.openLibrary({ status: "played", sort: "finished" })
-                        }
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: 12
-                            Repeater {
-                                model: pagina.h.recent.slice(0, Math.max(1, Math.floor((principal.width + 12) / 108)))
-                                CapaJogo { required property var modelData; jogo: modelData; largura: 96; legenda: modelData.finished; mostrarNota: true }
-                            }
-                        }
-                    }
-
                     // ---- Vitrine do 100% ----
                     ColumnLayout {
                         visible: pagina.mostra("hundred") && pagina.h.hundred.length > 0
@@ -651,7 +630,7 @@ Item {
                                     RowLayout {
                                         spacing: 10
                                         Rotulo { text: opiniao.modelData.name; font.weight: Font.Bold; Layout.fillWidth: true }
-                                        Estrelas { visible: opiniao.modelData.score > 0; editavel: false; mostrarRotulo: false; tamanho: 14; nota: opiniao.modelData.score; spacing: 0 }
+                                        Nota { jogo: opiniao.modelData }
                                     }
                                     Rotulo { text: opiniao.modelData.text; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 3
                                              color: Tema.text2; font.pixelSize: 14; lineHeight: 1.25 }
@@ -729,10 +708,33 @@ Item {
                                 return partes.length ? partes.join(", ") + "." : "O ano está só começando."
                             }
                         }
-                        Botao { compacto: true; text: "Ver o resumo do ano"; icone: "calendar-days"; onClicked: Nav.go("diary", { aba: "ano" }) }
+                        Botao { compacto: true; text: "Ver a retrospectiva"; icone: "calendar-days"; onClicked: Nav.go("retro", {}) }
                     }
 
-                    Rectangle { visible: pagina.mostra("year") && pagina.mostra("scores"); Layout.fillWidth: true; height: 1; color: Tema.line }
+                    Rectangle { visible: pagina.mostra("year") && (pagina.mostra("recent") && pagina.h.recent.length > 0); Layout.fillWidth: true; height: 1; color: Tema.line }
+
+                    // ---- Últimos zerados ----
+                    ColumnLayout {
+                        visible: pagina.mostra("recent") && pagina.h.recent.length > 0
+                        Layout.fillWidth: true
+                        spacing: 14
+                        Secao {
+                            Layout.fillWidth: true
+                            titulo: "Últimos zerados"
+                            acao: "Ver todos"
+                            onAcionado: Nav.openLibrary({ status: "played", sort: "finished" })
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            Repeater {
+                                model: pagina.h.recent.slice(0, pagina.larga ? 3 : Math.max(1, Math.floor((lateral.width + 12) / 108)))
+                                CapaJogo { required property var modelData; jogo: modelData; largura: pagina.larga ? 116 : 96; legenda: modelData.finished; mostrarNota: true }
+                            }
+                        }
+                    }
+
+                    Rectangle { visible: (pagina.mostra("year") || (pagina.mostra("recent") && pagina.h.recent.length > 0)) && pagina.mostra("scores"); Layout.fillWidth: true; height: 1; color: Tema.line }
 
                     // ---- Suas notas ----
                     ColumnLayout {

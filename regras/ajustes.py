@@ -7,7 +7,7 @@ import catalog
 import desktop
 import store
 
-from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, HOME_SECTIONS, RENAME_KINDS, UI_KEYS, UI_OPTIONS,
+from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, HOME_SECTIONS, HOME_START, RENAME_KINDS, UI_KEYS, UI_OPTIONS,
                           VERSION, _date_field, _days_since, _text)
 
 
@@ -23,14 +23,18 @@ class Ajustes:
         for name, options in UI_OPTIONS.items():
             value = store.get_setting(db, UI_KEYS[name])
             out[name] = value if value in options else options[0]
-        hidden = store.get_setting(db, UI_KEYS["hidden"], "") or ""
-        out["hidden"] = [s for s in hidden.split(",") if s in HOME_SECTIONS]
+        hidden = store.get_setting(db, UI_KEYS["hidden"])
+        if hidden is None:                    # a pessoa nunca escolheu
+            out["hidden"] = [s for s in HOME_SECTIONS if s not in HOME_START]
+        else:
+            out["hidden"] = [s for s in hidden.split(",") if s in HOME_SECTIONS]
         return out
 
     def set_ui(self, name, value) -> dict:
         if name == "hidden":
             items = value if isinstance(value, (list, tuple)) else str(value or "").split(",")
-            value = ",".join(s for s in HOME_SECTIONS if s in items)
+            # "-" é "nenhuma escondida": um ajuste vazio não fica guardado e voltaria ao Início curto
+            value = ",".join(s for s in HOME_SECTIONS if s in items) or "-"
         elif name not in UI_OPTIONS or str(value) not in UI_OPTIONS[name]:
             raise ValueError("Opção inválida.")
         self.set_setting(UI_KEYS[name], value)

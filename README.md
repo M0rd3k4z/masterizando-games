@@ -39,11 +39,11 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - **Início:** seu perfil (nome, foto, recado e faixa), o que você está jogando com o botão "Zerei",
   a fila **Próximos** (até 5 jogos, em ordem), jogos parados há mais de dois meses, favoritos,
   últimos zerados, vitrine do 100%, últimas opiniões, o ano com a meta, suas notas, os gêneros
-  que você mais zera, medalhas e o mapa de atividade.
+  que você mais zera, medalhas e o mapa de atividade. Começa com quatro seções; as outras se ligam em Ajustes.
 - **Biblioteca:** capas (pequenas, médias ou grandes) ou tabela, abas por situação, filtros com
   etiquetas, busca que ignora acento, ordem por vários campos e o botão ⋯ na capa para mudar
   situação, nota, 100% e próximos sem abrir o jogo.
-- **Página do jogo:** tudo se salva sozinho. Capa por arquivo, arrastando ou colando (Ctrl+V).
+- **Página do jogo:** abre para leitura; "Editar" mostra os campos, e tudo se salva sozinho. Capa por arquivo, arrastando ou colando (Ctrl+V).
   Para jogos na fila: duração estimada, vontade de jogar e lugar nos Próximos. Rejogadas e
   histórico do jogo ficam ali também.
 - **Cronômetro e tempo exato:** em "Jogando agora" e na página do jogo, "Iniciar" liga o cronômetro
@@ -54,10 +54,10 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
   com o computador suspenso não conta.
 - **O que jogar agora** (o dado no topo, ou Ctrl+J): sorteia entre a fila, o que você está jogando
   e a lista de desejos, conforme o tempo que você tem e o gênero que quer.
-- **Diário:** mês a mês, o resumo do ano (dá para salvar como imagem) e as conquistas.
+- **Diário:** mês a mês, e as conquistas.
 - **Estatísticas:** visão geral, gêneros, consoles e anos, a fila (entradas e saídas, tempo
   estimado) e as 12 medalhas em bronze, prata e ouro.
-- **Retrospectiva do ano** (botão em Estatísticas): o que você zerou, as horas, a nota média, os meses
+- **Retrospectiva do ano** (botão no Início e em Estatísticas; dá para salvar como imagem): o que você zerou, as horas, a nota média, os meses
   mais intensos, o melhor do ano, o top 5 e trechos das suas opiniões, com a troca de ano no topo.
 - **Capas em lote** (Ajustes › Seus dados › Avançado): escolha várias imagens de uma vez, e o nome de cada
   arquivo diz de qual jogo é a capa. Se o jogo não existe, ele entra na fila.
@@ -75,6 +75,7 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 | Tab, setas e Enter | Andar pela tela, escolher e abrir |
 | M | Ações rápidas do jogo escolhido na Biblioteca |
 | Espaço | Escolher vários jogos na Biblioteca |
+| E | Editar o jogo aberto |
 | ← → | Jogo anterior e próximo (na página do jogo) |
 | Esc ou Alt+← | Voltar |
 | Ctrl+V | Colar a capa copiada |

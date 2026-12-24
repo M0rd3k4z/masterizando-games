@@ -1,0 +1,36 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Os dados de um jogo para ler: datas, tempo, dificuldade... Só aparece o que está preenchido.
+Flow {
+    id: f
+    property var jogo: ({})
+    property var constantes: app.constants()
+    spacing: 26
+    readonly property var itens: {
+        var j = jogo || {}, l = []
+        function por(rotulo, valor) { if (valor) l.push({ rotulo: rotulo, valor: valor }) }
+        var fim = j.status === "dropped" ? "Abandonado em" : "Finalizado em"
+        if (j.startedOn && j.finishedOn) por("Jogou de", j.startedOn === j.finishedOn ? j.startedOn : j.startedOn + " a " + j.finishedOn)
+        else { por("Iniciado em", j.startedOn); por(fim, j.finishedOn) }
+        por("Tempo jogado", j.playtime ? (j.playtimeEdit || j.playtime) + (j.replayTime ? " + " + j.replayTime + " rejogando" : "") : "")
+        if (j.status !== "played" && j.status !== "dropped") por("Duração estimada", j.estimate)
+        por("Dificuldade", j.difficultyLabel)
+        if (j.status === "backlog" || j.status === "wishlist")
+            por("Vontade de jogar", j.interest === "high" ? "Quero muito" : (j.interest === "someday" ? "Talvez um dia" : "Quero jogar"))
+        por("Condição de zeramento", j.completion)
+        por("Por que abandonou", j.dropReason)
+        return l
+    }
+    Repeater {
+        model: f.itens
+        Column {
+            id: fato
+            required property var modelData
+            spacing: 2
+            Rotulo { text: fato.modelData.rotulo; fraco: true; font.pixelSize: 13 }
+            Rotulo { width: Math.min(implicitWidth, f.width); text: fato.modelData.valor; font.pixelSize: 16; font.weight: Font.DemiBold
+                     wrapMode: Text.Wrap; elide: Text.ElideNone }
+        }
+    }
+}

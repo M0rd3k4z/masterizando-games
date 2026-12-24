@@ -7,6 +7,14 @@
   total ou dizer que aquele é o total certo.
 - **Histórico de jogatinas:** cada uma fica guardada com o dia e o tempo, na página do jogo e no diário. Dá para
   corrigir ou apagar, e o total acompanha.
+- **Página do jogo para ler:** ela abre com os dados e a sua opinião prontos para leitura; "Editar" (ou a tecla E)
+  mostra os campos, e "Pronto" volta. Tudo continua se salvando sozinho.
+- **Notas sempre iguais:** número e nome, sem estrelas, com cores do vermelho ao verde e o azul só para o Jogo da
+  vida. Nas capas e na tabela estreita aparece só o número. As cores não são mais as da planilha.
+- **Um só resumo do ano:** a Retrospectiva juntou o que estava no "Resumo do ano" do Diário e salva a imagem. As suas
+  opiniões ficam fora da imagem.
+- **Início mais curto:** quatro seções para quem nunca escolheu; as outras se ligam em Ajustes. Quem já tinha
+  escolhido continua com a sua escolha.
 - **Vários jogos de uma vez:** na Biblioteca, "Escolher vários" deixa marcar jogos e mudar a situação, o console
   ou o gênero de todos juntos, com um só Desfazer.
 - **Teclado:** a tecla Tab passa por tudo o que dá para clicar, as setas escolhem o jogo na Biblioteca e no

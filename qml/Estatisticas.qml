@@ -155,7 +155,6 @@ Item {
                             Layout.fillWidth: true
                             spacing: 10
                             Botao { text: "Diário"; icone: "notebook-text"; compacto: true; onClicked: Nav.go("diary", {}) }
-                            Botao { text: "Resumo do ano"; icone: "calendar-days"; compacto: true; onClicked: Nav.go("diary", { aba: "ano" }) }
                             Botao { text: "Favoritos"; icone: "heart"; compacto: true; onClicked: Nav.go("favorites", {}) }
                         }
                     }

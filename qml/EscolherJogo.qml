@@ -71,8 +71,7 @@ Janela {
                     }
                     Rotulo { visible: linha.modelData.estimate !== "" && j.escopo === "queue"; text: linha.modelData.estimate; fraco: true; font.pixelSize: 13 }
                     Icone { visible: linha.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 15 }
-                    Etiqueta2 { visible: j.escopo !== "queue"; pequena: true; texto: linha.modelData.score ? String(linha.modelData.score) : ""
-                                fundo: linha.modelData.scoreColor || Tema.surface3; tinta: linha.modelData.scoreInk || Tema.text }
+                    Nota { visible: j.escopo !== "queue" && linha.modelData.score > 0; jogo: linha.modelData; larguraNome: 84 }
                 }
             }
         }

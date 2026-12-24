@@ -3,22 +3,40 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 // Retrospectiva de um ano: o que você zerou, quanto jogou, os destaques, os meses e as suas opiniões.
+// Tudo, menos as opiniões, vira imagem para guardar ou mostrar.
 Item {
     id: pagina
     property var r: ({ hasData: false, firstYear: false, year: "", prevYear: "", finished: 0, finishedPrev: 0, finishedDelta: 0, started: 0,
                        timeYear: "", timeGames: "", replays: 0, avg: "", avgLabel: "", scored: 0, hundred: 0, months: [],
                        busiestMonth: "", busiestMonthCount: 0, busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
                        best: null, top: [], longest: null, first: null, last: null, memories: [], gamesWithReview: 0 })
-    property string ano: Nav.params.ano || ""
+    readonly property var anoVazio: ({ year: "", name: "", dropped: 0, replays: 0, goal: 0, goalMet: false, finished: 0,
+                                       genres: [], consoles: [], best: [], covers: [], shortest: null })
+    property var ano: anoVazio                       // gêneros, consoles, capas e meta do mesmo ano
+    property string anoPedido: Nav.params.ano || ""
     readonly property bool larga: coluna.width >= 760
 
     function carregar() {
-        var x = app.retrospective(ano)
+        var x = app.retrospective(anoPedido)
         if (x.error) { Nav.toast("error", x.error); return }
         r = x
+        // sem nada anotado no ano, o app responderia com outro ano
+        var y = app.yearSummary(x.year)
+        ano = !y.error && y.year === x.year ? y : anoVazio
     }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
     function mudaAno(delta) { Nav.go("retro", { ano: String(parseInt(r.year) + delta) }) }
+    function salvarImagem() {
+        var caminho = app.askImagePath("meu-" + r.year + "-nos-jogos.png")
+        if (!caminho) return
+        var escala = cartao.width * 2 <= 4096 ? 2 : 1
+        var ok = cartao.grabToImage(function(foto) {
+            if (foto.saveToFile(caminho)) Nav.toast("ok", "Imagem salva em " + caminho)
+            else Nav.toast("error", "Não consegui salvar a imagem em " + caminho)
+        }, Qt.size(Math.round(cartao.width * escala), Math.round(cartao.height * escala)))
+        if (!ok) Nav.toast("error", "Não consegui gerar a imagem.")
+    }
+
     Component.onCompleted: carregar()
     Connections { target: app; function onDataChanged() { pagina.carregar() } }
     Keys.onEscapePressed: Nav.back()
@@ -29,29 +47,31 @@ Item {
         contentWidth: availableWidth
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
+        Item {
+            width: rolagem.availableWidth
+            implicitHeight: cartao.height + (memorias.visible ? memorias.height : 0) + 20
+
+        // O cartão que vira imagem
+        Rectangle {
+            id: cartao
+            objectName: "cartao"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, Tema.larguraMax + Tema.margem * 2)
+            height: coluna.implicitHeight + 44
+            color: Tema.bg
         ColumnLayout {
             id: coluna
-            x: Math.max(Tema.margem, (rolagem.availableWidth - width) / 2)
-            width: Math.min(rolagem.availableWidth - Tema.margem * 2, Tema.larguraMax)
+            x: Tema.margem
+            y: 22
+            width: parent.width - Tema.margem * 2
             spacing: 20
 
-            Item { Layout.preferredHeight: 2 }
-
-            // Cabeçalho com a troca de ano
-            RowLayout {
+            ColumnLayout {
+                spacing: 0
                 Layout.fillWidth: true
-                spacing: 12
-                ColumnLayout {
-                    spacing: 0
-                    Layout.fillWidth: true
-                    Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
-                    Rotulo { text: "O seu ano de jogos, de janeiro a dezembro"; fraco: true }
-                }
-                Botao { compacto: true; tipo: "fantasma"; text: "← " + (parseInt(pagina.r.year) - 1); visible: pagina.r.year !== ""
-                        dica: "Ver o ano anterior"; onClicked: pagina.mudaAno(-1) }
-                Botao { compacto: true; tipo: "fantasma"; text: (parseInt(pagina.r.year) + 1) + " →"
-                        visible: pagina.r.year !== "" && parseInt(pagina.r.year) < new Date().getFullYear()
-                        dica: "Ver o ano seguinte"; onClicked: pagina.mudaAno(1) }
+                Layout.rightMargin: controles.width
+                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold; Layout.fillWidth: true }
+                Rotulo { text: pagina.ano.name ? "O ano de jogos de " + pagina.ano.name : "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
 
             // Sem dados no ano
@@ -80,8 +100,8 @@ Item {
                           sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "rejogada", "rejogadas") : "em jogos zerados e abandonados" },
                         { k: "nota", big: pagina.r.avg || "–", label: "nota média",
                           sub: pagina.r.avgLabel ? pagina.plural(pagina.r.scored, "jogo avaliado", "jogos avaliados") + " · " + pagina.r.avgLabel : "Ainda sem notas" },
-                        { k: "comecados", big: String(pagina.r.started), label: "começados",
-                          sub: pagina.r.hundred > 0 ? pagina.plural(pagina.r.hundred, "jogo com 100%", "jogos com 100%") : "Nenhum 100% neste ano" }
+                        { k: "cem", big: String(pagina.r.hundred), label: "com 100%",
+                          sub: pagina.plural(pagina.r.started, "jogo começado", "jogos começados") + " no ano" }
                     ]
                     delegate: Painel {
                         objectName: "numero"
@@ -102,11 +122,28 @@ Item {
                 }
             }
 
-            // Mapa do ano: zerados por mês
+            Rotulo {
+                visible: text !== "" && pagina.r.hasData
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                color: Tema.text2
+                font.pixelSize: 14
+                text: {
+                    var a = pagina.ano, partes = []
+                    if (a.dropped) partes.push(pagina.plural(a.dropped, "abandonado", "abandonados"))
+                    if (a.replays) partes.push(pagina.plural(a.replays, "rejogada", "rejogadas"))
+                    var t = partes.length ? "Também: " + partes.join(", ") + "." : ""
+                    if (a.goal > 0) t += (t ? " " : "") + (a.goalMet ? "Meta de " + a.goal + " jogos batida." : "Meta do ano: " + a.finished + " de " + a.goal + ".")
+                    return t
+                }
+            }
+
+            // Zerados por mês
             Painel {
                 visible: pagina.r.hasData
                 Layout.fillWidth: true
-                titulo: "Mapa do ano"
+                titulo: "Zerados por mês"
                 icone: "chart-column"
                 Rotulo {
                     Layout.fillWidth: true
@@ -172,34 +209,60 @@ Item {
                 columnSpacing: 16
                 rowSpacing: 16
 
-                Painel {
-                    visible: pagina.r.best !== null
+                ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop
-                    titulo: "Melhor do ano"
-                    icone: "star"
-                    RowLayout {
+                    spacing: 16
+                    Painel {
+                        visible: pagina.r.best !== null
                         Layout.fillWidth: true
-                        spacing: 14
-                        Capa {
-                            Layout.preferredWidth: 96
-                            Layout.preferredHeight: 138
-                            Layout.alignment: Qt.AlignTop
-                            url: pagina.r.best ? (pagina.r.best.cover || "") : ""
-                            nome: pagina.r.best ? pagina.r.best.name : ""
-                        }
-                        ColumnLayout {
+                        Layout.alignment: Qt.AlignTop
+                        titulo: "Melhor do ano"
+                        icone: "star"
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 4
-                            Rotulo { text: pagina.r.best ? pagina.r.best.name : ""; titulo: true; font.pixelSize: 18; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                            Rotulo { text: pagina.r.best ? (pagina.r.best.score + " · " + pagina.r.best.extra) : ""; color: Tema.star; font.weight: Font.Bold }
-                            Rotulo { text: pagina.r.best ? ("zerado em " + pagina.r.best.date + (pagina.r.best.time ? " · " + pagina.r.best.time : "")) : ""; fraco: true; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            spacing: 14
+                            Capa {
+                                Layout.preferredWidth: 96
+                                Layout.preferredHeight: 138
+                                Layout.alignment: Qt.AlignTop
+                                url: pagina.r.best ? (pagina.r.best.cover || "") : ""
+                                nome: pagina.r.best ? pagina.r.best.name : ""
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Rotulo { text: pagina.r.best ? pagina.r.best.name : ""; titulo: true; font.pixelSize: 18; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Nota { jogo: pagina.r.best || ({}); pequena: false }
+                                Rotulo { text: pagina.r.best ? ("zerado em " + pagina.r.best.date + (pagina.r.best.time ? " · " + pagina.r.best.time : "")) : ""; fraco: true; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            }
                         }
                     }
+                    Painel {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        titulo: "Momentos"
+                        icone: "flag"
+                        Rotulo { visible: pagina.r.first !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: pagina.r.first ? "Primeiro zerado: " + pagina.r.first.name + " (" + pagina.r.first.date + ")" : "" }
+                        Rotulo { visible: pagina.r.last !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: pagina.r.last ? "Último zerado: " + pagina.r.last.name + " (" + pagina.r.last.date + ")" : "" }
+                        Rotulo { visible: pagina.r.longest !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: pagina.r.longest ? "O mais longo: " + pagina.r.longest.name + " (" + pagina.r.longest.time + ")" : "" }
+                        Rotulo { visible: !!pagina.ano.shortest; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: pagina.ano.shortest ? "O mais curto: " + pagina.ano.shortest.name + " (" + pagina.ano.shortest.extra + ")" : "" }
+                        Rotulo { visible: pagina.r.weekday !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: "Você zerou mais jogos " + pagina.r.weekday + " (" + pagina.plural(pagina.r.weekdayGames, "jogo", "jogos") + ")." }
+                        Rotulo { visible: pagina.r.favConsole !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: "Console dos zerados: " + pagina.r.favConsole + "." }
+                        Rotulo { visible: pagina.r.favGenre !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            text: "Gênero que mais zerou: " + pagina.r.favGenre + "." }
+                    }
                 }
-
                 Painel {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop
                     titulo: "Top 5 do ano"
                     icone: "trophy"
@@ -209,57 +272,118 @@ Item {
                             Layout.fillWidth: true
                             spacing: 10
                             Rotulo { text: (index + 1) + "."; font.weight: Font.Bold; color: Tema.accent; Layout.preferredWidth: 22 }
-                            Rotulo { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Rotulo { text: modelData.score; font.weight: Font.Bold; color: Tema.star }
+                            Capa { Layout.preferredWidth: 30; Layout.preferredHeight: 45; raio: 5; url: modelData.cover || ""; nome: ""
+                                   corBase: modelData.consoleColor || Tema.surface3 }
+                            Rotulo { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight
+                                     Clique { nome: "Abrir " + modelData.name; raio: 4; onClicked: Nav.openGame(modelData.id) } }
+                            Nota { jogo: modelData; larguraNome: 84 }
                         }
                     }
                     Rotulo { visible: pagina.r.top.length === 0; text: "Nenhuma nota dada neste ano ainda."; fraco: true }
                 }
+            }
 
+            // Gêneros e consoles
+            GridLayout {
+                visible: pagina.r.hasData && (pagina.ano.genres.length > 0 || pagina.ano.consoles.length > 0)
+                Layout.fillWidth: true
+                columns: pagina.larga ? 2 : 1
+                columnSpacing: 16
+                rowSpacing: 16
                 Painel {
+                    visible: pagina.ano.genres.length > 0
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop
-                    titulo: "Momentos"
-                    icone: "flag"
-                    Rotulo { visible: pagina.r.first !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: pagina.r.first ? "Primeiro zerado: " + pagina.r.first.name + " (" + pagina.r.first.date + ")" : "" }
-                    Rotulo { visible: pagina.r.last !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: pagina.r.last ? "Último zerado: " + pagina.r.last.name + " (" + pagina.r.last.date + ")" : "" }
-                    Rotulo { visible: pagina.r.longest !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: pagina.r.longest ? "O mais longo: " + pagina.r.longest.name + " (" + pagina.r.longest.time + ")" : "" }
-                    Rotulo { visible: pagina.r.weekday !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: "Você zerou mais jogos " + pagina.r.weekday + " (" + pagina.plural(pagina.r.weekdayGames, "jogo", "jogos") + ")." }
-                    Rotulo { visible: pagina.r.favConsole !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: "Console dos zerados: " + pagina.r.favConsole + "." }
-                    Rotulo { visible: pagina.r.favGenre !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        text: "Gênero que mais zerou: " + pagina.r.favGenre + "." }
-                }
-
-                // Memórias: as suas opiniões
-                Painel {
-                    visible: pagina.r.memories.length > 0
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    Layout.columnSpan: pagina.larga ? 2 : 1
-                    titulo: "Memórias"
-                    icone: "pen-line"
-                    Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 13
-                        text: "Trechos das suas opiniões sobre os jogos que você zerou neste ano." }
+                    titulo: "Gêneros do ano"
+                    icone: "tags"
                     Repeater {
-                        model: pagina.r.memories
-                        delegate: ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-                            Rotulo { text: "“" + modelData.text + (modelData.text.length >= 320 ? "…" : "") + "”"
-                                     wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: 16; font.italic: true; lineHeight: 1.3 }
-                            Rotulo { text: "— " + modelData.name + (modelData.score ? " · " + modelData.score : "")
-                                     fraco: true; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
-                        }
+                        model: pagina.ano.genres
+                        Barra { required property var modelData; Layout.fillWidth: true; rotulo: modelData.label; pct: modelData.pct
+                                valor: modelData.games; larguraRotulo: 150 }
+                    }
+                }
+                Painel {
+                    visible: pagina.ano.consoles.length > 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.alignment: Qt.AlignTop
+                    titulo: "Onde você jogou"
+                    icone: "gamepad-2"
+                    Repeater {
+                        model: pagina.ano.consoles
+                        Barra { required property var modelData; Layout.fillWidth: true; rotulo: modelData.label; pct: modelData.pct
+                                valor: modelData.games; larguraRotulo: 150; cor: Tema.destacar(app.consoleColor(modelData.label) || Tema.accent) }
                     }
                 }
             }
 
-            Item { Layout.preferredHeight: 12 }
+            // Tudo o que foi zerado
+            Painel {
+                visible: pagina.ano.covers.length > 0
+                Layout.fillWidth: true
+                titulo: pagina.ano.finished > pagina.ano.covers.length ? "Os últimos " + pagina.ano.covers.length + " que você zerou" : "Tudo o que você zerou"
+                icone: "circle-check"
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: pagina.ano.covers
+                        CapaJogo { required property var modelData; jogo: modelData; largura: 62; mostrarNome: false }
+                    }
+                }
+            }
+
+            Row {
+                visible: pagina.r.hasData
+                Layout.alignment: Qt.AlignRight
+                spacing: 8
+                Icone { nome: "gamepad-2"; cor: Tema.muted; tamanho: 16; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Backlog Local"; color: Tema.muted; font.family: Tema.fonteTitulo; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
+        }
+
+        RowLayout {
+            id: controles
+            anchors.right: cartao.right
+            anchors.rightMargin: Tema.margem
+            y: 26
+            spacing: 8
+            Botao { compacto: true; tipo: "fantasma"; text: "← " + (parseInt(pagina.r.year) - 1); visible: pagina.r.year !== ""
+                    dica: "Ver o ano anterior"; onClicked: pagina.mudaAno(-1) }
+            Botao { compacto: true; tipo: "fantasma"; text: (parseInt(pagina.r.year) + 1) + " →"
+                    visible: pagina.r.year !== "" && parseInt(pagina.r.year) < new Date().getFullYear()
+                    dica: "Ver o ano seguinte"; onClicked: pagina.mudaAno(1) }
+            Botao { visible: pagina.r.hasData; text: "Salvar como imagem"; icone: "file-image"
+                    dica: "As suas opiniões não entram na imagem"; onClicked: pagina.salvarImagem() }
+        }
+
+        // Memórias: as suas opiniões
+        Painel {
+            id: memorias
+            anchors.top: cartao.bottom
+            anchors.left: cartao.left
+            anchors.right: cartao.right
+            anchors.leftMargin: Tema.margem
+            anchors.rightMargin: Tema.margem
+            visible: pagina.r.memories.length > 0
+            titulo: "Memórias"
+            icone: "pen-line"
+            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 13
+                text: "Trechos das suas opiniões sobre os jogos que você zerou neste ano." }
+            Repeater {
+                model: pagina.r.memories
+                delegate: ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Rotulo { text: "“" + modelData.text + (modelData.text.length >= 320 ? "…" : "") + "”"
+                             wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: 16; font.italic: true; lineHeight: 1.3 }
+                    Rotulo { text: "— " + modelData.name + (modelData.score ? " · " + modelData.score : "")
+                             fraco: true; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
+                }
+            }
+        }
         }
     }
 }

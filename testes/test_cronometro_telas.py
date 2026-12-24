@@ -138,7 +138,7 @@ def test_zerei_com_o_cronometro_ligado_guarda_o_tempo_antes(janela, sem_avisos):
 def test_tempo_na_pagina_do_jogo_se_salva_ao_sair(janela, sem_avisos):
     j = sem_avisos(janela)
     alvo = j.jogos["playing"]
-    j.pedir("ir", {"page": "game", "params": {"id": alvo}})
+    j.pedir("ir", {"page": "game", "params": {"id": alvo, "editar": True}})
     j.esperar(400)
     horas = next(i for i in j.itens() if i.objectName() == "horas" and i.isVisible())
     next(c for c in j.itens(horas) if c.metaObject().className().startswith("Campo_QML")).forceActiveFocus()
@@ -153,7 +153,7 @@ def test_corrigir_e_apagar_uma_vez_pela_pagina(janela, sem_avisos):
     alvo = j.jogos["playing"]
     vez = j.svc.add_time(alvo, {"h": "1"})["sessions"][0]
     j.pedir("tamanho", {"w": 1300, "h": 2200})
-    j.pedir("ir", {"page": "game", "params": {"id": alvo}})
+    j.pedir("ir", {"page": "game", "params": {"id": alvo, "editar": True}})
     j.esperar(400)
     assert vez["time"] in textos(j)
     dica = {str(b.property("dica")): b for b in visiveis(j, "Botao_QML")}

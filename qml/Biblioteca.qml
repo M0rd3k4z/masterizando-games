@@ -63,7 +63,7 @@ Item {
         mudarVarios.abrir(dados.games.filter(function(g) { return escolhidos[g.id] }).map(function(g) { return g.id }))
     }
     function descricao(g) {
-        return (escolhidos[g.id] ? "Escolhido, " : "") + g.name + ", " + g.statusLabel + (g.console ? ", " + g.console : "") + (g.score ? ", nota " + g.score : "")
+        return (escolhidos[g.id] ? "Escolhido, " : "") + g.name + ", " + g.statusLabel + (g.console ? ", " + g.console : "") + (g.score ? ", nota " + g.score + ", " + g.scoreLabel : "")
     }
     function teclaNaLista(event) {
         var g = dados.games[lista.currentIndex]
@@ -560,6 +560,7 @@ Item {
                 headerPositioning: ListView.OverlayHeader
                 readonly property int util: width - 14
                 readonly property bool compacta: util < 1010
+                readonly property bool comNomeNota: util >= 1100
                 // colunas da aba atual: a fila mostra duração e vontade no lugar de nota, tempo e término
                 readonly property var colunas: {
                     var c = [{ key: "name", label: "Jogo", w: 0 }]
@@ -570,7 +571,7 @@ Item {
                         c.push({ key: "estimate", label: "Duração", w: 100 })
                         c.push({ key: "interest", label: "Vontade", w: 138, sort: "priority" })
                     } else {
-                        c.push({ key: "score", label: "Nota", w: 62 })
+                        c.push({ key: "score", label: "Nota", w: comNomeNota ? 128 : 62 })
                         c.push({ key: "playtime", label: "Tempo", w: compacta ? 96 : 108 })
                         c.push({ key: "finished", label: "Término", w: 104 })
                     }
@@ -725,8 +726,7 @@ Item {
                         Item {
                             visible: !pagina.abaFila
                             width: tabela.larguras.score || 0; height: parent.height
-                            Etiqueta2 { anchors.verticalCenter: parent.verticalCenter; texto: linha.modelData.score ? String(linha.modelData.score) : ""
-                                        fundo: linha.modelData.scoreColor || Tema.surface3; tinta: linha.modelData.scoreInk || Tema.text }
+                            Nota { anchors.verticalCenter: parent.verticalCenter; jogo: linha.modelData; comNome: tabela.comNomeNota }
                         }
                         Item {
                             visible: !pagina.abaFila

@@ -37,6 +37,8 @@ HOME_SECTIONS = {
     "year": "O ano e a meta", "scores": "Suas notas", "genres": "Gêneros que você mais zera",
     "medals": "Medalhas", "activity": "Atividade",
 }
+# O Início começa curto; as outras seções se ligam em Ajustes.
+HOME_START = ("playing", "queue", "year", "recent")
 BANNER_MODES = ("auto", "game", "image", "none")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5

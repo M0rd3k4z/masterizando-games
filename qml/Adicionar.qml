@@ -292,7 +292,7 @@ Item {
                         Layout.fillWidth: true
                         titulo: pagina.naFila ? "Anotações" : "Sua opinião"
                         icone: pagina.naFila ? "pencil" : "star"
-                        Estrelas {
+                        Notas {
                             visible: pagina.aparece("score")
                             nota: pagina.nota
                             onEscolhida: function(n) { pagina.nota = n }
