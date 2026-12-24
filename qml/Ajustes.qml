@@ -26,6 +26,11 @@ Item {
         if (r && r.error) { Nav.toast("error", r.error); return false }
         return !!r && !r.cancelled
     }
+    // Renomear para um nome que outros jogos já usam junta os dois grupos.
+    function jaExiste(valor, nome) {
+        function chave(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ") }
+        return valores.some(function(v) { return chave(v.value) === chave(nome) && chave(v.value) !== chave(valor.value) && v.genre === valor.genre })
+    }
     function carregarValores() {
         var r = app.valueCounts(renomearTipo)
         valores = r && r.error ? [] : r
@@ -340,7 +345,8 @@ Item {
                             onClicked: {
                                 var v = pagina.valores[listaValores.currentIndex]
                                 renomear.texto = "“" + v.value + "” passa a se chamar “" + novoNome.text.trim() + "” em " + (v.count === 1 ? "1 jogo" : v.count + " jogos")
-                                                 + ". O aplicativo guarda uma cópia do banco todo dia, então dá para voltar atrás restaurando a cópia de hoje."
+                                                 + "." + (pagina.jaExiste(v, novoNome.text) ? " Atenção: esse nome já é usado por outros jogos, e os dois grupos vão virar um só." : "")
+                                                 + " Uma cópia do banco é guardada antes, e o aviso traz o botão “Desfazer”."
                                 renomear.open()
                             }
                         }

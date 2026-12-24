@@ -31,6 +31,8 @@
   jogos, a capa ia para o jogo errado e a busca não os encontrava.
 - **“Desfazer” apagava o que foi escrito depois.** Agora volta só a situação do jogo; nota, texto e capa
   mudados em seguida ficam.
+- **“Renomear em todos os jogos” não tinha volta.** Agora guarda uma cópia antes, avisa quando os dois
+  nomes vão se juntar e traz o botão “Desfazer”.
 
 ## Consertos (o que estava errado na 6.0)
 

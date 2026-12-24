@@ -1473,10 +1473,11 @@ class Servico:
                 for (value, genre), count in sorted(counts.items(), key=lambda item: (catalog.key(item[0][0]),
                                                                                       catalog.key(item[0][1])))]
 
-    def rename_value(self, kind, old, new, genre="") -> int:
+    def rename_value(self, kind, old, new, genre="") -> dict:
         """Troca um console, gênero ou subgênero em todos os jogos e nas listas de sugestões.
 
-        Se o nome novo já existe, os dois se juntam. Devolve quantos jogos mudaram.
+        Se o nome novo já existe, os dois se juntam. Antes, guarda uma cópia do banco. Devolve
+        {"changed": quantos jogos mudaram, "undo": ficha para undo_rename}.
         """
         if kind not in RENAME_KINDS:
             raise ValueError("Campo inválido.")
@@ -1486,14 +1487,17 @@ class Servico:
         if not new:
             raise ValueError("Escreva o nome novo.")
         wanted, scope = catalog.key(old), catalog.key(genre)
-        changed = 0
+        store.backup_to(self.db_path, self.backups_dir / f"backlog-antes-de-renomear-{datetime.now():%Y-%m-%d_%H%M%S}.db")
+        store.prune_safety_copies(self.backups_dir)
+        games = {}
         with self.db() as db:
+            lists_before = store.get_setting(db, "taxonomy")
             for r in db.execute("SELECT id, console, genre, subgenre FROM games").fetchall():
                 if catalog.key(r[kind]) != wanted or (kind == "subgenre" and scope and catalog.key(r["genre"]) != scope):
                     continue
                 if r[kind] != new:
                     db.execute(f"UPDATE games SET {kind} = ? WHERE id = ?", (new, r["id"]))  # kind vem de RENAME_KINDS
-                    changed += 1
+                    games[r["id"]] = r[kind]
             taxonomy = store.load_taxonomy(db)
             swap = lambda values: catalog.merge_unique([], [new if catalog.key(v) == wanted else v for v in values])  # noqa: E731
             if kind == "console":
@@ -1509,8 +1513,24 @@ class Servico:
                 taxonomy["types"] = {g: (swap(values) if not scope or catalog.key(g) == scope else values)
                                      for g, values in taxonomy["types"].items()}
             store.save_taxonomy(db, taxonomy)
+            lists_after = store.get_setting(db, "taxonomy")
             db.commit()
-        return changed
+        return {"changed": len(games), "undo": {"kind": kind, "old": old, "new": new, "games": games,
+                                                "lists": (lists_before, lists_after)}}
+
+    def undo_rename(self, undo) -> int:
+        """Desfaz rename_value. Um jogo editado depois disso fica como a pessoa deixou."""
+        kind, back = undo["kind"], 0
+        with self.db() as db:
+            for game_id, value in undo["games"].items():
+                back += db.execute(f"UPDATE games SET {kind} = ? WHERE id = ? AND {kind} = ?",   # kind vem de RENAME_KINDS
+                                   (value, game_id, undo["new"])).rowcount
+            before, after = undo["lists"]
+            if store.get_setting(db, "taxonomy") == after:
+                store.set_setting(db, "taxonomy", before)
+            # se as listas foram mexidas depois, ficam: o nome antigo reaparece nelas por estar em uso
+            db.commit()
+        return back
 
     def bulk_covers(self, paths, replace=False) -> list:
         """Aplica capas pelo nome do arquivo. Se não existe jogo com esse nome, cadastra um novo na fila."""
