@@ -77,7 +77,7 @@ Item {
                               : (pagina.r.finishedDelta < 0 ? pagina.r.finishedDelta + " que em " + pagina.r.prevYear
                               : "Igual a " + pagina.r.prevYear)) },
                         { k: "horas", big: pagina.r.timeYear, label: "jogados no ano",
-                          sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "releitura", "releituras") : "inclui o tempo de jogos ainda em andamento" },
+                          sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "releitura", "releituras") : "em jogos zerados e abandonados" },
                         { k: "nota", big: pagina.r.avg || "–", label: "nota média",
                           sub: pagina.r.avgLabel ? pagina.plural(pagina.r.scored, "jogo avaliado", "jogos avaliados") + " · " + pagina.r.avgLabel : "Ainda sem notas" },
                         { k: "comecados", big: String(pagina.r.started), label: "começados",
