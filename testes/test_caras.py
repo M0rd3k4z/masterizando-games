@@ -178,6 +178,7 @@ def test_cena_muda_com_a_hora(janela, sem_avisos):
         assert esperados <= vistos and len({"sol", "lua", "tarde", "noite"} & vistos) == 2, (hora, vistos)
 
 
+@pytest.mark.skipif(not (RAIZ / "README.md").exists(), reason="dentro do AppImage não há página do projeto")
 def test_pagina_do_projeto_usa_todas_as_imagens():
     usadas = set(re.findall(r'src="docs/imagens/([^"]+)"', (RAIZ / "README.md").read_text("utf-8")))
     assert usadas == {f.name for f in (RAIZ / "docs/imagens").iterdir()}
