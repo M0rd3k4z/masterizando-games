@@ -260,11 +260,13 @@ def main() -> int:
         log.warning("Não consegui escutar novas aberturas: %s", server.errorString())
 
     try:
+        import erros
         import servico
         svc = servico.Servico(data_dir)
     except Exception as exc:  # noqa: BLE001 - mostrar o erro para a pessoa, sem terminal
         log.exception("Falha ao abrir os dados")
-        QMessageBox.critical(None, "Backlog Local", f"Não consegui abrir os dados em {data_dir}.\n\n{exc}\n\n"
+        QMessageBox.critical(None, "Backlog Local", f"Não consegui abrir os dados em {data_dir}.\n\n"
+                             f"Motivo: {erros.explicar(exc) or 'está no arquivo backlog.log, nessa pasta'}.\n\n"
                              "As cópias automáticas ficam na pasta “backups” dessa mesma pasta.")
         return 1
 
