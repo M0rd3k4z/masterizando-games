@@ -25,6 +25,8 @@
   exportar tudo. Os dois casos funcionam.
 - **Planilha: “faltou pouco para 100%” ganhava o selo de 100%.** Agora só ganha quando o texto afirma.
 - **Planilha: jogo zerado pela importação continuava em Próximos.** Agora sai da fila.
+- **Planilha: tempo “12” virava 288 horas.** Um número escrito à mão agora significa horas, como no
+  aplicativo.
 
 ## Consertos (o que estava errado na 6.0)
 

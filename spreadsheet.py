@@ -127,7 +127,10 @@ def as_seconds(value):
     elif isinstance(value, datetime.time):
         seconds = value.hour * 3600 + value.minute * 60 + value.second
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
-        seconds = round(value * 86400)  # fração de dia do Excel
+        # 12, 12,5 ou 1,25 escritos à mão são horas, como no app; uma fração quebrada é tempo do Excel
+        # (parte do dia) que perdeu o formato da célula
+        typed = value >= 1 and float(value * 4).is_integer()
+        seconds = round(value * (3600 if typed else 86400))
     elif isinstance(value, str) and as_text(value):
         try:
             seconds = catalog.parse_duration(value)
