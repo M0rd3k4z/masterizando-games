@@ -81,3 +81,15 @@ def test_horas_iguais_nas_tres_telas(s):
     r = s.retrospective(ano)
     assert r["timeYear"] == s.year_summary(ano)["time"] == s.home()["year"]["time"] == "17h"
     assert r["months"][0]["time"] == "16h 40min"
+
+
+@pytest.mark.parametrize("meses, texto", [
+    ([], ""), ([5], "maio"), ([1, 5], "janeiro e maio"), ([1, 3, 5], "janeiro, março e maio")])
+def test_meses_empatados(s, meses, texto):
+    for n in range(2):
+        for mes in meses:
+            jogo(s, f"Jogo {n} {mes}", "played", finished_on=f"01/{mes:02d}/2024", playtime=f"{mes}h")
+    jogo(s, "Sozinho", "played" if meses else "playing", **({"finished_on": "01/12/2024"} if meses else {}))
+    r = s.retrospective(2024)
+    assert (r["busiestMonth"], r["busiestMonthCount"]) == (texto, len(meses))
+    assert [i + 1 for i, m in enumerate(r["months"]) if m["top"]] == meses

@@ -1153,7 +1153,7 @@ class Servico:
                 month_seconds[int(day[5:7]) - 1] += rep["playtime_seconds"] or 0
         for r in summary["dropped"]:
             month_seconds[int(r["finished_on"][5:7]) - 1] += r["playtime_seconds"] or 0
-        busiest = max(range(12), key=lambda i: (months[i], month_seconds[i])) if any(months) else None
+        busiest = [i for i in range(12) if months[i] == max(months)] if any(months) else []     # pode haver empate
         weekdays = Counter(date.fromisoformat(r["finished_on"]).weekday() for r in done if len(r["finished_on"] or "") == 10)
         consoles = Counter(r["console"] for r in done if r["console"]).most_common(1)
         genres = Counter(r["genre"] for r in done if r["genre"]).most_common(1)
@@ -1190,9 +1190,10 @@ class Servico:
             "hundred": len(hundred),
             "months": [{"label": catalog.MONTHS_SHORT[i], "games": months[i], "time": catalog.fmt_duration(month_seconds[i]) or "",
                         "pct": round(months[i] / max(months) * 100) if max(months) else 0,
-                        "top": i == busiest} for i in range(12)],
-            "busiestMonth": catalog.MONTHS[busiest] if busiest is not None and months[busiest] else "",
-            "busiestMonthGames": months[busiest] if busiest is not None else 0,
+                        "top": i in busiest} for i in range(12)],
+            "busiestMonth": catalog.join_words([catalog.MONTHS[i] for i in busiest]),
+            "busiestMonthCount": len(busiest),
+            "busiestMonthGames": months[busiest[0]] if busiest else 0,
             "weekday": weekday_names[weekdays.most_common(1)[0][0]] if weekdays else "",
             "weekdayGames": weekdays.most_common(1)[0][1] if weekdays else 0,
             "favConsole": consoles[0][0] if consoles else "",

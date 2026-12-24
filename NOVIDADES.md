@@ -37,6 +37,8 @@
   mesma conta, com zerados, abandonados e rejogadas.
 - **Retrospectiva:** textos corrigidos (“rejogadas”, “num sábado”, “Primeiro ano com registro” só no
   primeiro ano de verdade), e um ano só com rejogadas ou abandonos também aparece.
+- **Retrospectiva:** as barras dos meses e os quadros de números têm todos a mesma largura, e meses
+  empatados aparecem juntos como os mais intensos.
 
 ## Consertos (o que estava errado na 6.0)
 
