@@ -175,7 +175,7 @@ Item {
                             elide: Text.ElideNone
                             fraco: true
                             font.pixelSize: 13
-                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de cada importação ou restauração. São " + pagina.info.totalBackups + " no momento."
+                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar e de renomear em todos os jogos. São " + pagina.info.totalBackups + " no momento."
                         }
                         Botao { compacto: true; tipo: "fantasma"; text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openFolder(pagina.info.backupsDir) }
                     }
