@@ -112,3 +112,14 @@ def test_quadros_e_barras_da_retrospectiva_tem_a_mesma_largura(janela, sem_aviso
         larguras = [i.width() for i in j.itens() if i.objectName() == nome]
         assert len(larguras) == quantos and min(larguras) > 20
         assert max(larguras) - min(larguras) <= 1, larguras
+
+
+def test_copia_com_imagem_sumida_avisa_na_tela(janela, tmp_path):
+    next(janela.svc.covers_dir.iterdir()).unlink()
+    janela.ponte.dialog_override = lambda *_: str(tmp_path / "copia.zip")
+    janela.ponte.makeBackup()
+    janela.esperar()
+    avisos = json.loads(janela.pedir("avisos"))
+    assert "Cópia salva com 20 jogo(s)" in avisos[0]
+    assert avisos[1] == ("Atenção: 1 imagem não foi encontrada na pasta das capas e ficou fora da cópia. "
+                         "Os jogos foram todos.")

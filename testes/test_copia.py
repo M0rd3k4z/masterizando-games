@@ -63,6 +63,15 @@ def test_ida_e_volta_traz_tudo(novo, tmp_path):
     assert retrato(destino) == retrato(origem)
 
 
+def test_copia_diz_quantas_imagens_sumiram(s, tmp_path):
+    jogo(s, "Aurora", capa=1)
+    jogo(s, "Bruma", capa=2)
+    assert s.make_backup(tmp_path / "a.zip")["missing"] == 0
+    next(s.covers_dir.iterdir()).unlink()
+    info = s.make_backup(tmp_path / "b.zip")
+    assert (info["games"], info["covers"], info["missing"]) == (2, 1, 1)
+
+
 def test_copia_nao_leva_arquivos_alheios(s, tmp_path):
     jogo(s, "Aurora", capa=1)
     (s.covers_dir / "sobra.png").write_bytes(png(9))

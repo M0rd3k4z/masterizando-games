@@ -520,7 +520,12 @@ class Servico:
         if not ext:
             raise ValueError("Formato de imagem não suportado (use JPG, PNG, WEBP ou GIF).")
         filename = f"capa_{uuid.uuid4().hex}{ext}"
-        (self.covers_dir / filename).write_bytes(data)
+        path = self.covers_dir / filename
+        try:
+            path.write_bytes(data)
+        except OSError:
+            path.unlink(missing_ok=True)      # não deixa uma imagem cortada
+            raise
         return filename
 
     def save_cover_file(self, path) -> str:
@@ -1538,56 +1543,78 @@ class Servico:
         return back
 
     def bulk_covers(self, paths, replace=False) -> list:
-        """Aplica capas pelo nome do arquivo. Se não existe jogo com esse nome, cadastra um novo na fila."""
+        """Aplica capas pelo nome do arquivo. Se não existe jogo com esse nome, cadastra um novo na fila.
+
+        Se o disco falhar no meio, para ali e o resumo diz o que já entrou e o que faltou.
+        """
         by_key = defaultdict(list)
-        matched, skipped, created, invalid = [], [], [], []
+        matched, skipped, created, invalid, too_big = [], [], [], [], []
+        stopped = None
+        done = set()         # imagens já resolvidas (aplicadas, ignoradas ou recusadas)
         new_paths, repeated = [], []
-        with self.db() as db:
-            for row in db.execute("SELECT id, name, cover FROM games"):
-                by_key[catalog.name_key(row["name"])].append(row)
-            for raw in paths:
-                path = Path(raw)
-                targets = by_key.get(catalog.name_key(path.stem), [])
-                if not targets:
-                    new_paths.append(path)
-                    continue
-                targets = [t for t in targets if replace or not t["cover"]]
-                if not targets:
-                    skipped.append(path.name)
-                    continue
-                try:
-                    filename = self.save_cover_file(path)
-                except ValueError:
+        paths = [Path(raw) for raw in paths]
+
+        def save(path):
+            """Guarda a imagem e devolve o nome dela, ou None se não serve (e anota por quê)."""
+            if path.is_file() and path.stat().st_size > MAX_COVER_BYTES:
+                too_big.append(path.name)
+                return None
+            try:
+                return self.save_cover_file(path)
+            except ValueError:
+                invalid.append(path.name)
+                return None
+
+        try:
+            with self.db() as db:
+                for row in db.execute("SELECT id, name, cover FROM games"):
+                    by_key[catalog.name_key(row["name"])].append(row)
+                for path in paths:
+                    targets = by_key.get(catalog.name_key(path.stem), [])
+                    if not targets:
+                        new_paths.append(path)
+                        continue
+                    targets = [t for t in targets if replace or not t["cover"]]
+                    if not targets:
+                        skipped.append(path.name)
+                    else:
+                        filename = save(path)
+                        if filename:
+                            try:
+                                for target in targets:
+                                    store.update_game(db, target["id"], {"cover": filename}, touch=False)
+                                db.commit()
+                            except sqlite3.Error:
+                                db.rollback()
+                                self._remove_cover_files(db, [filename])
+                                raise
+                            matched.extend(t["name"] for t in targets)
+                            self._remove_cover_files(db, [t["cover"] for t in targets])
+                    done.add(path)
+            # Jogos novos: o nome do arquivo vira o nome do jogo e ele entra em "Na fila".
+            for path in new_paths:
+                name = " ".join(path.stem.split())
+                key = catalog.name_key(name)
+                if not key:
                     invalid.append(path.name)
-                    continue
-                for target in targets:
-                    store.update_game(db, target["id"], {"cover": filename}, touch=False)
-                    db.commit()
-                    self._remove_cover_files(db, [target["cover"]])
-                    matched.append(target["name"])
-            db.commit()
-        # Jogos novos: o nome do arquivo vira o nome do jogo e ele entra em "Na fila".
-        for path in new_paths:
-            name = " ".join(path.stem.split())
-            key = catalog.name_key(name)
-            if not key:
-                invalid.append(path.name)
-                continue
-            if any(catalog.name_key(c) == key for c in created):
-                repeated.append(path.name)
-                continue
-            try:
-                filename = self.save_cover_file(path)
-            except ValueError:
-                invalid.append(path.name)
-                continue
-            try:
-                self.add_game({"name": name, "status": "backlog"}, cover_file=filename, confirm_dup=True)
-            except ValueError:
-                self.discard_cover(filename)
-                invalid.append(path.name)
-                continue
-            created.append(name)
+                elif any(catalog.name_key(c) == key for c in created):
+                    repeated.append(path.name)
+                else:
+                    filename = save(path)
+                    if filename:
+                        try:
+                            self.add_game({"name": name, "status": "backlog"}, cover_file=filename, confirm_dup=True)
+                        except BaseException as exc:
+                            self.discard_cover(filename)
+                            if not isinstance(exc, ValueError):
+                                raise
+                            invalid.append(path.name)
+                        else:
+                            created.append(name)
+                done.add(path)
+        except (OSError, sqlite3.Error) as exc:
+            log.exception("As capas em lote pararam no meio")
+            stopped = erros.explicar(exc) or "algo deu errado ao gravar"
         out = []
         if matched:
             out.append(("ok", f"{len(matched)} capa(s) aplicada(s): {', '.join(matched)}."))
@@ -1599,8 +1626,13 @@ class Servico:
         if repeated:
             out.append(("info", f"{len(repeated)} imagem(ns) repetida(s) no mesmo lote foram ignoradas: "
                                 + ", ".join(repeated) + "."))
+        if too_big:
+            out.append(("error", "Passam do limite de 20 MB: " + ", ".join(too_big) + "."))
         if invalid:
             out.append(("error", "Não são imagens válidas: " + ", ".join(invalid) + "."))
+        if stopped:
+            left = [p.name for p in paths if p not in done]
+            out.append(("error", f"Parei no meio: {stopped}. Faltaram {len(left)} imagem(ns): {', '.join(left)}."))
         if not out:
             out.append(("error", "Escolha uma ou mais imagens."))
         return [{"kind": k, "text": t} for k, t in out]
@@ -1690,7 +1722,8 @@ class Servico:
                     pass
         if remember:
             self.set_setting("last_zip_backup", datetime.now().isoformat(timespec="seconds"))
-        return {"path": str(dest), "games": info.get("games", 0), "covers": info.get("covers", 0)}
+        return {"path": str(dest), "games": info.get("games", 0), "covers": info.get("covers", 0),
+                "missing": info.get("missing", 0)}
 
     def set_auto_backup(self, folder=None, enabled=None) -> None:
         with self.db() as db:

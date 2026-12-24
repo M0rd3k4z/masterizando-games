@@ -41,6 +41,8 @@
   empatados aparecem juntos como os mais intensos.
 - **Erros em inglês:** casos como disco cheio, falta de permissão e cópia com senha têm agora uma
   explicação em português.
+- **Capas:** a cópia de segurança avisa quando a imagem de um jogo sumiu da pasta. Nas capas em lote, a
+  imagem grande demais aparece com o motivo certo, e uma falha no meio mostra o que entrou e o que faltou.
 
 ## Consertos (o que estava errado na 6.0)
 

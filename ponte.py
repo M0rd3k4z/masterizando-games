@@ -867,6 +867,10 @@ class Ponte(QObject):
         with self._busy():
             info = self.svc.make_backup(dest)
         self.notice.emit("ok", f"Cópia salva com {info['games']} jogo(s) e {info['covers']} imagem(ns): {dest}", "", "")
+        if info["missing"]:
+            self.notice.emit("info", "Atenção: " + catalog.plural(
+                info["missing"], "imagem não foi encontrada na pasta das capas e ficou", "imagens não foram encontradas na "
+                "pasta das capas e ficaram") + " fora da cópia. Os jogos foram todos.", "", "")
         return info
 
     @Slot(result=str)
