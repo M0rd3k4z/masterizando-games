@@ -1162,7 +1162,8 @@ class Servico:
         first = min(done, key=lambda r: r["finished_on"], default=None)
         last = max(done, key=lambda r: r["finished_on"], default=None)
         reviews = sorted([r for r in done if (r["review"] or "").strip()], key=lambda r: len(r["review"]), reverse=True)
-        weekday_names = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+        weekday_names = ["numa segunda-feira", "numa terça-feira", "numa quarta-feira", "numa quinta-feira",
+                         "numa sexta-feira", "num sábado", "num domingo"]
 
         def pick(r, extra=""):
             if r is None:
@@ -1174,7 +1175,8 @@ class Servico:
         return {
             "year": year,
             "prevYear": prev,
-            "hasData": bool(done or started),
+            "hasData": bool(done or started or year_replays or summary["dropped"] or hundred),
+            "firstYear": bool(done) and not any(y < year for y in resumos.summary_years(rows, replays)),
             "finished": len(done),
             "finishedPrev": done_prev,
             "finishedDelta": len(done) - done_prev,
