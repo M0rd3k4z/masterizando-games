@@ -22,6 +22,7 @@ SAFE_COVER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(?:jpe?g|png|webp|g
 MAX_DB_BYTES = 2 * 1024 ** 3
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_MEMBERS = 50_000
+COMPUTER_SETTINGS = ("auto_backup_on", "auto_backup_dir", "auto_backup_last", "last_zip_backup", "ui_window")
 README = """Cópia de segurança do Backlog Local
 ===================================
 
@@ -173,6 +174,31 @@ def _put_cover(source: Path, dest: Path) -> None:
             tmp.unlink(missing_ok=True)
 
 
+def _keep_computer_settings(current: Path, new: Path) -> None:
+    """Leva para o banco novo os ajustes que são deste computador, e não da biblioteca.
+
+    São a cópia automática, o tamanho e o lugar da janela e as últimas pastas usadas. Quando este
+    computador ainda não tem um deles (aplicativo recém-instalado), fica o que veio na cópia.
+    """
+    if not current.exists():
+        return
+    old = store.connect_readonly(current)
+    try:
+        mine = {k: v for k, v in old.execute("SELECT key, value FROM settings")
+                if k in COMPUTER_SETTINGS or k.startswith("dir_")}
+    finally:
+        old.close()
+    db = store.connect(new)
+    try:
+        if "auto_backup_dir" in mine:        # os três andam juntos: ligada ou não, em que pasta e quando foi a última
+            db.execute("DELETE FROM settings WHERE key LIKE 'auto_backup_%'")
+        for name, value in mine.items():
+            store.set_setting(db, name, value)
+        db.commit()
+    finally:
+        db.close()
+
+
 def restore(source_db: Path, source_covers, db_path: Path, covers_dir: Path) -> dict:
     """Substitui a biblioteca atual pelo banco `source_db` e traz as imagens de `source_covers` (que é esvaziada).
 
@@ -196,6 +222,7 @@ def restore(source_db: Path, source_covers, db_path: Path, covers_dir: Path) -> 
             src.close()
             out.close()
         store.init_db(tmp)
+        _keep_computer_settings(db_path, tmp)
         covers_dir.mkdir(parents=True, exist_ok=True)
         if source_covers and Path(source_covers).is_dir():
             for path in sorted(Path(source_covers).iterdir()):
