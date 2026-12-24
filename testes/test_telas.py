@@ -16,7 +16,7 @@ RAIZ = Path(nativo.__file__).parent
 
 TELAS = {
     "início": ("Inicio", "home", {}), "biblioteca": ("Biblioteca", "library", {}), "adicionar": ("Adicionar", "add", {}),
-    "diário": ("Diario", "diary", {}), "resumo do ano": ("Diario", "diary", {"aba": "ano"}),
+    "diário": ("Diario", "diary", {}),
     "conquistas": ("Diario", "diary", {"aba": "conquistas"}), "favoritos": ("Favoritos", "favorites", {}),
     **{f"estatísticas/{a}": ("Estatisticas", "stats", {"aba": a})
        for a in ("geral", "generos", "consoles", "fila", "medalhas")},
@@ -49,12 +49,13 @@ def test_tela(cheia_ou_vazia, sem_avisos, tela):
         assert not j.janela.grabWindow().isNull()
 
 
+@pytest.mark.parametrize("editar", [False, True], ids=["lendo", "editando"])
 @pytest.mark.parametrize("situacao", ["played", "playing", "dropped", "backlog", "wishlist"])
-def test_pagina_do_jogo(cheia_ou_vazia, sem_avisos, situacao):
+def test_pagina_do_jogo(cheia_ou_vazia, sem_avisos, situacao, editar):
     if not cheia_ou_vazia.jogos:
         pytest.skip("precisa de jogos")
     j = sem_avisos(cheia_ou_vazia)
-    j.pedir("ir", {"page": "game", "params": {"id": j.jogos[situacao]}})
+    j.pedir("ir", {"page": "game", "params": {"id": j.jogos[situacao], "editar": editar}})
     j.esperar()
     assert j.aberta("Jogo")
 

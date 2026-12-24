@@ -581,6 +581,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 8
                         Rotulo { text: "O que aparece no Início"; font.weight: Font.Bold }
+                        Rotulo { text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; fraco: true; font.pixelSize: 14 }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: Math.max(2, Math.floor(width / 300))

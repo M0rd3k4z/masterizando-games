@@ -41,11 +41,10 @@ Popup {
             onEscolhida: function(k) { if (k !== rapido.jogo.status) rapido.atualizar({ status: k }) }
         }
         Rotulo { visible: nota.visible; text: "Nota"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-        Estrelas {
+        Notas {
             id: nota
             visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.status === "dropped" || rapido.jogo.score > 0)
-            tamanho: 22
-            mostrarJogoDaVida: false
+            tamanho: 29
             nota: rapido.jogo ? rapido.jogo.score : 0
             onEscolhida: function(n) { rapido.atualizar({ score: n }) }
         }

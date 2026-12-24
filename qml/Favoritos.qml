@@ -225,7 +225,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 0
                                 Rotulo { text: sug.modelData.name; font.pixelSize: 14; font.weight: Font.Bold; Layout.fillWidth: true }
-                                Rotulo { text: "Nota " + sug.modelData.score + " (" + sug.modelData.scoreLabel.toLowerCase() + ")"; fraco: true; font.pixelSize: 12; Layout.fillWidth: true }
+                                Rotulo { text: "Nota " + sug.modelData.score + " · " + sug.modelData.scoreLabel; fraco: true; font.pixelSize: 12; Layout.fillWidth: true }
                             }
                             Botao { compacto: true; icone: "plus"; dica: "Colocar nos favoritos"; enabled: pagina.quantos < 10
                                     onClicked: pagina.colocarNoPrimeiroLivre(sug.modelData.id) }

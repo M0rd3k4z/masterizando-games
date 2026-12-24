@@ -33,6 +33,7 @@ ApplicationWindow {
         ["Ctrl+1 a Ctrl+5", "Início, Biblioteca, Diário, Estatísticas e Ajustes"],
         ["Tab e setas", "Andar pela tela e pelos jogos"], ["M", "Ações rápidas do jogo escolhido"],
         ["Espaço", "Escolher vários jogos na Biblioteca"],
+        ["E", "Editar o jogo aberto"],
         ["← →", "Jogo anterior e próximo (na página do jogo)"], ["Esc ou Alt+←", "Voltar"],
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")

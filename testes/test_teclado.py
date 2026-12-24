@@ -10,7 +10,7 @@ from PySide6.QtTest import QTest
 from apoio import RAIZ_QML, consulta, jogo
 
 pytestmark = pytest.mark.telas
-TELAS = ("home", "library", "diary", "stats", "retro", "favorites", "settings", "add", "game")
+TELAS = ("home", "library", "diary", "stats", "retro", "favorites", "settings", "add", "game", "game editando")
 
 
 def tecla(j, qual, vezes=1):
@@ -31,7 +31,8 @@ def nome(item):
 @pytest.mark.parametrize("tela", TELAS)
 def test_tab_da_a_volta_na_tela_e_tudo_tem_nome(janela, sem_avisos, tela):
     j = sem_avisos(janela)
-    j.pedir("ir", {"page": tela, "params": {"id": j.jogos["played"]} if tela == "game" else {}})
+    params = {"id": j.jogos["played"], "editar": "editando" in tela} if "game" in tela else {}
+    j.pedir("ir", {"page": tela.split()[0], "params": params})
     j.esperar(300)
     vistos, sem_nome = [], []
     for _ in range(260):
@@ -72,7 +73,7 @@ def test_nota_pelas_setas(janela, sem_avisos):
     j = sem_avisos(janela)
     alvo = j.jogos["played"]
     j.svc.update_game(alvo, {"score": "6"})
-    j.pedir("ir", {"page": "game", "params": {"id": alvo}})
+    j.pedir("ir", {"page": "game", "params": {"id": alvo, "editar": True}})
     j.esperar(300)
     for _ in range(40):
         QTest.keyClick(j.janela, Qt.Key.Key_Tab)

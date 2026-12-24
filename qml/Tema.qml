@@ -69,10 +69,8 @@ QtObject {
     readonly property color goldLo: "#c98f2a"
     readonly property color goldInk: "#3a2604"
     readonly property color goldText: claro ? "#a06d12" : "#f2c14e"
-    // estrelas
+    // ícone de nota
     readonly property color star: claro ? "#f5a524" : "#ffc247"
-    readonly property color starEmpty: claro ? "#d3d9e6" : Qt.lighter(p.surface3, 1.25)
-    readonly property color goty: "#00b0f0"
     readonly property color shadow: claro ? Qt.rgba(20/255, 26/255, 43/255, .10) : Qt.rgba(0, 0, 0, .45)
 
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }

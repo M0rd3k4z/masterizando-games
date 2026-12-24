@@ -51,19 +51,20 @@ INTEREST_RANK = {"high": 0, "": 1, None: 1, "someday": 2}
 # Ao mudar de status, a data que fica vazia é preenchida com a data de hoje.
 STATUS_AUTO_DATE = {"playing": "started_on", "played": "finished_on", "dropped": "finished_on"}
 
-# Escala de notas da planilha (1 a 11) com os rótulos e as cores da formatação condicional.
+# Escala de notas (1 a 11). Os nomes vêm da planilha; as cores são do aplicativo: do vermelho ao verde, para a
+# ordem se ver de longe, e o azul só para o 11.
 SCORES = {
     11: ("Jogo da vida", "#00B0F0"),
-    10: ("Incrível", "#00B050"),
-    9: ("Ótimo", "#92D050"),
-    8: ("Muito bom", "#C6E0B4"),
-    7: ("Bom", "#FFFF00"),
-    6: ("Decente", "#FFD966"),
-    5: ("Tanto faz", "#FFC000"),
-    4: ("Medíocre", "#F4B084"),
-    3: ("Ruim", "#ED7D31"),
-    2: ("Terrível", "#FF0000"),
-    1: ("Tragédia", "#C00000"),
+    10: ("Incrível", "#14804A"),
+    9: ("Ótimo", "#4DB04F"),
+    8: ("Muito bom", "#8CC63F"),
+    7: ("Bom", "#C3D233"),
+    6: ("Decente", "#EFD02B"),
+    5: ("Tanto faz", "#F5AE1F"),
+    4: ("Medíocre", "#F08A24"),
+    3: ("Ruim", "#E8622C"),
+    2: ("Terrível", "#CC3322"),
+    1: ("Tragédia", "#A61B1B"),
 }
 
 # Dificuldade, do mais difícil ao mais fácil (mesma ordem da lista suspensa da planilha).

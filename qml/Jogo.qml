@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// Página de um jogo: tudo se salva sozinho (ao sair de cada campo, depois de uma pausa na
+// Página de um jogo. Abre para leitura; "Editar" mostra os campos, e tudo se salva sozinho (ao sair de cada campo, depois de uma pausa na
 // digitação e, por garantia, antes de trocar de tela ou fechar a janela).
 Item {
     id: pagina
@@ -13,6 +13,7 @@ Item {
     property var nav: ({})
     property var listas: ({ consoles: [], genres: [], types: {}, completions: [] })
     property var constantes: app.constants()
+    property bool editando: false        // campos à mostra
     property bool salvo: false
     property bool salvando: false
     readonly property bool naFila: jogo.status === "backlog" || jogo.status === "wishlist"
@@ -62,9 +63,25 @@ Item {
         if ((valor || "") !== (atual || "")) { var o = {}; o[campo] = valor; salvar(o) }
     }
     function nomeDigitado() { return titulo.text.replace(/\s+/g, " ").trim() }
+    function editar(campo) {
+        editando = true
+        rolagem.contentItem.contentY = 0
+        if (campo) Qt.callLater(function() { campo.forceActiveFocus(Qt.TabFocusReason) })
+        else pagina.forceActiveFocus()
+    }
+    // "Pronto": se algum campo tem um valor que não vale, continua editando para a pessoa corrigir.
+    function terminar() {
+        if (!descarregar()) return
+        editando = false
+        pagina.forceActiveFocus()
+        rolagem.contentItem.contentY = 0
+        atualizar()
+    }
     // Chamado pela janela antes de trocar de tela e ao fechar: grava o que foi digitado e ainda não foi salvo.
+    // Devolve se deu tudo certo.
     function descarregar() {
-        if (!jogo || !jogo.id) return
+        if (!jogo || !jogo.id) return true
+        var certo = true
         var p = campos.pendentes()
         var nome = nomeDigitado()
         if (nome !== "" && nome !== jogo.name) p.name = nome
@@ -75,9 +92,10 @@ Item {
             var o = {}
             o[c] = p[c]
             var r = app.updateGame(jogoId, o)
-            if (r.error) Nav.toast("error", r.error); else jogo = r.game
+            if (r.error) { certo = false; Nav.toast("error", r.error) } else jogo = r.game
         }
         salvando = false
+        return certo
     }
     function trocarCapa(fonte) {
         salvando = true
@@ -93,7 +111,7 @@ Item {
         if (r.error) Nav.toast("error", r.error)
         atualizar()
     }
-    function ir(id) { if (id) Nav.replace("game", { id: id }) }
+    function ir(id) { if (id) Nav.replace("game", { id: id, editar: editando }) }
     function digitando() {
         var w = pagina.Window.window
         return !!w && !!w.activeFocusItem && w.activeFocusItem.hasOwnProperty("cursorPosition")
@@ -105,15 +123,19 @@ Item {
         return datas + (extras.length ? ", " + extras.join(", ") : "")
     }
 
-    Component.onCompleted: { jogoId = Nav.params.id || 0; carregar() }
+    Component.onCompleted: { jogoId = Nav.params.id || 0; editando = !!Nav.params.editar; carregar() }
     Connections { target: app; function onDataChanged() { if (!pagina.salvando) pagina.atualizar() } }
     Timer { id: avisoSalvo; interval: 2200; onTriggered: pagina.salvo = false }
 
     Keys.onLeftPressed: pagina.ir(pagina.nav.prev)
     Keys.onRightPressed: pagina.ir(pagina.nav.next)
-    Keys.onEscapePressed: { if (pagina.digitando()) pagina.forceActiveFocus(); else Nav.back() }
+    Keys.onEscapePressed: { if (pagina.digitando()) pagina.forceActiveFocus(); else if (pagina.editando) pagina.terminar(); else Nav.back() }
     Keys.onPressed: function(event) {
         if (event.matches(StandardKey.Paste)) { pagina.trocarCapa("colar"); event.accepted = true }
+        else if (event.key === Qt.Key_E && !event.modifiers && !pagina.digitando()) {
+            if (pagina.editando) pagina.terminar(); else pagina.editar(null)
+            event.accepted = true
+        }
     }
     function contem(item) {
         while (item) { if (item === pagina) return true; item = item.parent }
@@ -213,6 +235,7 @@ Item {
                             }
                         }
                         RowLayout {
+                            visible: pagina.editando || !pagina.jogo.cover
                             Layout.fillWidth: true
                             spacing: 6
                             Botao { Layout.fillWidth: true; compacto: true; icone: "image-plus"; text: pagina.jogo.cover ? "Trocar capa" : "Escolher capa"
@@ -226,9 +249,32 @@ Item {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         spacing: 14
+                        // Nome, com Editar ou Pronto ao lado
+                        RowLayout {
+                            visible: !pagina.editando
+                            Layout.fillWidth: true
+                            spacing: 14
+                            Rotulo {
+                                Layout.fillWidth: true
+                                text: pagina.jogo.name || ""
+                                titulo: true
+                                font.pixelSize: 34
+                                font.weight: Font.ExtraBold
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideNone
+                            }
+                            Botao { Layout.alignment: Qt.AlignTop; text: "Editar"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
+                        }
+                        RowLayout {
+                            visible: pagina.editando
+                            Layout.fillWidth: true
+                            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 14; text: "Cada mudança se salva sozinha." }
+                            Botao { text: "Pronto"; icone: "check"; tipo: "primario"; dica: "Voltar à leitura (Esc)"; onClicked: pagina.terminar() }
+                        }
                         // Nome do jogo: clique para renomear (quebra em várias linhas quando é comprido)
                         TextArea {
                             id: titulo
+                            visible: pagina.editando
                             Layout.fillWidth: true
                             Layout.leftMargin: -8
                             font.family: Tema.fonteTitulo
@@ -280,44 +326,60 @@ Item {
                                 text: (pagina.jogo.genre || "") + (pagina.jogo.subgenre ? " › " + pagina.jogo.subgenre : "")
                                 color: Tema.text2; font.pixelSize: 14; height: 24; verticalAlignment: Text.AlignVCenter
                             }
-                            Etiqueta2 { texto: pagina.jogo.difficultyLabel || ""; fundo: pagina.jogo.difficultyColor || Tema.surface3; tinta: app.inkOn(pagina.jogo.difficultyColor || "") }
-                            Row {
-                                visible: !!pagina.jogo.playtime
-                                height: 24
-                                spacing: 5
-                                Icone { nome: "clock"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { text: (pagina.jogo.playtime || "") + (pagina.jogo.replayTime ? " + " + pagina.jogo.replayTime + " rejogando" : "")
-                                         color: Tema.text2; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Rectangle {
+                                visible: !pagina.editando
+                                height: 28; radius: 14; width: linhaSituacao.implicitWidth + 24
+                                readonly property color cor: Tema.statusColor(pagina.jogo.status || "backlog")
+                                color: Tema.alfa(cor, Tema.claro ? .14 : .18)
+                                border.width: 1; border.color: cor
+                                Row {
+                                    id: linhaSituacao
+                                    anchors.centerIn: parent
+                                    spacing: 7
+                                    Rectangle { width: 9; height: 9; radius: 5; color: Tema.statusColor(pagina.jogo.status || "backlog"); anchors.verticalCenter: parent.verticalCenter }
+                                    Rotulo { text: pagina.jogo.statusLabel || ""; font.pixelSize: 14; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                            }
+                            Nota { visible: !pagina.editando && pagina.jogo.score > 0; height: 28; pequena: false; jogo: pagina.jogo }
+                            Botao {
+                                visible: !pagina.editando && !pagina.jogo.score && pagina.aparece("score")
+                                height: 28; compacto: true; tipo: "fantasma"; icone: "star"; text: "Dar uma nota"
+                                onClicked: pagina.editar(null)
                             }
                             Row {
-                                visible: !!pagina.jogo.estimate && pagina.jogo.status !== "played" && pagina.jogo.status !== "dropped"
-                                height: 24
-                                spacing: 5
-                                Icone { nome: "hourglass"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { text: (pagina.jogo.estimate || "") + " estimadas"; color: Tema.text2; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                                visible: !pagina.editando && !!pagina.jogo.hundred
+                                height: 28
+                                spacing: 7
+                                Selo { anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { visible: !!pagina.jogo.hundredOn; text: "em " + (pagina.jogo.hundredOn || ""); fraco: true; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                             }
                             Rectangle {
                                 visible: pagina.jogo.topPosition > 0
-                                height: 24; radius: 7; width: favTxt.implicitWidth + 16
+                                height: 28; radius: 8; width: favTxt.implicitWidth + 16
                                 color: Tema.alfa(Tema.gold, .16); border.width: 1; border.color: Tema.alfa(Tema.gold, .5)
                                 Text { id: favTxt; anchors.centerIn: parent; text: pagina.jogo.topPosition + "º nos favoritos"; color: Tema.goldText; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
                                 Clique { nome: "Abrir os favoritos"; raio: 7; onClicked: Nav.go("favorites", {}) }
                             }
                             Rectangle {
                                 visible: pagina.jogo.queuePos > 0
-                                height: 24; radius: 7; width: filaTxt.implicitWidth + 16
+                                height: 28; radius: 8; width: filaTxt.implicitWidth + 16
                                 color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
                                 Text { id: filaTxt; anchors.centerIn: parent; text: pagina.jogo.queuePos + "º dos próximos"; color: Tema.accent; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
                             }
                             Row {
                                 visible: !!pagina.jogo.idle
-                                height: 24
+                                height: 28
                                 spacing: 5
                                 Icone { nome: "circle-pause"; cor: Tema.warn; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
                                 Rotulo { text: pagina.jogo.idle || ""; color: Tema.warn; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                         Situacoes {
+                            visible: pagina.editando
                             Layout.fillWidth: true
                             lista: pagina.constantes.statuses
                             atual: pagina.jogo.status || ""
@@ -399,14 +461,14 @@ Item {
                         }
 
                         // ---- Zerado ou abandonado: nota e 100% ----
-                        Estrelas {
-                            visible: pagina.aparece("score", pagina.jogo.score)
+                        Notas {
+                            visible: pagina.editando && pagina.aparece("score", pagina.jogo.score)
                             Layout.topMargin: 4
                             nota: pagina.jogo.score || 0
                             onEscolhida: function(n) { pagina.salvar({ score: n }) }
                         }
                         RowLayout {
-                            visible: pagina.aparece("hundred", pagina.jogo.hundred)
+                            visible: pagina.editando && pagina.aparece("hundred", pagina.jogo.hundred)
                             spacing: 14
                             Interruptor {
                                 dourado: true
@@ -423,7 +485,10 @@ Item {
                                 onConfirmado: function(v) { pagina.salvarSeMudou("hundred_on", v, pagina.jogo.hundredOn) }
                             }
                         }
+                        // Os dados, para ler
+                        Fatos { visible: !pagina.editando && itens.length > 0; Layout.fillWidth: true; Layout.topMargin: 6; jogo: pagina.jogo; constantes: pagina.constantes }
                         RowLayout {
+                            visible: pagina.editando
                             spacing: 8
                             opacity: pagina.salvo ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -447,6 +512,7 @@ Item {
 
                         CamposJogo {
                             id: campos
+                            visible: pagina.editando
                             Layout.fillWidth: true
                             situacao: pagina.jogo.status || "backlog"
                             jogo: pagina.jogo
@@ -456,8 +522,37 @@ Item {
                         }
 
                         Painel {
+                            visible: !pagina.editando
                             Layout.fillWidth: true
-                            titulo: pagina.naFila ? "Anotações" : "Minha opinião"
+                            titulo: pagina.naFila ? "Anotações" : "Sua opinião"
+                            icone: "pen-line"
+                            TextEdit {
+                                visible: text !== ""
+                                Layout.fillWidth: true
+                                text: pagina.jogo.review || ""
+                                textFormat: TextEdit.PlainText
+                                readOnly: true
+                                selectByMouse: true
+                                activeFocusOnTab: false
+                                wrapMode: TextEdit.Wrap
+                                color: Tema.text
+                                selectionColor: Tema.accent
+                                selectedTextColor: Tema.accentInk
+                                font.family: Tema.fonte
+                                font.pixelSize: 16
+                                Accessible.name: "Sua opinião"
+                            }
+                            RowLayout {
+                                visible: !pagina.jogo.review
+                                spacing: 12
+                                Botao { text: pagina.naFila ? "Escrever uma anotação" : "Escrever a sua opinião"; icone: "pencil"; onClicked: pagina.editar(opiniao.area) }
+                            }
+                        }
+
+                        Painel {
+                            visible: pagina.editando
+                            Layout.fillWidth: true
+                            titulo: pagina.naFila ? "Anotações" : "Sua opinião"
                             icone: "pencil"
                             AreaTexto {
                                 id: opiniao
@@ -496,8 +591,8 @@ Item {
                                     spacing: 12
                                     Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: 14; Layout.preferredWidth: 90 }
                                     Rotulo { text: vez.modelData.time; font.weight: Font.Bold; Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
-                                    Botao { compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
-                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta jogatina"
+                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
+                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta jogatina"
                                             onClicked: { apagarVez.alvo = vez.modelData; apagarVez.open() } }
                                 }
                             }
@@ -542,8 +637,8 @@ Item {
                                         Rotulo { visible: rj.modelData.note !== ""; text: rj.modelData.note; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                                  elide: Text.ElideNone; color: Tema.text2; font.pixelSize: 14 }
                                     }
-                                    Botao { compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: rejogada.abrir(rj.modelData) }
-                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta rejogada"
+                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: rejogada.abrir(rj.modelData) }
+                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta rejogada"
                                             onClicked: { apagarRejogada.alvo = rj.modelData.id; apagarRejogada.open() } }
                                 }
                             }
@@ -607,6 +702,7 @@ Item {
                             }
                         }
                         Painel {
+                            visible: pagina.editando
                             Layout.fillWidth: true
                             titulo: "Remover"
                             icone: "trash-2"
