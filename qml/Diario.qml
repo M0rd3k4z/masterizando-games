@@ -16,7 +16,7 @@ Item {
     property string anoResumo: ""
     property int jogoConquista: 0
     property string nomeJogoConquista: ""
-    readonly property var icones: ({ finished: "circle-check", started: "circle-play", dropped: "circle-x", hundred: "trophy", replay: "repeat" })
+    readonly property var icones: ({ finished: "circle-check", started: "circle-play", dropped: "circle-x", hundred: "trophy", replay: "repeat", session: "timer" })
 
     function corTipo(k) {
         switch (k) {

@@ -9,7 +9,7 @@ from pathlib import Path
 import catalog
 
 log = logging.getLogger("backlog")
-VERSION = "7.0"
+VERSION = "7.1"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 TEXT_LIMITS = {"console": 60, "genre": 60, "subgenre": 60, "completion": 200,
@@ -65,7 +65,7 @@ def _duration_field(value, what="Tempo"):
     try:
         return catalog.parse_duration(value)
     except ValueError:
-        raise ValueError(f"{what} inválido. Use 12:34:56, 12:34, 12h34, 45min ou só as horas (12).") from None
+        raise ValueError(f"{what} inválido. Use horas, minutos e segundos (12:34:56), com minutos e segundos até 59.") from None
 
 
 def _days_since(iso_day, today=None):

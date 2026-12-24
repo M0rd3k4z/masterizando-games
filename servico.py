@@ -20,6 +20,7 @@ from regras.ajustes import Ajustes
 from regras.biblioteca import Biblioteca
 from regras.comum import AUTO_BACKUP_KEEP, AUTO_BACKUP_PREFIX, PART_SUFFIX, VERSION, _clean_old_files, log  # noqa: F401
 from regras.copias import Copias
+from regras.cronometro import Cronometro
 from regras.diario import Diario
 from regras.estatisticas import Estatisticas
 from regras.importacao import Importacao
@@ -27,7 +28,7 @@ from regras.inicio import Inicio
 from regras.jogos import Jogos
 
 
-class Servico(Biblioteca, Jogos, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias):
+class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias):
     def __init__(self, data_dir=None):
         # sempre o caminho inteiro: o endereço das capas (file://...) não existe para caminho relativo
         self.data_dir = Path(data_dir or os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
@@ -55,6 +56,7 @@ class Servico(Biblioteca, Jogos, Inicio, Diario, Estatisticas, Ajustes, Importac
         with self.db() as db:
             self._remove_cover_files(db, store.purge_trash(db))
             db.commit()
+        self._load_stopwatch()
         # Sobras de uma cópia ou restauração interrompida (queda de energia, app fechado à força)
         _clean_old_files(self.tmp_dir, "*", max_age=3600, folders=True)
         for folder in (self.data_dir, self.covers_dir):

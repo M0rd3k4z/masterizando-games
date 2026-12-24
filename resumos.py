@@ -15,10 +15,10 @@ STALLED_DAYS = 60      # "jogando" sem mexer há tanto tempo vira "parado"
 QUEUE = catalog.QUEUE_STATUSES
 
 KIND_LABELS = {"finished": "Zerou", "started": "Começou", "dropped": "Abandonou",
-               "hundred": "Fez 100%", "replay": "Rejogou"}
+               "hundred": "Fez 100%", "replay": "Rejogou", "session": "Jogou"}
 KIND_FILTERS = {"": "Tudo", "finished": "Zerados", "started": "Começados", "dropped": "Abandonados",
-                "hundred": "100%", "replay": "Rejogadas"}
-_KIND_ORDER = {"finished": 0, "hundred": 1, "replay": 2, "dropped": 3, "started": 4}
+                "hundred": "100%", "replay": "Rejogadas", "session": "Jogatinas"}
+_KIND_ORDER = {"finished": 0, "hundred": 1, "replay": 2, "dropped": 3, "session": 4, "started": 5}
 
 
 def _year(value) -> str:
@@ -33,8 +33,8 @@ def total_seconds(rows, replays=()) -> int:
 # --------------------------------------------------------------------------
 # Diário
 # --------------------------------------------------------------------------
-def events(rows, replays=()) -> list:
-    """Tudo o que tem data: começou, zerou, abandonou, fez 100% e rejogou."""
+def events(rows, replays=(), sessions=()) -> list:
+    """Tudo o que tem data: começou, zerou, abandonou, fez 100%, rejogou e jogou (uma vez por jogo e dia)."""
     by_id = {r["id"]: r for r in rows}
     out = []
     for r in rows:
@@ -50,13 +50,19 @@ def events(rows, replays=()) -> list:
         when = replay["finished_on"] or replay["started_on"]
         if game is not None and when:
             out.append({"date": when, "kind": "replay", "game": game, "replay": replay})
+    days = Counter()
+    for session in sessions:
+        days[session["day"], session["game_id"]] += session["seconds"]
+    for (day, game_id), seconds in days.items():
+        if game_id in by_id:
+            out.append({"date": day, "kind": "session", "game": by_id[game_id], "seconds": seconds})
     return out
 
 
-def diary(rows, replays=(), year=None, kind="", today=None) -> dict:
+def diary(rows, replays=(), year=None, kind="", today=None, sessions=()) -> dict:
     """Entradas do diário de um ano, da mais nova para a mais velha, com o resumo de cada mês."""
     today = today or date.today()
-    everything = events(rows, replays)
+    everything = events(rows, replays, sessions)
     years = sorted({_year(e["date"]) for e in everything}, reverse=True)
     chosen = str(year) if year and str(year) in years else (years[0] if years else str(today.year))
     in_year = [e for e in everything if _year(e["date"]) == chosen]
@@ -67,17 +73,19 @@ def diary(rows, replays=(), year=None, kind="", today=None) -> dict:
     selected.sort(key=lambda e: e["date"], reverse=True)
     months = {}
     for e in in_year:
-        entry = months.setdefault(e["date"][:7], {"counts": Counter(), "seconds": 0})
+        entry = months.setdefault(e["date"][:7], {"counts": Counter(), "seconds": 0, "played": 0})
         entry["counts"][e["kind"]] += 1
         if e["kind"] in ("finished", "dropped"):
             entry["seconds"] += e["game"]["playtime_seconds"] or 0
         elif e["kind"] == "replay":
             entry["seconds"] += e["replay"]["playtime_seconds"] or 0
+        elif e["kind"] == "session":        # à parte: esse tempo já está no total do jogo
+            entry["played"] += e["seconds"]
     return {"years": years, "year": chosen, "kind": kind, "entries": selected, "months": months,
             "counts": Counter(e["kind"] for e in in_year)}
 
 
-def month_summary(counts, seconds) -> str:
+def month_summary(counts, seconds, played=0) -> str:
     """"3 zerados, 1 abandonado, 42h" para o cabeçalho de um mês do diário."""
     parts = []
     if counts.get("finished"):
@@ -92,6 +100,8 @@ def month_summary(counts, seconds) -> str:
         parts.append(catalog.plural(counts["started"], "começado", "começados"))
     if seconds:
         parts.append(catalog.fmt_hours(seconds))
+    if played:
+        parts.append(f"{catalog.fmt_hms(played)} jogando")
     return ", ".join(parts)
 
 
@@ -202,7 +212,7 @@ def medals(rows, replays=(), activity=(), journey_start=None, today=None) -> lis
 # --------------------------------------------------------------------------
 # Mapa de atividade (últimas semanas)
 # --------------------------------------------------------------------------
-def activity_days(rows, replays=(), activity=()) -> Counter:
+def activity_days(rows, replays=(), activity=(), sessions=()) -> Counter:
     """Quantos jogos diferentes tiveram alguma coisa em cada dia."""
     pairs = set()
     for r in rows:
@@ -216,12 +226,13 @@ def activity_days(rows, replays=(), activity=()) -> Counter:
     for a in activity:
         if a["kind"] != "removed":
             pairs.add((a["day"], a["game_id"] or a["game_name"]))
+    pairs |= {(s["day"], s["game_id"]) for s in sessions}
     return Counter(day for day, _game in pairs)
 
 
-def heatmap(rows, replays=(), activity=(), today=None, weeks=26) -> dict:
+def heatmap(rows, replays=(), activity=(), today=None, weeks=26, sessions=()) -> dict:
     today = today or date.today()
-    counts = activity_days(rows, replays, activity)
+    counts = activity_days(rows, replays, activity, sessions)
     sunday = today - timedelta(days=(today.weekday() + 1) % 7)      # a semana começa no domingo
     first = sunday - timedelta(weeks=weeks - 1)
     grid, labels, active, last_month = [], [], 0, None

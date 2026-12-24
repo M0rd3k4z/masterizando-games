@@ -34,8 +34,9 @@ ApplicationWindow {
         ["← →", "Jogo anterior e próximo (na página do jogo)"], ["Esc ou Alt+←", "Voltar"],
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
-    readonly property bool estreita: width < 1230      // some o nome do app
-    readonly property bool apertada: width < 1110      // o menu fica só com os ícones
+    readonly property bool contando: app.stopwatch.active
+    readonly property bool estreita: width < (contando ? 1450 : 1230)      // some o nome do app
+    readonly property bool apertada: width < (contando ? 1270 : 1110)      // o menu fica só com os ícones
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
 
@@ -54,6 +55,7 @@ ApplicationWindow {
     // Chamado ao fechar a janela e quando o sistema encerra o app: nada digitado se perde.
     function guardarTudo() {
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
+        app.saveStopwatch()
         app.saveWindowState(normal.x, normal.y, normal.w, normal.h, visibility === Window.Maximized)
     }
     // O botão de um aviso ("Desfazer", "Abrir"): tira o aviso e faz o que ele oferece. Fica na janela porque
@@ -104,6 +106,7 @@ ApplicationWindow {
         if (s.max) showMaximized(); else show()
         var notas = app.startupNotes()
         for (var i = 0; i < notas.length; ++i) aviso(notas[i].kind, notas[i].text)
+        if (app.stopwatch.recovered) Qt.callLater(sobrou.open)
     }
 
     // Usado pelos testes automáticos para navegar e mexer nas telas.
@@ -120,6 +123,8 @@ ApplicationWindow {
         else if (acao === "atalhos") atalhos.open()
         else if (acao === "zerar") zerar.abrir(v.id)
         else if (acao === "sugerir") sugerir.abrir()
+        else if (acao === "anotarTempo") tempo.anotar(v.id)
+        else if (acao === "pararCronometro") Nav.askStop()
         else if (acao === "guardar") guardarTudo()
         else if (acao === "avisos") { var t = []; for (var i = 0; i < avisos.count; ++i) t.push(avisos.get(i).texto); return JSON.stringify(t) }
         return ""
@@ -134,7 +139,13 @@ ApplicationWindow {
         function onParamsChanged() { Qt.callLater(janela.abrirPagina) }
         function onToast(kind, text) { janela.aviso(kind, text) }
         function onFocusSearch() { busca.forceActiveFocus(); busca.selectAll() }
-        function onAskFinish(id) { zerar.abrir(id) }
+        // Zerou com o cronômetro ligado neste jogo: primeiro o tempo é guardado, para entrar no total.
+        function onAskFinish(id) {
+            if (app.stopwatch.active && app.stopwatch.gameId === id) tempo.guardarCronometro(function() { zerar.abrir(id) })
+            else zerar.abrir(id)
+        }
+        function onAskTime(id) { tempo.anotar(id) }
+        function onAskStop() { tempo.guardarCronometro() }
         function onAskSuggest() { sugerir.abrir() }
         // A caixa de busca acompanha o filtro (tirar a etiqueta "Busca" também limpa a caixa).
         function onLibraryArgsChanged() {
@@ -153,6 +164,7 @@ ApplicationWindow {
             }
         }
         function onOpenGame(id) { Nav.openGame(id) }
+        function onStopwatchFound() { sobrou.open() }
     }
 
     // ---------------- Barra do topo ----------------
@@ -196,6 +208,51 @@ ApplicationWindow {
                 }
             }
             Item { Layout.fillWidth: true; Layout.minimumWidth: 6 }
+            // O cronômetro ligado aparece em qualquer tela.
+            Rectangle {
+                id: relogio
+                objectName: "relogio"
+                visible: janela.contando
+                Layout.preferredWidth: linhaRelogio.implicitWidth + 18
+                Layout.preferredHeight: 40
+                Layout.rightMargin: 4
+                radius: 10
+                color: Tema.accentSoft
+                border.width: 1
+                border.color: Tema.alfa(Tema.accent, app.stopwatch.running ? .8 : .3)
+                HoverHandler { id: sobreRelogio; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Nav.openGame(app.stopwatch.gameId) }
+                Loader {
+                    active: sobreRelogio.hovered && !pausaRelogio.hovered && !paraRelogio.hovered
+                    sourceComponent: Component { Dica { parent: relogio; visible: true; text: app.stopwatch.name + (app.stopwatch.running ? "" : " (pausado)") } }
+                }
+                RowLayout {
+                    id: linhaRelogio
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Icone { nome: "timer"; cor: app.stopwatch.running ? Tema.accent : Tema.muted; tamanho: 18; Layout.leftMargin: 3 }
+                    Rotulo {
+                        id: horaRelogio
+                        text: app.stopwatchText
+                        color: app.stopwatch.running ? Tema.text : Tema.text2
+                        font.weight: Font.Bold
+                        font.features: ({ "tnum": 1 })
+                        Layout.minimumWidth: medida.advanceWidth + 2
+                        TextMetrics { id: medida; font: horaRelogio.font; text: app.stopwatchText.replace(/[0-9]/g, "0") }
+                    }
+                    Botao {
+                        id: pausaRelogio
+                        compacto: true; tipo: "fantasma"
+                        icone: app.stopwatch.running ? "pause" : "play"
+                        dica: app.stopwatch.running ? "Pausar" : "Continuar"
+                        onClicked: {
+                            var r = app.stopwatch.running ? app.pauseStopwatch() : app.startStopwatch(app.stopwatch.gameId)
+                            if (r.error) janela.aviso("error", r.error)
+                        }
+                    }
+                    Botao { id: paraRelogio; compacto: true; tipo: "fantasma"; icone: "check"; dica: "Concluir a jogatina"; onClicked: Nav.askStop() }
+                }
+            }
             Campo {
                 id: busca
                 Layout.preferredWidth: 300
@@ -354,5 +411,27 @@ ApplicationWindow {
         }
     }
     Zerar { id: zerar }
+    Tempo { id: tempo }
+    // O app fechou (ou caiu) com um tempo contado e ainda não guardado.
+    Janela {
+        id: sobrou
+        titulo: "Sobrou um tempo no cronômetro"
+        subtitulo: "Você estava jogando " + app.stopwatch.name + " em " + app.stopwatch.day + ". O que faço com o tempo que já estava contado?"
+        largura: 500
+        fechaFora: false
+        Rotulo { text: app.stopwatchText; titulo: true; font.pixelSize: 38; font.weight: Font.ExtraBold; Layout.alignment: Qt.AlignHCenter }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            Botao { text: "Decidir depois"; tipo: "fantasma"; onClicked: sobrou.close() }
+            Item { Layout.fillWidth: true }
+            Botao {
+                text: "Continuar contando"
+                icone: "play"
+                onClicked: { sobrou.close(); var r = app.startStopwatch(app.stopwatch.gameId); if (r.error) janela.aviso("error", r.error) }
+            }
+            Botao { text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: { sobrou.close(); Nav.askStop() } }
+        }
+    }
     Sugerir { id: sugerir }
 }

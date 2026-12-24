@@ -109,6 +109,7 @@ class Biblioteca:
             queue = store.queue_map(db)
             replays = store.list_replays(db, game_id)
             log = store.list_activity(db, game_id)
+            sessions = store.list_sessions(db, game_id)
         out = self.card(row, queue)
         diff = row["difficulty"]
         idle = next((days for r, days in resumos.stalled([row])), 0)
@@ -125,6 +126,8 @@ class Biblioteca:
             "queueFull": len(queue) >= store.QUEUE_MAX,
             "replays": [self._replay(r) for r in replays],
             "replayTime": catalog.fmt_duration(sum(r["playtime_seconds"] or 0 for r in replays)),
+            "sessions": [self._session(r) for r in sessions],
+            "sessionsTime": catalog.fmt_hms(sum(r["seconds"] for r in sessions)),
             "history": self._history(row, replays, log),
             "idle": f"parado {catalog.fmt_ago(idle)}" if idle else "",
         })

@@ -28,7 +28,7 @@ COMPUTER_SETTINGS = ("auto_backup_on", "auto_backup_dir", "auto_backup_last", "l
 README = """Cópia de segurança do Backlog Local
 ===================================
 
-backlog.db  -> seus jogos, notas, favoritos, próximos, rejogadas, conquistas, selos de 100% e ajustes
+backlog.db  -> seus jogos, notas, favoritos, próximos, rejogadas, jogatinas, conquistas, selos de 100% e ajustes
 capas/      -> as imagens das capas e do seu perfil
 
 Para voltar esta cópia: abra o Backlog Local, vá em Ajustes > Seus dados e escolha

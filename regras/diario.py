@@ -16,7 +16,8 @@ class Diario:
         args = args or {}
         with self.db() as db:
             rows, replays, _activity, queue = self._everything(db)
-        data = resumos.diary(rows, replays, args.get("year"), args.get("kind") or "")
+            sessions = store.list_sessions(db)
+        data = resumos.diary(rows, replays, args.get("year"), args.get("kind") or "", sessions=sessions)
         entries = []
         for e in data["entries"]:
             row = e["game"]
@@ -27,8 +28,9 @@ class Diario:
                 "kind": e["kind"], "what": resumos.KIND_LABELS[e["kind"]],
                 "day": f"{when.day:02d}", "weekday": catalog.WEEKDAYS_SHORT[when.weekday()],
                 "month": f"{catalog.MONTHS[when.month - 1].capitalize()} de {when.year}",
-                "monthSummary": resumos.month_summary(month["counts"], month["seconds"]),
-                "time": catalog.fmt_duration(seconds) if e["kind"] in ("finished", "dropped", "replay") else "",
+                "monthSummary": resumos.month_summary(month["counts"], month["seconds"], month["played"]),
+                "time": catalog.fmt_hms(e["seconds"]) if e["kind"] == "session" else
+                        catalog.fmt_duration(seconds) if e["kind"] in ("finished", "dropped", "replay") else "",
                 "showScore": e["kind"] in ("finished", "dropped"),
             })
         return {

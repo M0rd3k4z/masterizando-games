@@ -125,6 +125,7 @@ class Inicio:
         today = date.today()
         with self.db() as db:
             rows, replays, activity, queue = self._everything(db)
+            sessions = store.list_sessions(db)
             top10 = store.get_top10(db)
             journey = store.get_setting(db, "journey_start")
             profile = self.profile(db)
@@ -176,7 +177,7 @@ class Inicio:
             "scored": sum(1 for r in rows if r["score"]),
             "radar": self._radar(played),
             "medals": medals, "medalsEarned": sum(1 for m in medals if m["tier"]),
-            "heat": resumos.heatmap(rows, replays, activity, today),
+            "heat": resumos.heatmap(rows, replays, activity, today, sessions=sessions),
             "backlog": {"count": numbers["backlog"], "wishlist": numbers["wishlist"],
                         "time": catalog.fmt_estimate(numbers["seconds"])},
         }
