@@ -119,10 +119,10 @@ class IconProvider(QQuickImageProvider):
 
 
 class CoverProvider(QQuickImageProvider):
-    """image://capa/<raio>/<desfoque>/<arquivo> -> capa recortada no tamanho pedido, com cantos redondos.
+    """image://capa/<raio ÷ largura>/<desfoque>/<arquivo> -> capa no tamanho pedido, com cantos redondos.
 
     Fazer isso aqui (e não com efeitos do QML) funciona em qualquer placa de vídeo,
-    inclusive no modo de desenho por software. Raio 999 recorta em círculo (foto do perfil).
+    inclusive no modo de desenho por software. Um raio enorme recorta em círculo (foto do perfil).
     """
 
     def __init__(self, covers_dir: Path):
@@ -173,7 +173,7 @@ class CoverProvider(QQuickImageProvider):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         if radius > 0:
             # pintar a forma com a imagem deixa a borda lisa; recortar (setClipPath) deixava serrilhada
-            radius = min(radius, width / 2, height / 2)
+            radius = min(radius * width, width / 2, height / 2)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QBrush(image))
             painter.drawRoundedRect(QRectF(0, 0, width, height), radius, radius)

@@ -67,7 +67,8 @@ import ponte
 from janela import Janela
 original = ponte.CoverProvider.requestImage
 def anotar(self, ident, size, pedido):
-    print("PEDIDO", *ident.split("/")[:2], pedido.width(), pedido.height(), flush=True)
+    raio, desfoque = ident.split("/")[:2]
+    print("PEDIDO", desfoque, round(float(raio) * pedido.width(), 1), pedido.height(), flush=True)
     return original(self, ident, size, pedido)
 ponte.CoverProvider.requestImage = anotar
 j = Janela(conftest.CASA / "app", True)
@@ -83,13 +84,13 @@ os._exit(0)
 
 @pytest.mark.telas
 def test_canto_da_faixa_acompanha_a_ampliacao_da_tela():
-    """Com a tela em 125%, a faixa de 190 de altura vira uma imagem de 238, e o raio vai de 18 para 23."""
+    """Com a tela em 125%, a faixa de 190 de altura vira uma imagem de 238, e o raio vai de 18 para 22,5."""
     saida = subprocess.run([sys.executable, "-B", "-c", MEDIR], cwd=RAIZ, capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PYTHONPATH": os.pathsep.join([*map(str, (RAIZ, RAIZ / "vendor", RAIZ / "testes")),
                                                                              os.environ.get("PYTHONPATH", "")])})
     assert "TELA" in saida.stdout, saida.stderr[-1500:]
-    faixa = [linha.split() for linha in saida.stdout.splitlines() if linha.startswith("PEDIDO") and linha.split()[2] == "44"]
-    assert faixa and {(raio, altura) for _p, raio, _desfoque, _largura, altura in faixa} == {("23", "238")}, faixa
+    faixa = [linha.split() for linha in saida.stdout.splitlines() if linha.startswith("PEDIDO") and linha.split()[1] == "44"]
+    assert faixa and {tuple(linha[2:]) for linha in faixa} == {("22.5", "238")}, faixa
 
 
 def test_canto_da_imagem_e_redondo_e_liso(tmp_path):
@@ -100,7 +101,7 @@ def test_canto_da_imagem_e_redondo_e_liso(tmp_path):
     lisa = QImage(200, 100, QImage.Format.Format_RGB32)
     lisa.fill(QColor("#c03060"))
     lisa.save(str(tmp_path / "a.png"))
-    feita = ponte.CoverProvider(tmp_path).requestImage("40/0/a.png", None, QSize(200, 100))
-    assert feita.pixelColor(100, 50) == QColor("#c03060") and feita.pixelColor(2, 2).alpha() == 0
+    feita = ponte.CoverProvider(tmp_path).requestImage("0.2/0/a.png", None, QSize(200, 100))
+    assert feita.pixelColor(100, 50) == QColor("#c03060") and feita.pixelColor(8, 8).alpha() == 0
     borda = {feita.pixelColor(x, y).alpha() for x in range(40) for y in range(40)} - {0, 255}
     assert len(borda) > 5                                              # meios-tons na curva, sem degraus
