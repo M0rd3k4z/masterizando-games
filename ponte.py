@@ -316,6 +316,9 @@ class Ponte(QObject):
         if self.svc.upgraded_from:
             notes.append({"kind": "ok", "text": f"Seus dados foram atualizados para a versão {servico.VERSION}. "
                                                 "Uma cópia de como estavam ficou guardada nas cópias automáticas."})
+        if self.svc.daily_problem:
+            notes.append({"kind": "error", "text": f"A cópia diária dos seus dados não foi feita: {self.svc.daily_problem}. "
+                                                   "Resolva isso antes de cadastrar coisas novas."})
         if self.svc.newer_data:
             notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Backlog Local. "
                                                   "Tudo continua funcionando, mas prefira abrir a versão mais nova."})

@@ -1,5 +1,6 @@
 """Banco de dados local (SQLite): esquema, migração das versões antigas e cópias do banco."""
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -629,27 +630,50 @@ def covers_in_use(db) -> set:
 # Cópias do banco
 # --------------------------------------------------------------------------
 def backup_to(db_path, dest: Path) -> Path:
+    """Copia o banco. Grava com nome provisório: `dest` só aparece quando a cópia está completa."""
+    dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    src = sqlite3.connect(db_path)
-    out = sqlite3.connect(dest)
+    part = dest.with_name(f".{dest.name}.parte")
     try:
-        with out:
-            src.backup(out)
+        part.unlink(missing_ok=True)
+        src = sqlite3.connect(db_path)
+        out = sqlite3.connect(part)
+        try:
+            with out:
+                src.backup(out)
+        finally:
+            src.close()
+            out.close()
+        os.replace(part, dest)
     finally:
-        src.close()
-        out.close()
+        part.unlink(missing_ok=True)
     return dest
 
 
+def readable(path) -> bool:
+    """O arquivo é um banco com a tabela de jogos? (Uma cópia que falhou pode ter ficado vazia.)"""
+    try:
+        db = connect_readonly(path)
+        try:
+            db.execute("SELECT 1 FROM games LIMIT 1").fetchone()
+            return True
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return False
+
+
 def daily_backup(db_path, backups_dir: Path, keep=14):
-    """Uma cópia por dia ao abrir o app; guarda as últimas `keep`."""
+    """Uma cópia por dia ao abrir o app; guarda as últimas `keep` que prestam."""
     if not Path(db_path).exists():
         return None
     dest = backups_dir / f"backlog-diario-{datetime.now():%Y-%m-%d}.db"
-    if not dest.exists():
+    if not readable(dest):
         backup_to(db_path, dest)
-    for old in sorted(backups_dir.glob("backlog-diario-*.db"))[:-keep]:
-        old.unlink(missing_ok=True)
+    copies = sorted(backups_dir.glob("backlog-diario-*.db"))
+    if len(copies) > keep:
+        for old in [p for p in copies if readable(p)][:-keep]:
+            old.unlink(missing_ok=True)
     return dest
 
 

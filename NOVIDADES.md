@@ -11,6 +11,8 @@
   desligado...) e um botão para os Ajustes.
 - **Restaurar uma cópia desligava a cópia automática.** Agora ficam os ajustes deste computador: cópia
   automática, tamanho da janela e últimas pastas usadas.
+- **Com o disco cheio, o aplicativo não abria,** e a cópia do dia podia ficar vazia. Agora ele abre,
+  avisa, e só conta como cópia do dia um arquivo que presta.
 
 ## Consertos (o que estava errado na 6.0)
 
