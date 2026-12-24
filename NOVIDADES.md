@@ -43,6 +43,8 @@
   explicação em português.
 - **Capas:** a cópia de segurança avisa quando a imagem de um jogo sumiu da pasta. Nas capas em lote, a
   imagem grande demais aparece com o motivo certo, e uma falha no meio mostra o que entrou e o que faltou.
+- **Aviso errado de “versão anterior aberta”** quando o aplicativo estava só travado. O texto novo serve
+  para os dois casos.
 
 ## Consertos (o que estava errado na 6.0)
 
