@@ -14,6 +14,17 @@
 # (padrão: /usr/lib/x86_64-linux-gnu), porque o Qt precisa delas e instalações enxutas não têm.
 set -eu
 
+parar() { echo "ERRO: $1" >&2; exit 1; }
+
+# Sem estas ferramentas, a montagem até terminaria, mas sem conferir as bibliotecas.
+for ferramenta in objdump python3 tar; do
+    command -v "$ferramenta" >/dev/null 2>&1 || parar "falta o programa $ferramenta (o objdump vem no pacote binutils)"
+done
+[ $# -ge 5 ] || parar "faltam argumentos (veja o uso no começo deste arquivo)"
+for arquivo in "$1" "$2" "$3" "$4" "$5"; do
+    [ -e "$arquivo" ] || parar "não encontrei $arquivo"
+done
+
 PY_TAR=$(readlink -f "$1")
 TOOL=$(readlink -f "$2")
 RUNTIME=$(readlink -f "$3")
@@ -53,9 +64,11 @@ for lib in libxcb-icccm.so.4 libxcb-image.so.0 libxcb-keysyms.so.1 libxcb-render
 done
 # Nenhuma biblioteca embutida pode pedir uma glibc mais nova que a do próprio Qt (2.28).
 for lib in "$SITE"/PySide6/Qt/lib/libxcb-*.so.*; do
-    need=$(objdump -T "$lib" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+    simbolos=$(objdump -T "$lib") || parar "o objdump não conseguiu ler $(basename "$lib")"
+    need=$(printf '%s\n' "$simbolos" | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+    [ -n "$need" ] || parar "não descobri de que glibc $(basename "$lib") precisa"
     case "$need" in
-        GLIBC_2.2[9-9]*|GLIBC_2.[3-9][0-9]*) echo "ERRO: $(basename "$lib") exige $need (nova demais)"; exit 1 ;;
+        GLIBC_2.2[9-9]*|GLIBC_2.[3-9][0-9]*) parar "$(basename "$lib") exige $need (nova demais)" ;;
     esac
 done
 find "$SITE" -name "*.so*" -exec chmod 755 {} +
@@ -68,7 +81,10 @@ cp -r "$SRC/qml" "$SRC/fontes" "$SRC/recursos" "$SRC/vendor" "$APP/"
 find "$APP" -name "__pycache__" -type d -prune -exec rm -rf {} +
 
 echo "4/6 Pré-compilando (abre mais rápido)"
-"$PY/bin/python3" -I -m compileall -q -j0 --invalidation-mode unchecked-hash "$LIB" "$APP" >/dev/null || true
+"$PY/bin/python3" -I -m compileall -q -j0 --invalidation-mode unchecked-hash "$APP" \
+    || parar "um arquivo do aplicativo não compila (veja a mensagem acima)"
+"$PY/bin/python3" -I -m compileall -q -j0 --invalidation-mode unchecked-hash "$LIB" \
+    || echo "aviso: algum arquivo do Python ou do Qt não foi pré-compilado (veja acima); o app só abre mais devagar"
 
 echo "5/6 Lançador, atalho e ícone"
 cat > "$APPDIR/AppRun" <<'RUN'
