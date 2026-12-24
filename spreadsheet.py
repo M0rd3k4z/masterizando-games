@@ -11,6 +11,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.datetime import from_excel, to_excel
@@ -634,6 +635,15 @@ def _fill(cell, hex_color):
     cell.font = Font(bold=True, color=catalog.text_on(hex_color).lstrip("#"))
 
 
+def _append(ws, values) -> None:
+    """Acrescenta uma linha. Texto é sempre texto: "=1+1" não vira fórmula, e o que o .xlsx não aceita sai."""
+    ws.append([ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v for v in values])
+    for cell in ws[ws.max_row]:
+        if cell.data_type == "f":
+            cell.data_type = "s"
+            cell.quotePrefix = True      # o Excel também continua tratando como texto se a célula for editada
+
+
 def _sheet(wb, title, headers, rows, widths):
     ws = wb.create_sheet(title)
     ws.append(headers)
@@ -641,7 +651,7 @@ def _sheet(wb, title, headers, rows, widths):
         cell.fill, cell.font = HEADER_FILL, HEADER_FONT
         cell.alignment = Alignment(vertical="center")
     for row in rows:
-        ws.append(row)
+        _append(ws, row)
     for index, width in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(index)].width = width
     ws.freeze_panes = "B2"
@@ -747,18 +757,18 @@ def export_workbook(db) -> bytes:
             panel.append([f"Meta de {row[0][5:]}:", int(row[1])])
     panel.append([])
     panel.append(["RECADINHO"])
-    panel.append([store.get_setting(db, "note") or None])
+    _append(panel, [store.get_setting(db, "note") or None])
     panel.append([])
     panel.append(["10 JOGOS FAVORITOS"])
     top = {r["position"]: (r["name"], r["console"]) for r in store.get_top10(db)}
     for position in range(1, 11):
         name, console = top.get(position, ("", None))
-        panel.append([f"{position}. {name}".rstrip(), console])
+        _append(panel, [f"{position}. {name}".rstrip(), console])
     panel.append([])
     panel.append(["CONQUISTAS"])
     panel.append(["Conquista", "Data"])
     for a in store.list_achievements(db, kind="manual"):
-        panel.append([a["title"], _date(a["achieved_on"])])
+        _append(panel, [a["title"], _date(a["achieved_on"])])
         panel.cell(panel.max_row, 2).number_format = "DD/MM/YYYY"
     for row in panel.iter_rows():
         for cell in row:
@@ -771,7 +781,7 @@ def export_workbook(db) -> bytes:
         [(g["genre"], g["subgenre"]) for g in games])
     lists = wb.create_sheet("Listas")
     genres = taxonomy["genres"]
-    lists.append(["Console", "Gênero", *genres])
+    _append(lists, ["Console", "Gênero", *genres])
     height = max([len(taxonomy["consoles"]), len(genres)] +
                  [len(taxonomy["types"].get(g, [])) for g in genres] or [0])
     for i in range(height):
@@ -779,7 +789,7 @@ def export_workbook(db) -> bytes:
                genres[i] if i < len(genres) else None]
         row += [taxonomy["types"].get(g, [])[i] if i < len(taxonomy["types"].get(g, [])) else None
                 for g in genres]
-        lists.append(row)
+        _append(lists, row)
     for cell in lists[1]:
         cell.font = bold
 
