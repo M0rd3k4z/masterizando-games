@@ -15,6 +15,8 @@
   avisa, e só conta como cópia do dia um arquivo que presta.
 - **Cópia boa aparecia como danificada** quando o problema era o disco cheio. Agora a mensagem diz o
   motivo certo, e o espaço livre é conferido antes de começar.
+- **Planilha: jogo zerado sem data de término voltava como “Jogando”.** A aba “Jogos Zerados” ganhou a
+  coluna Situação. Planilhas antigas continuam funcionando.
 
 ## Consertos (o que estava errado na 6.0)
 

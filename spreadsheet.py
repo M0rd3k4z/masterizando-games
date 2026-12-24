@@ -227,7 +227,8 @@ def _read_games(ws, parsed, seen):
         if kind == "dropped":
             status = "dropped"
         elif kind == "status":
-            status = as_status(get("status")) or ("played" if finished else "backlog")
+            status = as_status(get("status")) or ("played" if finished else "playing" if as_date(get("started_on"))
+                                                  else "backlog")
         else:
             status = "played" if finished else "playing"
         entry = {
@@ -644,13 +645,13 @@ def export_workbook(db) -> bytes:
 
     zerados = [g for g in games if g["status"] in ("played", "playing")]
     headers = ["Jogo", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.",
-               "Condição de zeramento", "100%", "Opinião", "Duração estimada"]
+               "Condição de zeramento", "100%", "Opinião", "Duração estimada", "Situação"]
     ws = _sheet(wb, "Jogos Zerados", headers, [
         [g["name"], g["console"], g["genre"], g["subgenre"], _date(g["started_on"]),
          _date(g["finished_on"]) if g["status"] == "played" else "-", _time(g["playtime_seconds"]),
          g["score"], g["difficulty"], g["completion"], _hundred(g), g["review"],
-         catalog.fmt_duration(g["estimate_seconds"]) or None]
-        for g in zerados], [44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18])
+         catalog.fmt_duration(g["estimate_seconds"]) or None, catalog.STATUSES[g["status"]]]
+        for g in zerados], [44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18, 12])
     _style_rows(ws, headers, zerados)
 
     dropped = [g for g in games if g["status"] == "dropped"]
