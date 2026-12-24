@@ -11,7 +11,7 @@ Item {
     readonly property bool temJogo: !!jogo && !!jogo.id
     readonly property bool meu: temJogo && app.stopwatch.active && app.stopwatch.gameId === jogo.id
     readonly property bool contando: meu && app.stopwatch.running
-    readonly property int hora: new Date().getHours()
+    property int hora: new Date().getHours()
     readonly property bool noite: hora >= 19 || hora < 6
     implicitHeight: Tema.retro ? 416 : 392
 
@@ -35,11 +35,16 @@ Item {
                         Ponto { source: cena.pasta + (d.noite ? "noite" : "tarde") + ".png" }
                     }
                 }
-                Item {      // o sol fica atrás dos prédios: aparece só até a linha deles
+                Ponto {
                     x: Math.max(cena.xTv - 210, d.sobra + quadroTexto.width + 16); y: 56
-                    width: 172; height: d.noite ? 172 : 130
-                    clip: true
-                    Ponto { source: cena.pasta + (d.noite ? "lua" : "sol") + ".png" }
+                    source: cena.pasta + (d.noite ? "lua" : "sol") + ".png"
+                }
+                Row {       // o sol se põe atrás dos prédios
+                    visible: !d.noite
+                    Repeater {
+                        model: d.noite ? 0 : Math.ceil(cena.width / 3840)
+                        Ponto { source: cena.pasta + "tarde-predios.png" }
+                    }
                 }
                 Ponto { x: cena.xTv - 130; y: 352; source: cena.pasta + "brilho.png"; visible: d.temJogo }
                 Rectangle { x: cena.xTv + 20; y: 172; width: 172; height: 140; color: "#0c0712" }

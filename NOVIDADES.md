@@ -5,8 +5,7 @@
   O botão no topo, ao lado de "Adicionar jogo", troca na hora em qualquer tela. Ctrl+T faz o mesmo.
 - **Início novo:** o jogo do momento vem no topo, com o cronômetro grande, e a meta do ano logo ao lado ou embaixo.
 - **Saíram** o tema claro, as cores de destaque e os fundos antigos.
-- **Saíram as medalhas, as conquistas e o perfil** (nome, foto, recado e faixa do Início). O topo do Início mostra só os
-  seus totais. O que você já tinha registrado neles não foi apagado: continua no banco e nas cópias de segurança. As
+- **Saíram as medalhas, as conquistas e o perfil** (nome, foto, recado e faixa do Início). O que você já tinha registrado neles não foi apagado: continua no banco e nas cópias de segurança. As
   conquistas também continuam indo e voltando pela planilha. O selo de 100% de cada jogo fica como estava.
 
 # Novidades do Zerei 1.0

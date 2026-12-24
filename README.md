@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagens/faixa.webp" alt="Zerei: o diário dos jogos que você venceu. Para Linux, sem internet, em português." width="100%">
+  <img src="docs/imagens/faixa.webp" alt="Zerei: o diário dos jogos que você venceu. Para Linux, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
 </p>
 
 <p align="center">
@@ -15,7 +15,21 @@
   <a href="NOVIDADES.md">Novidades</a>
 </p>
 
-<img src="docs/imagens/inicio.webp" alt="Tela de início: perfil, jogos em andamento com o cronômetro ligado, próximos da fila, meta do ano e últimos zerados" width="100%">
+## Duas caras, um botão
+
+Escolha entre **Retrô** e **Futurista** e troque quando quiser, em qualquer tela, pelo botão do topo ou com
+<kbd>Ctrl</kbd>+<kbd>T</kbd>. O Zerei lembra a sua escolha.
+
+<img src="docs/imagens/inicio.webp" alt="Início na cara Retrô: o jogo do momento com o cronômetro, uma cena em pixel art com o jogo na TV, a meta do ano e os últimos zerados" width="100%">
+
+**Retrô.** Pixel art, com o seu jogo passando na TV. De dia é fim de tarde, das 19h às 6h é noite, e o gato só acorda
+quando o cronômetro está contando.
+
+<img src="docs/imagens/inicio-futurista.webp" alt="Início na cara Futurista: o jogo do momento com a capa e o cronômetro, e a meta do ano num painel amarelo" width="100%">
+
+**Futurista.** Preto, amarelo e vermelho, com cantos cortados e falhas de sinal na capa.
+
+## Por dentro
 
 <table>
   <tr>
@@ -28,11 +42,11 @@
   </tr>
   <tr>
     <td><img src="docs/imagens/estatisticas.webp" alt="Estatísticas com totais e notas"><br><b>Estatísticas</b><br>Notas, gêneros, consoles e fila.</td>
-    <td><img src="docs/imagens/claro.webp" alt="A biblioteca no tema claro"><br><b>Do seu jeito</b><br>Tema claro ou escuro e oito cores de destaque.</td>
+    <td><img src="docs/imagens/personalizar.webp" alt="Ajustes, com a escolha entre as caras Retrô e Futurista"><br><b>Do seu jeito</b><br>A cara, o tamanho das capas e das letras e o que aparece no Início.</td>
   </tr>
 </table>
 
-<sub>A pessoa, as notas, os tempos e as opiniões das imagens são inventados. As capas são dos donos de cada jogo e aparecem só como
+<sub>As notas, os tempos e as opiniões das imagens são inventados. As capas são dos donos de cada jogo e aparecem só como
 exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 
 ## O que ele faz
@@ -40,6 +54,7 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 | | |
 |:--:|---|
 | ⏱️ | **Cronômetro.** Inicie, pause, continue e conclua a jogatina. O tempo soma no jogo e fica no histórico. Ele aparece no topo em qualquer tela, é gravado a cada 10 segundos e não conta o computador suspenso. |
+| 🕹️ | **Duas caras,** Retrô e Futurista, com um botão para trocar. |
 | 🏆 | **Zerei!** Um botão para guardar nota, tempo, data e 100% numa janela só. |
 | 💙 | **Notas de 1 a 10, e a 11.** A 11 é do Jogo da vida. |
 | 🎲 | **O que jogar agora.** Um sorteio que respeita o tempo que você tem e o gênero que quer. |
@@ -78,6 +93,7 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
 | <kbd>/</kbd> ou <kbd>Ctrl</kbd>+<kbd>F</kbd> | Procurar jogo |
 | <kbd>N</kbd> ou <kbd>Ctrl</kbd>+<kbd>N</kbd> | Adicionar jogo |
 | <kbd>Ctrl</kbd>+<kbd>J</kbd> | O que jogar agora |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd> | Trocar a cara: retrô ou futurista |
 | <kbd>Ctrl</kbd>+<kbd>1</kbd> a <kbd>5</kbd> | Início, Biblioteca, Diário, Estatísticas e Ajustes |
 | <kbd>Tab</kbd>, setas e <kbd>Enter</kbd> | Andar pela tela, escolher e abrir |
 | <kbd>M</kbd> | Ações rápidas do jogo escolhido na Biblioteca |

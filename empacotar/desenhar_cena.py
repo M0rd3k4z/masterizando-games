@@ -55,7 +55,8 @@ HORAS = {
 }
 
 
-def fundo(hora):
+def fundo(hora, so_predios=False):
+    """O céu com a cidade; com so_predios, a mesma cidade sem o céu, para passar na frente do sol."""
     c, sorte = HORAS[hora], Sorte(7)
     im = folha(LARGURA, ALTURA)
     ceu = [QColor(x) for x in c["ceu"]]
@@ -71,6 +72,9 @@ def fundo(hora):
         x, y, w = sorte.entre(0, LARGURA - 60), sorte.entre(14, 52), sorte.entre(24, 54)
         caixa(im, x, y, w, 2, c["nuvens"][y > 38])
         caixa(im, x + sorte.entre(-8, 14), y + 2, w - sorte.entre(-6, 14), 2, c["nuvens"][y > 38])
+
+    if so_predios:
+        im = folha(LARGURA, ALTURA)
 
     def predios(base, cores, chance, baixo, alto):
         x = -4
@@ -214,7 +218,8 @@ def linhas():
 
 if __name__ == "__main__":
     PASTA.mkdir(parents=True, exist_ok=True)
-    imagens = {"retro-tarde": fundo("tarde"), "retro-noite": fundo("noite"), "retro-sol": sol(), "retro-lua": sol(True),
+    imagens = {"retro-tarde": fundo("tarde"), "retro-tarde-predios": fundo("tarde", True),
+               "retro-noite": fundo("noite"), "retro-sol": sol(), "retro-lua": sol(True),
                "retro-tv": tv(), "retro-console": console(), "retro-brilho": brilho(), "futurista-cidade": cidade(),
                "futurista-linhas": linhas()}
     jogador = folha(30, len(JOGADOR))

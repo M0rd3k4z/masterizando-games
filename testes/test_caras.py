@@ -163,3 +163,21 @@ def test_ctrl_t_troca_em_qualquer_tela(janela, sem_avisos):
         QTest.keyClick(j.janela, Qt.Key.Key_T, Qt.KeyboardModifier.ControlModifier)
         j.esperar(100)
         assert j.svc.ui()["cara"] == esperada, tela
+
+
+@pytest.mark.telas
+def test_cena_muda_com_a_hora(janela, sem_avisos):
+    j = sem_avisos(janela)
+    j.pedir("ir", {"page": "home", "params": {}})
+    j.esperar(300)                                                     # a página anterior sai de cena antes
+    for hora, esperados in ((5, {"noite", "lua"}), (6, {"tarde", "sol", "tarde-predios"}), (18, {"tarde", "sol", "tarde-predios"}), (19, {"noite", "lua"})):
+        next(i for i in j.itens() if i.metaObject().className().startswith("Destaque_QML")).setProperty("hora", hora)
+        j.esperar(150)
+        vistos = {i.property("source").fileName()[6:-4] for i in j.itens()
+                  if i.isVisible() and i.property("source") is not None and "caras/retro-" in str(i.property("source"))}
+        assert esperados <= vistos and len({"sol", "lua", "tarde", "noite"} & vistos) == 2, (hora, vistos)
+
+
+def test_pagina_do_projeto_usa_todas_as_imagens():
+    usadas = set(re.findall(r'src="docs/imagens/([^"]+)"', (RAIZ / "README.md").read_text("utf-8")))
+    assert usadas == {f.name for f in (RAIZ / "docs/imagens").iterdir()}
