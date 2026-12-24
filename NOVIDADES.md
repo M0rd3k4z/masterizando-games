@@ -29,6 +29,8 @@
   aplicativo.
 - **Nomes só em japonês, russo e outros alfabetos** eram tratados como iguais: a importação descartava
   jogos, a capa ia para o jogo errado e a busca não os encontrava.
+- **“Desfazer” apagava o que foi escrito depois.** Agora volta só a situação do jogo; nota, texto e capa
+  mudados em seguida ficam.
 
 ## Consertos (o que estava errado na 6.0)
 

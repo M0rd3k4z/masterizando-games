@@ -192,7 +192,7 @@ class Ponte(QObject):
         self.window = None                       # janela principal (nativo.py preenche): mãe das janelas de arquivo
         self.dialog_override = None              # testes: função que responde no lugar da janela de arquivo
         self._ui = svc.ui()
-        self._undo = {}                          # ficha -> estado do jogo antes de uma ação rápida
+        self._undo = {}                          # ficha -> o que uma ação rápida mudou
         self._medals = self._medal_tiers()
 
     # ------------------------------------------------------------------
@@ -291,7 +291,7 @@ class Ponte(QObject):
             snap = self._undo.pop(arg, None)
             if snap is None:
                 raise ValueError("Não dá mais para desfazer essa ação.")
-            game = self.svc.restore_snapshot(snap)
+            game = self.svc.undo_quick_status(snap)
             self._changed()
             self.notice.emit("ok", f"Desfeito: “{game['name']}” voltou para {game['statusLabel']}.", "", "")
             return {}
@@ -302,9 +302,9 @@ class Ponte(QObject):
             return {"go": page, "tab": tab}
         return {}
 
-    def _remember_undo(self, game_id) -> str:
+    def _remember_undo(self, undo) -> str:
         token = uuid.uuid4().hex[:12]
-        self._undo[token] = self.svc.snapshot(game_id)
+        self._undo[token] = undo
         while len(self._undo) > 20:
             self._undo.pop(next(iter(self._undo)))
         return token
@@ -470,8 +470,8 @@ class Ponte(QObject):
     @_safe
     def quickStatus(self, game_id, status):
         """Muda a situação com um clique (Início, ações rápidas) e oferece Desfazer."""
-        token = self._remember_undo(game_id)
-        result = self.svc.update_game(game_id, {"status": status})
+        result, undo = self.svc.quick_status(game_id, status)
+        token = self._remember_undo(undo)
         self._changed()
         game = result["game"]
         extra = " A data de hoje foi anotada." if result["auto"] else ""

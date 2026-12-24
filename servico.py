@@ -622,23 +622,43 @@ class Servico:
             db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (store.now_iso(), game_id))
             db.commit()
 
-    def snapshot(self, game_id) -> dict:
-        """Estado do jogo antes de uma ação rápida, para poder desfazer."""
+    def quick_status(self, game_id, status) -> tuple:
+        """Muda a situação com um clique. Devolve (resultado, ficha para desfazer só o que esta ação mudou)."""
+        before = self._undo_state(game_id)
+        result = self.update_game(game_id, {"status": status})
+        after = self._undo_state(game_id)
+        return result, {
+            "id": game_id,
+            "fields": {k: (old, after["fields"][k]) for k, old in before["fields"].items() if old != after["fields"][k]},
+            "updated_at": (before["updated_at"], after["updated_at"]),
+            "queue_index": before["queue"].index(game_id) if game_id in before["queue"]
+                           and game_id not in after["queue"] else None,
+            "activity": [a for a in after["activity"] if a not in before["activity"]]}
+
+    def _undo_state(self, game_id) -> dict:
         with self.db() as db:
             row = self._row(db, game_id)
-            return {"id": game_id, "fields": {k: row[k] for k in store.EDITABLE_FIELDS},
-                    "updated_at": row["updated_at"], "queue": store.queue_ids(db),
-                    "activity": db.execute("SELECT COALESCE(MAX(id), 0) FROM activity").fetchone()[0]}
+            return {"fields": {k: row[k] for k in store.EDITABLE_FIELDS}, "updated_at": row["updated_at"],
+                    "queue": store.queue_ids(db), "activity": [a["id"] for a in store.list_activity(db, game_id)]}
 
-    def restore_snapshot(self, snap: dict) -> dict:
-        game_id = snap["id"]
+    def undo_quick_status(self, undo: dict) -> dict:
+        """Desfaz a mudança de situação. O que a pessoa escreveu ou trocou depois dela continua como está."""
+        game_id = undo["id"]
         with self.db() as db:
-            self._row(db, game_id)
-            store.update_game(db, game_id, snap["fields"], touch=False)
-            db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (snap["updated_at"], game_id))
+            row = self._row(db, game_id)
+            if "status" in undo["fields"] and row["status"] != undo["fields"]["status"][1]:
+                raise ValueError("A situação desse jogo já mudou de novo depois disso.")
+            store.update_game(db, game_id, {k: old for k, (old, new) in undo["fields"].items() if row[k] == new},
+                              touch=False)
+            if row["updated_at"] == undo["updated_at"][1]:
+                db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (undo["updated_at"][0], game_id))
             store.sync_hundred_achievement(db, game_id)
-            db.execute("DELETE FROM activity WHERE game_id = ? AND id > ?", (game_id, snap["activity"]))
-            store.set_queue(db, snap["queue"])
+            for activity_id in undo["activity"]:
+                db.execute("DELETE FROM activity WHERE id = ?", (activity_id,))
+            queue = store.queue_ids(db)
+            if undo["queue_index"] is not None and game_id not in queue and len(queue) < store.QUEUE_MAX:
+                queue.insert(undo["queue_index"], game_id)
+                store.set_queue(db, queue)
             db.commit()
         return self.game(game_id)
 
