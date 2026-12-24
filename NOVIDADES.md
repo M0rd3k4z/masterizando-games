@@ -9,6 +9,8 @@
   o lugar da antiga depois de conferida.
 - **Cópia automática falhava em silêncio.** Agora aparece um aviso com o motivo (disco cheio, HD
   desligado...) e um botão para os Ajustes.
+- **Restaurar uma cópia desligava a cópia automática.** Agora ficam os ajustes deste computador: cópia
+  automática, tamanho da janela e últimas pastas usadas.
 
 ## Consertos (o que estava errado na 6.0)
 

@@ -363,13 +363,36 @@ def test_copias_estragadas_nao_expulsam_as_boas(s, tmp_path):
     assert sum(zipfile.is_zipfile(p) for p in pasta.iterdir()) >= 5
 
 
-@bug(4)
 def test_restaurar_nao_desliga_a_automatica(s, tmp_path):
     jogo(s, "Aurora")
     s.make_backup(tmp_path / "antes-de-ligar.zip")
     pasta = ligar_automatica(s, tmp_path / "hd")
     s.restore(tmp_path / "antes-de-ligar.zip")
     assert (s.setting("auto_backup_on"), s.setting("auto_backup_dir")) == ("1", str(pasta))
+
+
+def test_restaurar_nao_liga_a_automatica_que_estava_desligada(s, tmp_path):
+    jogo(s, "Aurora")
+    pasta = ligar_automatica(s, tmp_path / "hd")
+    s.make_backup(tmp_path / "ligada.zip")
+    s.set_auto_backup(enabled=False)
+    s.restore(tmp_path / "ligada.zip")
+    assert (s.setting("auto_backup_on"), s.setting("auto_backup_dir")) == (None, str(pasta))
+
+
+def test_restaurar_separa_o_que_e_do_computador_e_o_que_e_da_biblioteca(novo, tmp_path):
+    origem, minha, instalada_agora = novo("origem"), novo("minha"), novo("instalada")
+    for s, valor in ((origem, "origem"), (minha, "minha")):
+        jogo(s, valor)
+        for ajuste in ("ui_window", "dir_backup", "note", "ui_accent"):
+            s.set_setting(ajuste, valor)
+    ligar_automatica(origem, tmp_path / "hd")
+    origem.make_backup(tmp_path / "copia.zip")
+    minha.restore(tmp_path / "copia.zip")
+    assert [minha.setting(a) for a in ("ui_window", "dir_backup", "note", "ui_accent")] == [
+        "minha", "minha", "origem", "origem"]
+    instalada_agora.restore(tmp_path / "copia.zip")          # computador novo: aproveita o que veio
+    assert instalada_agora.setting("auto_backup_on") == "1"
 
 
 # ------------------------------------------------------------- cópia diária
