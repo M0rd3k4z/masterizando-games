@@ -100,12 +100,22 @@ def test_arquivo_ruim_da_mensagem_e_nao_mexe(s, tmp_path, dados):
 
 
 # ------------------------------------------------------- defeitos conhecidos
-@bug(7)
 def test_zerado_sem_data_continua_zerado(novo, planilha):
     origem, destino = novo("origem"), novo("destino")
     jogo(origem, "Sem Data", "played")
     importar(destino, planilha(origem))
     assert consulta(destino, "SELECT status FROM games") == [("played",)]
+
+
+def test_planilha_antiga_sem_a_coluna_situacao(s, tmp_path):
+    livro = openpyxl.Workbook()
+    livro.active.append(["Jogo", "Console", "Iniciado", "Finalizado"])
+    livro.active.append(["Terminado", "PS5", "01/02/2026", "10/02/2026"])
+    livro.active.append(["Em Andamento", "PS5", "01/02/2026", "-"])
+    livro.save(tmp_path / "antiga.xlsx")
+    importar(s, tmp_path / "antiga.xlsx")
+    assert consulta(s, "SELECT name, status FROM games ORDER BY id") == [
+        ("Terminado", "played"), ("Em Andamento", "playing")]
 
 
 @bug(8)
