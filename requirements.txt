@@ -1,0 +1,4 @@
+# Versões fixas do que o aplicativo usa (Python 3.13).
+# openpyxl 3.1.5 e et_xmlfile 2.0.0 já estão em vendor/ e não são baixados.
+PySide6-Essentials==6.8.2.1
+shiboken6==6.8.2.1

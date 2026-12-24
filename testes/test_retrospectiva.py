@@ -1,0 +1,64 @@
+"""Retrospectiva do ano. As datas são fixas, para o resultado não depender do dia em que o teste roda."""
+import pytest
+
+from apoio import bug, jogo
+
+
+@pytest.fixture
+def r(s):
+    jogo(s, "Primeiro", "played", started_on="01/01/2024", finished_on="05/01/2024", playtime="10h", score="7",
+         console="PS5", genre="RPG", review="curta")
+    jogo(s, "Melhor", "played", started_on="01/03/2024", finished_on="09/03/2024", playtime="30h", score="11",
+         console="PS5", genre="RPG", hundred="1", review="uma opinião bem maior\ncom duas linhas")
+    jogo(s, "Último", "played", started_on="20/12/2023", finished_on="20/03/2024", playtime="5h", console="Switch",
+         genre="Luta")
+    jogo(s, "Do Ano Anterior", "played", finished_on="10/10/2023", playtime="100h", score="1")
+    jogo(s, "Em Andamento", "playing", started_on="02/02/2024", playtime="50h")
+    velho = jogo(s, "Clássico", "played", finished_on="01/01/2020", playtime="40h")
+    s.add_replay(velho, {"started_on": "01/04/2024", "finished_on": "02/04/2024", "playtime": "6h"})
+    return s.retrospective(2024)
+
+
+def test_contagem_e_comparacao(r):
+    assert (r["year"], r["finished"], r["finishedPrev"], r["finishedDelta"]) == ("2024", 3, 1, 2)
+    assert (r["started"], r["hundred"], r["replays"], r["hasData"]) == (3, 1, 1, True)
+
+
+def test_horas_somam_zerados_e_rejogadas(r):
+    assert (r["timeYear"], r["timeGames"]) == ("51h", "45h")
+
+
+def test_nota_media_e_melhores(r):
+    assert (r["avg"], r["scored"]) == ("9,0", 2)
+    assert r["best"]["name"] == "Melhor"
+    assert [j["name"] for j in r["top"]] == ["Melhor", "Primeiro"]
+
+
+def test_meses(r):
+    assert [m["games"] for m in r["months"]] == [1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert (r["busiestMonth"], r["busiestMonthGames"]) == ("março", 2)
+
+
+def test_destaques(r):
+    assert (r["first"]["name"], r["last"]["name"], r["longest"]["name"]) == ("Primeiro", "Último", "Melhor")
+    assert (r["favConsole"], r["favGenre"]) == ("PS5", "RPG")
+    assert [m["name"] for m in r["memories"]] == ["Melhor", "Primeiro"]
+
+
+def test_ano_sem_nada(s):
+    r = s.retrospective(1999)
+    assert (r["hasData"], r["finished"], r["best"], r["busiestMonth"], r["timeYear"]) == (False, 0, None, "", "0h")
+
+
+@bug(16)
+def test_ano_so_com_rejogada_tem_o_que_mostrar(s):
+    velho = jogo(s, "Clássico", "played", finished_on="01/01/2020")
+    s.add_replay(velho, {"started_on": "01/04/2024", "finished_on": "02/04/2024", "playtime": "6h"})
+    assert s.retrospective(2024)["hasData"]
+
+
+@bug(15)
+def test_horas_iguais_ao_resumo_do_ano(s):
+    jogo(s, "Zerado", "played", finished_on="02/03/2024", playtime="10h")
+    jogo(s, "Largado", "dropped", finished_on="05/03/2024", playtime="5h")
+    assert s.retrospective(2024)["timeYear"] == s.year_summary(2024)["time"]
