@@ -19,6 +19,8 @@
   coluna Situação. Planilhas antigas continuam funcionando.
 - **Planilha: as opiniões perdiam os parágrafos** ao importar. Agora voltam como foram escritas, e o
   mesmo vale para o motivo do abandono e as anotações das rejogadas.
+- **Planilha: só um de dois jogos com o mesmo nome era importado.** Agora o console também conta, e
+  favoritos, rejogadas e Próximos voltam para o jogo certo.
 
 ## Consertos (o que estava errado na 6.0)
 
