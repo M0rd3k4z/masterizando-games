@@ -32,7 +32,8 @@
   </tr>
 </table>
 
-<sub>Os jogos, as capas e a pessoa das imagens são inventados.</sub>
+<sub>A pessoa, as notas, os tempos e as opiniões das imagens são inventados. As capas são dos donos de cada jogo e aparecem só como
+exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 
 ## O que ele faz
 
