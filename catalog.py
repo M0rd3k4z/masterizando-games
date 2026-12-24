@@ -268,6 +268,23 @@ def strip_accents(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c))
 
 
+def _words(text) -> list:
+    """Palavras em minúsculas, só com letras e números de qualquer alfabeto.
+
+    O acento sai das letras latinas (é = e). Nas outras escritas ele faz parte da letra (й não é и).
+    """
+    out, latin = [], False
+    for char in unicodedata.normalize("NFKD", text):
+        if unicodedata.combining(char):
+            if latin:
+                continue
+        else:
+            latin = char < "\u0250"
+        out.append(char)
+    text = unicodedata.normalize("NFC", "".join(out)).casefold()
+    return "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in text).split()
+
+
 @_cached_text
 def key(text) -> str:
     """Chave para comparar categorias: sem acento, sem maiúsculas, espaços normalizados."""
@@ -281,7 +298,8 @@ def name_key(text) -> str:
     Também trata "ll"/"lll" (L minúsculo) digitados no lugar de II/III.
     """
     text = re.sub(r"\b[lL]{2,3}\b", lambda m: "I" * len(m.group()), str(text or ""))
-    return re.sub(r"[^a-z0-9]", "", strip_accents(text).casefold())
+    letters = "".join(_words(text))
+    return letters or " ".join(text.casefold().split())      # nome só com símbolos ("!!!"): compara como está
 
 
 def canonical(value, options):
@@ -317,7 +335,7 @@ def search_key(text) -> str:
     """Chave da busca por nome: ignora acentos, maiúsculas, espaços e pontuação, e trata
     números romanos como algarismos ("Guitar Hero ll", "II" e "2" se encontram)."""
     text = re.sub(r"\b[lL]{2,3}\b", lambda m: "I" * len(m.group()), str(text or ""))
-    tokens = re.findall(r"[a-z0-9]+", strip_accents(text).casefold())
+    tokens = _words(text)
     return "".join(_ROMAN.get(t, t) for t in tokens)
 
 
