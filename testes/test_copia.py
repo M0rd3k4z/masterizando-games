@@ -5,6 +5,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -455,6 +456,48 @@ def test_app_abre_mesmo_sem_espaco_para_a_copia_diaria(s, monkeypatch):
     reaberto = servico.Servico(s.data_dir)
     assert nomes(reaberto) == ["Aurora"]
     assert reaberto.daily_problem == "acabou o espaço no disco"
+
+
+# ------------------------------------------------------------------- sobras
+def envelhecer(caminho, horas):
+    quando = time.time() - horas * 3600
+    os.utime(caminho, (quando, quando))
+
+
+def test_sobras_antigas_somem_ao_abrir(s, tmp_path):
+    jogo(s, "Aurora", capa=1)
+    pasta = s.tmp_dir / "tmpabc"
+    (pasta / "capas").mkdir(parents=True)
+    (pasta / "capas" / "x.png").write_bytes(png(1))
+    fora = tmp_path / "pasta-da-pessoa"
+    fora.mkdir()
+    (fora / "importante.txt").write_text("oi")
+    (s.tmp_dir / "atalho").symlink_to(fora)
+    sobras = [pasta, s.data_dir / ".restaurando-x1.db", s.covers_dir / ".restaurando-capa.png",
+              s.backups_dir / ".backlog-diario-2020-01-01.db.parte"]
+    recentes = [s.data_dir / ".restaurando-novo.db", s.tmp_dir / "tmpnova"]
+    recentes[1].mkdir()
+    for arquivo in sobras[1:] + recentes[:1]:
+        arquivo.write_bytes(b"x")
+    for sobra in sobras:
+        envelhecer(sobra, 2)
+    antes = retrato(s)
+    servico.Servico(s.data_dir)
+    assert not any(p.exists() for p in sobras)
+    assert all(p.exists() for p in recentes)            # pode ser uma operação em andamento
+    assert (fora / "importante.txt").exists()
+    assert retrato(s) == antes
+
+
+def test_sobras_na_pasta_da_copia_automatica(s, tmp_path):
+    jogo(s, "Aurora")
+    pasta = ligar_automatica(s, tmp_path / "hd")
+    sobra, da_pessoa = pasta / f".{'a1' * 16}.parte", pasta / ".meu-arquivo.parte"
+    for arquivo in (sobra, da_pessoa):
+        arquivo.write_bytes(b"x")
+        envelhecer(arquivo, 48)
+    s.auto_backup_if_due()
+    assert not sobra.exists() and da_pessoa.exists()
 
 
 def test_versoes_combinadas():
