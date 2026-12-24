@@ -15,7 +15,7 @@ import pytest
 import backup
 import servico
 import store
-from apoio import capas_que_faltam, consulta, jogo, nomes, png
+from apoio import capas_que_faltam, consulta, dados_antigos, jogo, nomes, png
 
 TABELAS = ("games", "top10", "achievements", "up_next", "replays", "activity", "trash")
 
@@ -33,10 +33,8 @@ def biblioteca_completa(s):
     s.queue_add(b)
     s.add_favorite(a)
     s.add_replay(a, {"started_on": "01/04/2026", "finished_on": "05/04/2026", "playtime": "8h", "note": "de novo"})
-    s.add_achievement("Marco inventado", "01/01/2026", a)
     s.delete_game(apagado)
-    s.save_profile("Pessoa Inventada", "Recado inventado")
-    s.set_profile_image("avatar", s.save_cover_bytes(png(4)))
+    dados_antigos(s, jogo_id=a, profile_name="Pessoa Inventada", note="Recado inventado", profile_avatar=s.save_cover_bytes(png(4)))
     s.set_goal("30")
 
 
@@ -45,7 +43,7 @@ def retrato(s) -> dict:
     dados = {tabela: consulta(s, f"SELECT * FROM {tabela} ORDER BY 1") for tabela in TABELAS}
     with s.db() as db:
         capas = store.covers_in_use(db)
-    dados["perfil"] = s.profile() | {"avatar": "", "banner": ""}     # os endereços mudam com a pasta
+    dados["perfil"] = [s.setting(nome) for nome in ("profile_name", "note", "profile_avatar")]
     dados["meta"] = s.goal()
     dados["imagens"] = {nome: (s.covers_dir / nome).read_bytes() for nome in sorted(capas)}
     return dados

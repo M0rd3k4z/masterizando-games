@@ -35,11 +35,10 @@ HOME_SECTIONS = {
     "playing": "Jogando agora", "queue": "Próximos", "stalled": "Parados", "favorites": "Favoritos",
     "recent": "Últimos zerados", "hundred": "Vitrine do 100%", "reviews": "Últimas opiniões",
     "year": "O ano e a meta", "scores": "Suas notas", "genres": "Gêneros que você mais zera",
-    "medals": "Medalhas", "activity": "Atividade",
+    "activity": "Atividade",
 }
 # O Início começa curto; as outras seções se ligam em Ajustes.
 HOME_START = ("playing", "queue", "year", "recent")
-BANNER_MODES = ("auto", "game", "image", "none")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5
 AUTO_BACKUP_PREFIX = "backlog-copia-automatica-"

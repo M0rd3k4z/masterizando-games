@@ -363,13 +363,13 @@ ApplicationWindow {
                 required property string texto
                 required property string rotulo
                 required property string acao
-                readonly property color cor: tipo === "error" ? Tema.danger : (tipo === "ok" ? Tema.ok : (tipo === "medal" ? Tema.goldText : Tema.accent))
+                readonly property color cor: tipo === "error" ? Tema.danger : (tipo === "ok" ? Tema.ok : Tema.accent)
                 width: Math.min(480, janela.width - 60)
                 height: linhaAviso.implicitHeight + 24
                 radius: 14
                 color: Tema.surface
                 border.width: 1
-                border.color: tipo === "error" ? Tema.danger : (tipo === "medal" ? Tema.alfa(Tema.gold, .7) : (tipo === "ok" ? Tema.alfa(Tema.ok, .5) : Tema.line2))
+                border.color: tipo === "error" ? Tema.danger : (tipo === "ok" ? Tema.alfa(Tema.ok, .5) : Tema.line2)
                 HoverHandler { id: sobreAviso }
                 Timer {
                     running: !sobreAviso.hovered
@@ -383,7 +383,7 @@ ApplicationWindow {
                     anchors.leftMargin: 14
                     spacing: 10
                     Icone {
-                        nome: av.tipo === "error" ? "triangle-alert" : (av.tipo === "ok" ? "circle-check" : (av.tipo === "medal" ? "medal" : (av.tipo === "undo" ? "undo-2" : "info")))
+                        nome: av.tipo === "error" ? "triangle-alert" : (av.tipo === "ok" ? "circle-check" : (av.tipo === "undo" ? "undo-2" : "info"))
                         cor: av.cor
                         tamanho: 19
                         Layout.alignment: Qt.AlignTop

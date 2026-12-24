@@ -92,15 +92,6 @@ QtObject {
         }
         return muted
     }
-    // medalhas: 0 = ainda não ganhou, 1 bronze, 2 prata, 3 ouro
-    function corMedalha(nivel) {
-        switch (nivel) {
-        case 1: return claro ? "#b06a35" : "#d9925c"
-        case 2: return claro ? "#7d8799" : "#c3cad6"
-        case 3: return goldText
-        }
-        return faint
-    }
     // mapa de atividade: 0 (nada) a 4 (muita coisa no dia)
     function corAtividade(nivel) {
         if (nivel <= 0) return surface2

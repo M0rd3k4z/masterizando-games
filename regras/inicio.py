@@ -1,4 +1,4 @@
-"""A tela Início: perfil, meta, favoritos e o sorteio do que jogar agora."""
+"""A tela Início: meta, favoritos e o sorteio do que jogar agora."""
 import random
 from collections import Counter, defaultdict
 from datetime import date
@@ -7,77 +7,13 @@ import catalog
 import resumos
 import store
 
-from regras.comum import BANNER_MODES, QUEUE, _days_since, _text
+from regras.comum import QUEUE, _days_since
 
 
 class Inicio:
     # ------------------------------------------------------------------
     # Início
     # ------------------------------------------------------------------
-    def profile(self, db=None, rows=None) -> dict:
-        if db is None:
-            with self.db() as conn:
-                return self.profile(conn)
-        get = lambda name, default="": store.get_setting(db, name, default) or default  # noqa: E731
-        stored = get("banner_mode", "auto")
-        stored = stored if stored in BANNER_MODES else "auto"
-        mode = stored
-        banner, blur, game_id = "", True, 0
-        if mode == "image":
-            banner, blur = get("profile_banner"), False
-            if not self.cover_url(banner):
-                mode = "auto"
-        if mode == "game":
-            try:
-                game_id = int(get("banner_game", "0"))
-            except ValueError:
-                game_id = 0
-            row = db.execute("SELECT cover FROM games WHERE id = ?", (game_id,)).fetchone()
-            banner = row["cover"] if row and row["cover"] else ""
-            if not banner:
-                mode = "auto"
-        if mode == "auto":
-            row = db.execute("SELECT g.cover FROM top10 t JOIN games g ON g.id = t.game_id "
-                             "WHERE g.cover IS NOT NULL AND g.cover != '' ORDER BY t.position LIMIT 1").fetchone()
-            if row is None:
-                row = db.execute("SELECT cover FROM games WHERE cover IS NOT NULL AND cover != '' "
-                                 "ORDER BY status = 'playing' DESC, updated_at DESC LIMIT 1").fetchone()
-            banner, blur, game_id = (row["cover"] if row else ""), True, 0
-        avatar = get("profile_avatar")
-        return {
-            "name": get("profile_name"), "note": get("note"),
-            "avatar": self.cover_url(avatar), "banner": self.cover_url(banner) if mode != "none" else "",
-            "bannerBlur": blur, "bannerMode": stored,
-            "bannerGame": game_id, "hasBannerImage": bool(self.cover_url(get("profile_banner"))),
-        }
-
-    def save_profile(self, name, note) -> None:
-        with self.db() as db:
-            store.set_setting(db, "profile_name", _text(name, 40))
-            store.set_setting(db, "note", str(note or "").strip()[:5000])
-            db.commit()
-
-    def set_profile_image(self, kind, filename) -> None:
-        """kind: "avatar" ou "banner". `filename` vazio tira a imagem."""
-        key = {"avatar": "profile_avatar", "banner": "profile_banner"}[kind]
-        with self.db() as db:
-            old = store.get_setting(db, key)
-            store.set_setting(db, key, filename or None)
-            if kind == "banner":
-                store.set_setting(db, "banner_mode", "image" if filename else "auto")
-            db.commit()
-            self._remove_cover_files(db, [old])
-
-    def set_banner(self, mode, game_id=0) -> None:
-        if mode not in BANNER_MODES:
-            raise ValueError("Opção de faixa inválida.")
-        with self.db() as db:
-            if mode == "game":
-                self._row(db, game_id)
-                store.set_setting(db, "banner_game", int(game_id))
-            store.set_setting(db, "banner_mode", mode)
-            db.commit()
-
     def goal(self, year=None, db=None) -> int:
         year = year or date.today().year
         value = store.get_setting(db, f"goal_{year}") if db is not None else self.setting(f"goal_{year}")
@@ -127,8 +63,6 @@ class Inicio:
             rows, replays, activity, queue = self._everything(db)
             sessions = store.list_sessions(db)
             top10 = store.get_top10(db)
-            journey = store.get_setting(db, "journey_start")
-            profile = self.profile(db)
             year = self._year_block(rows, replays, db, today)
         by_id = {r["id"]: r for r in rows}
         by_status = defaultdict(list)
@@ -154,11 +88,9 @@ class Inicio:
         hundred = sorted((r for r in rows if r["hundred"]), key=lambda r: (r["hundred_on"] or "", r["name"]), reverse=True)
         reviewed = sorted((r for r in rows if r["review"] and r["status"] in ("played", "dropped", "playing")),
                           key=lambda r: (r["finished_on"] or r["started_on"] or "", r["updated_at"] or ""), reverse=True)
-        medals = resumos.medals(rows, replays, activity, journey, today)
         numbers = resumos.queue_numbers(rows, today)
         return {
             "hasData": bool(rows), "total": len(rows),
-            "profile": profile,
             "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
             "time": catalog.fmt_hours(resumos.total_seconds(rows, replays)),
             "hundredCount": len(hundred),
@@ -176,7 +108,6 @@ class Inicio:
             "scores": self._score_bars(rows),
             "scored": sum(1 for r in rows if r["score"]),
             "radar": self._radar(played),
-            "medals": medals, "medalsEarned": sum(1 for m in medals if m["tier"]),
             "heat": resumos.heatmap(rows, replays, activity, today, sessions=sessions),
             "backlog": {"count": numbers["backlog"], "wishlist": numbers["wishlist"],
                         "time": catalog.fmt_estimate(numbers["seconds"])},

@@ -1,4 +1,4 @@
-"""Resumos e números do Zerei: diário, resumo do ano, medalhas, mapa de
+"""Resumos e números do Zerei: diário, resumo do ano, mapa de
 atividade, saldo da fila, jogos parados e a sugestão de "O que jogar agora".
 
 Funções puras: recebem as linhas do banco (jogos, rejogadas, atividade) e devolvem
@@ -142,71 +142,6 @@ def year_summary(rows, replays, year) -> dict:
         "first": finished[0] if finished else None,
         "last": finished[-1] if finished else None,
     }
-
-
-# --------------------------------------------------------------------------
-# Medalhas
-# --------------------------------------------------------------------------
-TIERS = ("", "Bronze", "Prata", "Ouro")
-# chave, nome, ícone, o que conta, metas de bronze/prata/ouro
-MEDALS = (
-    ("zerador", "Zerador", "trophy", "Jogos zerados", (10, 50, 100)),
-    ("perfeccionista", "Perfeccionista", "gem", "Jogos em que você fez 100%", (1, 10, 25)),
-    ("maratonista", "Maratonista", "timer", "Horas jogadas no total", (100, 500, 1000)),
-    ("critico", "Crítico", "star", "Jogos que receberam nota", (10, 50, 100)),
-    ("explorador", "Explorador", "compass", "Gêneros diferentes entre os zerados", (5, 10, 15)),
-    ("multiplataforma", "Multiplataforma", "gamepad-2", "Consoles diferentes entre os zerados", (3, 6, 10)),
-    ("persistente", "Persistente", "mountain", "Horas no seu jogo mais longo", (30, 60, 100)),
-    ("velocista", "Velocista", "zap", "Jogos zerados num mesmo mês", (3, 5, 8)),
-    ("veterano", "Veterano", "calendar-check", "Anos registrando os seus jogos", (1, 3, 5)),
-    ("fila", "Fila em dia", "list-checks", "Jogos que saíram da fila e foram começados", (5, 20, 50)),
-    ("desapegado", "Desapegado", "feather", "Jogos abandonados (largar também é decidir)", (1, 5, 15)),
-    ("de-novo", "De novo!", "repeat", "Rejogadas registradas", (1, 5, 15)),
-)
-
-
-def medal_values(rows, replays=(), activity=(), journey_start=None, today=None) -> dict:
-    today = today or date.today()
-    played = [r for r in rows if r["status"] == "played"]
-    per_month = Counter(r["finished_on"][:7] for r in played if r["finished_on"])
-    longest = max((r["playtime_seconds"] or 0 for r in rows), default=0)
-    start = journey_start or min((catalog.local_day(r["created_at"]) or "9999" for r in rows), default=None)
-    try:
-        years = (today - date.fromisoformat(start)).days // 365 if start else 0
-    except ValueError:
-        years = 0
-    left_queue = {a["game_id"] or a["game_name"] for a in activity
-                  if a["kind"] == "status" and a["from_status"] in QUEUE and a["to_status"] in ("playing", "played")}
-    return {
-        "zerador": len(played),
-        "perfeccionista": sum(1 for r in rows if r["hundred"]),
-        "maratonista": total_seconds(rows, replays) // 3600,
-        "critico": sum(1 for r in rows if r["score"]),
-        "explorador": len({catalog.key(r["genre"]) for r in played if r["genre"]}),
-        "multiplataforma": len({catalog.key(r["console"]) for r in played if r["console"]}),
-        "persistente": longest // 3600,
-        "velocista": max(per_month.values(), default=0),
-        "veterano": max(0, years),
-        "fila": len(left_queue),
-        "desapegado": sum(1 for r in rows if r["status"] == "dropped"),
-        "de-novo": len(replays),
-    }
-
-
-def medals(rows, replays=(), activity=(), journey_start=None, today=None) -> list:
-    values = medal_values(rows, replays, activity, journey_start, today)
-    out = []
-    for key, name, icon, what, goals in MEDALS:
-        value = values[key]
-        tier = sum(1 for goal in goals if value >= goal)
-        target = goals[tier] if tier < len(goals) else None
-        out.append({
-            "key": key, "name": name, "icon": icon, "what": what, "value": value,
-            "tier": tier, "tierName": TIERS[tier], "goals": list(goals), "next": target or 0,
-            "pct": 100 if target is None else round(min(value / target, 1) * 100),
-            "progress": f"{value} de {target}" if target else f"{value} (completa)",
-        })
-    return out
 
 
 # --------------------------------------------------------------------------

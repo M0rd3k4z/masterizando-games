@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import store
+
 RAIZ_QML = Path(__file__).resolve().parent.parent / "qml"
 
 def bug(numero):
@@ -39,3 +41,12 @@ def nomes(s) -> list:
 
 def capas_que_faltam(s) -> int:
     return sum(not s.cover_url(c) for c, in consulta(s, "SELECT cover FROM games WHERE cover IS NOT NULL"))
+
+
+def dados_antigos(s, marco="Marco inventado", quando="2026-01-01", jogo_id=None, **ajustes):
+    """Conquista e perfil, que saíram das telas mas continuam no banco de quem já usava."""
+    with s.db() as db:
+        store.add_achievement(db, marco, quando, jogo_id)
+        for nome, valor in ajustes.items():
+            store.set_setting(db, nome, valor)
+        db.commit()

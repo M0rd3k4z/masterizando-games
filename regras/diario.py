@@ -1,16 +1,14 @@
-"""Diário, resumo do ano, conquistas e medalhas."""
+"""Diário e resumo do ano."""
 from datetime import date
 
 import catalog
 import resumos
 import store
 
-from regras.comum import _date_field, _text
-
 
 class Diario:
     # ------------------------------------------------------------------
-    # Diário, resumo do ano e conquistas
+    # Diário e resumo do ano
     # ------------------------------------------------------------------
     def diary(self, args=None) -> dict:
         args = args or {}
@@ -43,7 +41,6 @@ class Diario:
     def year_summary(self, year=None) -> dict:
         with self.db() as db:
             rows, replays, _activity, queue = self._everything(db)
-            profile = self.profile(db)
             goal_of = lambda y: self.goal(int(y), db) if str(y).isdigit() else 0  # noqa: E731
             years = resumos.summary_years(rows, replays)
             chosen = str(year) if year and str(year) in years else (years[0] if years else str(date.today().year))
@@ -60,7 +57,7 @@ class Diario:
 
         done = len(s["finished"])
         return {
-            "years": years, "year": chosen, "name": profile["name"],
+            "years": years, "year": chosen,
             "finished": done, "hundred": len(s["hundred"]), "dropped": len(s["dropped"]),
             "started": len(s["started"]), "replays": len(s["replays"]),
             "time": catalog.fmt_hours(s["seconds"]), "hasTime": bool(s["seconds"]),
@@ -80,29 +77,3 @@ class Diario:
             "last": small(s["last"], catalog.fmt_date(s["last"]["finished_on"]) if s["last"] else ""),
             "empty": not (done or s["dropped"] or s["started"] or s["hundred"] or s["replays"]),
         }
-
-    def achievements(self) -> list:
-        with self.db() as db:
-            found = store.list_achievements(db)
-        return [{"id": a["id"], "title": a["title"], "date": catalog.fmt_date(a["achieved_on"]),
-                 "game": a["game_name"] or "", "gameId": a["game_id"] or 0, "kind": a["kind"],
-                 "cover": self.cover_url(a["game_cover"])} for a in found]
-
-    def add_achievement(self, title, achieved_on, game_id=0):
-        title = _text(title, 200)
-        if not title:
-            raise ValueError("Escreva a conquista.")
-        when = _date_field(achieved_on)
-        with self.db() as db:
-            if game_id and not db.execute("SELECT 1 FROM games WHERE id = ?", (game_id,)).fetchone():
-                game_id = None
-            store.add_achievement(db, title, when, game_id or None)
-            db.commit()
-
-    def delete_achievement(self, achievement_id):
-        with self.db() as db:
-            row = db.execute("SELECT kind, game_id FROM achievements WHERE id = ?", (achievement_id,)).fetchone()
-            if row and row["kind"] == "hundred" and row["game_id"]:
-                store.update_game(db, row["game_id"], {"hundred": 0, "hundred_on": None})
-            db.execute("DELETE FROM achievements WHERE id = ?", (achievement_id,))
-            db.commit()

@@ -16,10 +16,9 @@ RAIZ = Path(nativo.__file__).parent
 
 TELAS = {
     "início": ("Inicio", "home", {}), "biblioteca": ("Biblioteca", "library", {}), "adicionar": ("Adicionar", "add", {}),
-    "diário": ("Diario", "diary", {}),
-    "conquistas": ("Diario", "diary", {"aba": "conquistas"}), "favoritos": ("Favoritos", "favorites", {}),
+    "diário": ("Diario", "diary", {}), "favoritos": ("Favoritos", "favorites", {}),
     **{f"estatísticas/{a}": ("Estatisticas", "stats", {"aba": a})
-       for a in ("geral", "generos", "consoles", "fila", "medalhas")},
+       for a in ("geral", "generos", "consoles", "fila")},
     "retrospectiva": ("Retrospectiva", "retro", {}), "retrospectiva vazia": ("Retrospectiva", "retro", {"ano": "1999"}),
     **{f"ajustes/{a}": ("Ajustes", "settings", {"aba": a, "abrir": "avancado"}) for a in ("dados", "personalizar", "app")},
 }

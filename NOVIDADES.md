@@ -1,3 +1,9 @@
+# Ainda não publicado
+
+- **Saíram as medalhas, as conquistas e o perfil** (nome, foto, recado e faixa do Início). O topo do Início mostra só os
+  seus totais. O que você já tinha registrado neles não foi apagado: continua no banco e nas cópias de segurança. As
+  conquistas também continuam indo e voltando pela planilha. O selo de 100% de cada jogo fica como estava.
+
 # Novidades do Zerei 1.0
 
 - **Nome novo:** o Backlog Local agora se chama **Zerei**. É o mesmo aplicativo, com os mesmos dados: a pasta deles não
