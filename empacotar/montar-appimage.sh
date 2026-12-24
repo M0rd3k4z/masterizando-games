@@ -12,6 +12,8 @@
 #                  deixaria de abrir em sistemas um pouco mais antigos.
 # As bibliotecas xcb-util (icccm, image, keysyms, render-util, util) são copiadas de XCB_UTIL_DIR
 # (padrão: /usr/lib/x86_64-linux-gnu), porque o Qt precisa delas e instalações enxutas não têm.
+# Todos esses arquivos, já conferidos, são baixados por empacotar/baixar_ferramentas.py para build/ferramentas
+# (as bibliotecas xcb ficam em build/ferramentas/xcb).
 set -eu
 
 parar() { echo "ERRO: $1" >&2; exit 1; }

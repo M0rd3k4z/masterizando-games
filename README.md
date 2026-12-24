@@ -88,7 +88,9 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - Para rodar sem o AppImage: Python 3.10+ com `pip install -r requirements.txt`
   e depois `python nativo.py`.
 - Para rodar os testes: `pip install -r requirements-testes.txt` e depois `python -m pytest`.
-- Para montar o AppImage: `empacotar/montar-appimage.sh` (as instruções estão no começo do arquivo).
+- Para montar o AppImage: primeiro `python3 empacotar/baixar_ferramentas.py`, que baixa as ferramentas em
+  versões fixas para `build/ferramentas` e confere cada uma (com `--lista`, só mostra o que seria baixado).
+  Depois, `empacotar/montar-appimage.sh` (as instruções estão no começo do arquivo).
 
 ## Licenças
 
