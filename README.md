@@ -122,5 +122,5 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
 
 </details>
 
-<sub>Feito com Qt e PySide6 (LGPL-3.0), fontes Figtree e Bricolage Grotesque (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
+<sub>Feito com Qt e PySide6 (LGPL-3.0), fontes Jersey 10, Rajdhani e Oxanium (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
 `recursos/`) e openpyxl (MIT, em `vendor/`).</sub>

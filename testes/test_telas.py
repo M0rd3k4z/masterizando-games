@@ -36,9 +36,11 @@ def test_abrir_o_app_nao_gera_avisos(cheia_ou_vazia):
     assert " WARNING " not in inicio and " ERROR " not in inicio, inicio
 
 
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
 @pytest.mark.parametrize("tela", TELAS)
-def test_tela(cheia_ou_vazia, sem_avisos, tela):
+def test_tela(cheia_ou_vazia, sem_avisos, tela, cara):
     j = sem_avisos(cheia_ou_vazia)
+    j.pedir("cara", {"cara": cara})
     arquivo, pagina, params = TELAS[tela]
     for tamanho in ({"w": 1320, "h": 880}, {"w": 980, "h": 620}):
         j.pedir("tamanho", tamanho)

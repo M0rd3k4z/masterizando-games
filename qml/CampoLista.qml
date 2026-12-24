@@ -78,14 +78,14 @@ Campo {
                     text: d.modelData
                     color: Tema.text
                     font.family: Tema.fonte
-                    font.pixelSize: 14
+                    font.pixelSize: Tema.px(14)
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                 }
-                background: Rectangle { radius: 6; color: d.hovered || lista.currentIndex === d.index ? Tema.surface3 : "transparent" }
+                background: Caixa { radius: 6; color: d.hovered || lista.currentIndex === d.index ? Tema.surface3 : "transparent" }
                 onClicked: c.escolher(d.modelData)
             }
         }
-        background: Rectangle { color: Tema.surface; radius: 12; border.width: 1; border.color: Tema.line2 }
+        background: Caixa { color: Tema.surface; radius: 12; border.width: 1; border.color: Tema.line2 }
     }
 }

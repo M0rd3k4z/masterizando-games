@@ -168,7 +168,7 @@ Item {
                     url: pagina.jogo.cover || ""
                     nome: ""
                     corBase: pagina.jogo.consoleColor || Tema.surface3
-                    opacity: Tema.claro ? .3 : .42
+                    opacity: .42
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -194,7 +194,7 @@ Item {
                     Item { Layout.fillWidth: true }
                     Botao { text: "Anterior"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
                             dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
-                    Rotulo { visible: pagina.nav.total > 0; fraco: true; font.pixelSize: 13; text: pagina.nav.position + " de " + pagina.nav.total }
+                    Rotulo { visible: pagina.nav.total > 0; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
                     Botao { text: "Próximo"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
                             dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
                 }
@@ -224,14 +224,14 @@ Item {
                                 anchors.fill: parent
                                 onDropped: function(drop) { if (drop.hasUrls) pagina.trocarCapa(drop.urls[0].toString()) }
                             }
-                            Rectangle {
+                            Caixa {
                                 anchors.fill: parent
                                 radius: 14
                                 visible: soltar.containsDrag
                                 color: Tema.alfa(Tema.accent, .25)
                                 border.width: 3
                                 border.color: Tema.accent
-                                Rotulo { anchors.centerIn: parent; text: "Solte a imagem aqui"; font.weight: Font.Bold }
+                                Rotulo { anchors.centerIn: parent; text: "Solte a imagem aqui"; font.weight: Tema.peso(Font.Bold) }
                             }
                         }
                         RowLayout {
@@ -258,8 +258,8 @@ Item {
                                 Layout.fillWidth: true
                                 text: pagina.jogo.name || ""
                                 titulo: true
-                                font.pixelSize: 34
-                                font.weight: Font.ExtraBold
+                                font.pixelSize: Tema.px(34)
+                                font.weight: Tema.peso(Font.ExtraBold)
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
@@ -268,7 +268,7 @@ Item {
                         RowLayout {
                             visible: pagina.editando
                             Layout.fillWidth: true
-                            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 14; text: "Cada mudança se salva sozinha." }
+                            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: Tema.px(14); text: "Cada mudança se salva sozinha." }
                             Botao { text: "Pronto"; icone: "check"; tipo: "primario"; dica: "Voltar à leitura (Esc)"; onClicked: pagina.terminar() }
                         }
                         // Nome do jogo: clique para renomear (quebra em várias linhas quando é comprido)
@@ -278,8 +278,9 @@ Item {
                             Layout.fillWidth: true
                             Layout.leftMargin: -8
                             font.family: Tema.fonteTitulo
-                            font.pixelSize: 34
-                            font.weight: Font.ExtraBold
+                            font.variableAxes: Tema.eixosTitulo
+                            font.pixelSize: Tema.px(34)
+                            font.weight: Tema.peso(Font.ExtraBold)
                             color: Tema.text
                             selectionColor: Tema.accent
                             selectedTextColor: Tema.accentInk
@@ -290,7 +291,7 @@ Item {
                             bottomPadding: 2
                             hoverEnabled: true
                             selectByMouse: true
-                            background: Rectangle {
+                            background: Caixa {
                                 radius: 10
                                 color: titulo.activeFocus ? Tema.surface2 : "transparent"
                                 border.width: titulo.activeFocus ? 2 : (titulo.hovered ? 1 : 0)
@@ -324,24 +325,24 @@ Item {
                             Rotulo {
                                 visible: !!pagina.jogo.genre
                                 text: (pagina.jogo.genre || "") + (pagina.jogo.subgenre ? " › " + pagina.jogo.subgenre : "")
-                                color: Tema.text2; font.pixelSize: 14; height: 24; verticalAlignment: Text.AlignVCenter
+                                color: Tema.text2; font.pixelSize: Tema.px(14); height: 24; verticalAlignment: Text.AlignVCenter
                             }
                         }
                         Flow {
                             Layout.fillWidth: true
                             spacing: 10
-                            Rectangle {
+                            Caixa {
                                 visible: !pagina.editando
                                 height: 28; radius: 14; width: linhaSituacao.implicitWidth + 24
                                 readonly property color cor: Tema.statusColor(pagina.jogo.status || "backlog")
-                                color: Tema.alfa(cor, Tema.claro ? .14 : .18)
+                                color: Tema.alfa(cor, .18)
                                 border.width: 1; border.color: cor
                                 Row {
                                     id: linhaSituacao
                                     anchors.centerIn: parent
                                     spacing: 7
-                                    Rectangle { width: 9; height: 9; radius: 5; color: Tema.statusColor(pagina.jogo.status || "backlog"); anchors.verticalCenter: parent.verticalCenter }
-                                    Rotulo { text: pagina.jogo.statusLabel || ""; font.pixelSize: 14; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                                    Rectangle { width: 9; height: 9; radius: 0; color: Tema.statusColor(pagina.jogo.status || "backlog"); anchors.verticalCenter: parent.verticalCenter }
+                                    Rotulo { text: pagina.jogo.statusLabel || ""; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold); anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
                             Nota { visible: !pagina.editando && pagina.jogo.score > 0; height: 28; pequena: false; jogo: pagina.jogo }
@@ -355,27 +356,27 @@ Item {
                                 height: 28
                                 spacing: 7
                                 Selo { anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { visible: !!pagina.jogo.hundredOn; text: "em " + (pagina.jogo.hundredOn || ""); fraco: true; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { visible: !!pagina.jogo.hundredOn; text: "em " + (pagina.jogo.hundredOn || ""); fraco: true; font.pixelSize: Tema.px(13); anchors.verticalCenter: parent.verticalCenter }
                             }
-                            Rectangle {
+                            Caixa {
                                 visible: pagina.jogo.topPosition > 0
                                 height: 28; radius: 8; width: favTxt.implicitWidth + 16
                                 color: Tema.alfa(Tema.gold, .16); border.width: 1; border.color: Tema.alfa(Tema.gold, .5)
-                                Text { id: favTxt; anchors.centerIn: parent; text: pagina.jogo.topPosition + "º nos favoritos"; color: Tema.goldText; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { id: favTxt; anchors.centerIn: parent; text: pagina.jogo.topPosition + "º nos favoritos"; color: Tema.goldText; font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold) }
                                 Clique { nome: "Abrir os favoritos"; raio: 7; onClicked: Nav.go("favorites", {}) }
                             }
-                            Rectangle {
+                            Caixa {
                                 visible: pagina.jogo.queuePos > 0
                                 height: 28; radius: 8; width: filaTxt.implicitWidth + 16
                                 color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
-                                Text { id: filaTxt; anchors.centerIn: parent; text: pagina.jogo.queuePos + "º dos próximos"; color: Tema.accent; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
+                                Text { id: filaTxt; anchors.centerIn: parent; text: pagina.jogo.queuePos + "º dos próximos"; color: Tema.accent; font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold) }
                             }
                             Row {
                                 visible: !!pagina.jogo.idle
                                 height: 28
                                 spacing: 5
                                 Icone { nome: "circle-pause"; cor: Tema.warn; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { text: pagina.jogo.idle || ""; color: Tema.warn; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: pagina.jogo.idle || ""; color: Tema.warn; font.pixelSize: Tema.px(14); anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                         Situacoes {
@@ -402,14 +403,14 @@ Item {
                                     visible: pagina.jogo.progress >= 0
                                     Layout.fillWidth: true
                                     height: 6
-                                    radius: 3
+                                    radius: 0
                                     color: Tema.surface3
-                                    Rectangle { width: parent.width * Math.min(100, pagina.jogo.progress || 0) / 100; height: parent.height; radius: 3; color: Tema.accent }
+                                    Rectangle { width: parent.width * Math.min(100, pagina.jogo.progress || 0) / 100; height: parent.height; radius: 0; color: Tema.accent }
                                 }
                                 Rotulo {
                                     Layout.fillWidth: true
                                     fraco: true
-                                    font.pixelSize: 13
+                                    font.pixelSize: Tema.px(13)
                                     text: pagina.jogo.progress >= 0 ? (pagina.jogo.progress + "% da estimativa, " + pagina.jogo.remaining) : (pagina.jogo.remaining || "")
                                 }
                             }
@@ -424,8 +425,8 @@ Item {
                                 visible: botoesTempo.meu
                                 text: app.stopwatchText
                                 color: botoesTempo.contando ? Tema.accent : Tema.text2
-                                font.pixelSize: 26
-                                font.weight: Font.ExtraBold
+                                font.pixelSize: Tema.px(26)
+                                font.weight: Tema.peso(Font.ExtraBold)
                                 font.features: ({ "tnum": 1 })
                             }
                             Cronometro { id: botoesTempo; jogoId: pagina.jogoId; compacto: false }
@@ -451,7 +452,7 @@ Item {
                                 visible: text !== ""
                                 Layout.fillWidth: true
                                 fraco: true
-                                font.pixelSize: 13
+                                font.pixelSize: Tema.px(13)
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 text: pagina.jogo.queuePos > 0 ? ""
@@ -493,7 +494,7 @@ Item {
                             opacity: pagina.salvo ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 200 } }
                             Icone { nome: "circle-check"; cor: Tema.ok; tamanho: 16 }
-                            Rotulo { text: "Salvo"; color: Tema.ok; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Rotulo { text: "Salvo"; color: Tema.ok; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                         }
                     }
                 }
@@ -539,7 +540,7 @@ Item {
                                 selectionColor: Tema.accent
                                 selectedTextColor: Tema.accentInk
                                 font.family: Tema.fonte
-                                font.pixelSize: 16
+                                font.pixelSize: Tema.px(16)
                                 Accessible.name: "Sua opinião"
                             }
                             RowLayout {
@@ -561,7 +562,7 @@ Item {
                                 placeholderText: pagina.naFila ? "Por que você quer jogar, quem indicou…" : "O que você achou do jogo?"
                                 onEditado: pagina.salvarSeMudou("review", text.trim(), pagina.jogo.review)
                             }
-                            Rotulo { fraco: true; font.pixelSize: 12; text: "Salva sozinho enquanto você escreve." }
+                            Rotulo { fraco: true; font.pixelSize: Tema.px(12); text: "Salva sozinho enquanto você escreve." }
                         }
 
                         Painel {
@@ -577,7 +578,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 14
+                                font.pixelSize: Tema.px(14)
                                 text: pagina.jogo.sessions.length === 0
                                       ? "Cada jogatina que você concluir no cronômetro ou anotar aparece aqui, com o dia e o tempo exato."
                                       : (pagina.jogo.sessions.length === 1 ? "1 jogatina, " : pagina.jogo.sessions.length + " jogatinas, ") + pagina.jogo.sessionsTime + " ao todo. Já está somado no tempo jogado."
@@ -589,8 +590,8 @@ Item {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     spacing: 12
-                                    Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: 14; Layout.preferredWidth: 90 }
-                                    Rotulo { text: vez.modelData.time; font.weight: Font.Bold; Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
+                                    Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: Tema.px(14); Layout.preferredWidth: 90 }
+                                    Rotulo { text: vez.modelData.time; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
                                     Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
                                     Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta jogatina"
                                             onClicked: { apagarVez.alvo = vez.modelData; apagarVez.open() } }
@@ -619,7 +620,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 14
+                                font.pixelSize: Tema.px(14)
                                 text: "Jogou de novo? Registre aqui. A data e o tempo entram no diário e no total de horas, sem mexer na primeira vez."
                             }
                             Repeater {
@@ -633,9 +634,9 @@ Item {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 1
-                                        Rotulo { text: pagina.periodo(rj.modelData); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                        Rotulo { text: pagina.periodo(rj.modelData); font.weight: Tema.peso(Font.DemiBold); Layout.fillWidth: true }
                                         Rotulo { visible: rj.modelData.note !== ""; text: rj.modelData.note; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                                                 elide: Text.ElideNone; color: Tema.text2; font.pixelSize: 14 }
+                                                 elide: Text.ElideNone; color: Tema.text2; font.pixelSize: Tema.px(14) }
                                     }
                                     Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: rejogada.abrir(rj.modelData) }
                                     Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta rejogada"
@@ -662,7 +663,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 14
+                                font.pixelSize: Tema.px(14)
                                 text: pagina.jogo.topPosition > 0 ? "Está em " + pagina.jogo.topPosition + "º nos seus 10 favoritos."
                                       : (pagina.jogo.topFull ? "Os 10 favoritos estão completos." : "Ainda não está nos seus 10 favoritos.")
                             }
@@ -695,8 +696,8 @@ Item {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 0
-                                        Rotulo { text: hist.modelData.text; font.pixelSize: 14; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
-                                        Rotulo { text: hist.modelData.date; fraco: true; font.pixelSize: 12 }
+                                        Rotulo { text: hist.modelData.text; font.pixelSize: Tema.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                                        Rotulo { text: hist.modelData.date; fraco: true; font.pixelSize: Tema.px(12) }
                                     }
                                 }
                             }
@@ -711,7 +712,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 14
+                                font.pixelSize: Tema.px(14)
                                 text: "O jogo sai da biblioteca, mas fica " + pagina.constantes.trashDays + " dias em Ajustes › Removidos recentemente. Dá para desfazer."
                             }
                             Botao {
@@ -778,16 +779,16 @@ Item {
             columns: 2
             columnSpacing: 16
             rowSpacing: 6
-            Rotulo { text: "Começou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Rotulo { text: "Terminou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Rotulo { text: "Começou em"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
+            Rotulo { text: "Terminou em"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
             CampoData { nomeLeitor: "Começou em"; id: rjInicio; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
             CampoData { nomeLeitor: "Terminou em"; id: rjFim; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
-            Rotulo { text: "Tempo desta vez (h : min : s)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
-            Rotulo { text: "Onde jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Rotulo { text: "Tempo desta vez (h : min : s)"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
+            Rotulo { text: "Onde jogou"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
             CampoTempo { nomeLeitor: "Tempo desta vez"; id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1 }
             CampoLista { nomeLeitor: "Onde jogou"; id: rjConsole; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Console"; opcoes: pagina.listas.consoles || [] }
         }
-        Rotulo { text: "Anotação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Rotulo { text: "Anotação"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         AreaTexto { nomeLeitor: "Anotação"; id: rjNota; Layout.fillWidth: true; alturaMinima: 70; placeholderText: "O que mudou desta vez? (opcional)" }
         RowLayout {
             Layout.fillWidth: true

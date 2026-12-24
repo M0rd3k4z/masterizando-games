@@ -1,44 +1,20 @@
 pragma Singleton
 import QtQuick
 
-// Cores e medidas do app. A pessoa escolhe em Ajustes › Personalizar: tema (escuro, claro
-// ou igual ao sistema), fundo do tema escuro, cor de destaque e tamanho das capas.
+// Cores, letras e medidas do app. Existem duas caras, que a pessoa troca pelo botão do topo ou em
+// Ajustes › Personalizar: "retro" (pixel art, fim de tarde) e "futurista" (preto, amarelo e vermelho).
 QtObject {
     id: t
     // definidos pela janela (Main.qml) a partir dos Ajustes
-    property string modo: "dark"
-    property string destaque: "azul"
-    property string fundo: "noite"
+    property string cara: "retro"
     property string capas: "m"
-    readonly property bool claro: modo === "light"
-        || (modo === "auto" && Qt.styleHints.colorScheme === Qt.ColorScheme.Light)
+    readonly property bool retro: cara !== "futurista"
 
-    readonly property var fundos: [
-        { key: "noite", nome: "Noite", bg: "#131826", bgDeep: "#0e121d", surface: "#1a2032", surface2: "#222941", surface3: "#2b3350",
-          line: "#2a3250", line2: "#3a4466", text: "#edf0f7", text2: "#bcc3d6", muted: "#959eb6", faint: "#8790a9", apagado: "#636d8a" },
-        { key: "grafite", nome: "Grafite", bg: "#17181b", bgDeep: "#101113", surface: "#1f2125", surface2: "#282a2f", surface3: "#33363c",
-          line: "#303339", line2: "#454952", text: "#eef0f3", text2: "#c3c7cf", muted: "#9ca0ab", faint: "#8c919c", apagado: "#6a6f7b" },
-        { key: "preto", nome: "Preto", bg: "#08080a", bgDeep: "#000000", surface: "#121215", surface2: "#1a1a1f", surface3: "#25252c",
-          line: "#222228", line2: "#36363f", text: "#f0f0f3", text2: "#c4c4cc", muted: "#9696a2", faint: "#81818e", apagado: "#686874" }
-    ]
-    readonly property var paletaClara: ({ bg: "#f2f4f9", bgDeep: "#e6eaf3", surface: "#ffffff", surface2: "#eef1f7", surface3: "#e3e8f1",
-        line: "#dce1ec", line2: "#c6cedf", text: "#141a2b", text2: "#3b455e", muted: "#5d6680", faint: "#646d87", apagado: "#8c94aa" })
-    readonly property var destaques: [
-        { key: "azul", nome: "Azul", escuro: "#2fb6f0", claro: "#0a8fd1" },
-        { key: "turquesa", nome: "Turquesa", escuro: "#2dd4bf", claro: "#0c8f85" },
-        { key: "verde", nome: "Verde", escuro: "#4ade80", claro: "#15924a" },
-        { key: "dourado", nome: "Dourado", escuro: "#f2c14e", claro: "#a8770f" },
-        { key: "laranja", nome: "Laranja", escuro: "#ff9f45", claro: "#cf6a0a" },
-        { key: "vermelho", nome: "Vermelho", escuro: "#ff6b6b", claro: "#d63a3a" },
-        { key: "rosa", nome: "Rosa", escuro: "#ff7ab8", claro: "#d6337f" },
-        { key: "roxo", nome: "Roxo", escuro: "#b18cff", claro: "#7c4dde" }
-    ]
-    function acha(lista, chave) {
-        for (var i = 0; i < lista.length; ++i) if (lista[i].key === chave) return lista[i]
-        return lista[0]
-    }
-    readonly property var p: claro ? paletaClara : acha(fundos, fundo)
-    readonly property var d: acha(destaques, destaque)
+    readonly property var paletaRetro: ({ bg: "#1a1024", bgDeep: "#120a1a", surface: "#24172f", surface2: "#30203f", surface3: "#45305a",
+        line: "#3d2a4f", line2: "#7a5790", text: "#ffeed6", text2: "#ecd0c6", muted: "#c9a6b8", faint: "#bd9bb0", apagado: "#80658c" })
+    readonly property var paletaFuturista: ({ bg: "#0b0a0d", bgDeep: "#060508", surface: "#160e13", surface2: "#23131b", surface3: "#3b1b26",
+        line: "#4d2230", line2: "#a0324a", text: "#f6f2e4", text2: "#dfd0cc", muted: "#e08f9b", faint: "#cf8b97", apagado: "#7c4c57" })
+    readonly property var p: retro ? paletaRetro : paletaFuturista
 
     // fundo e superfícies
     readonly property color bg: p.bg
@@ -55,23 +31,26 @@ QtObject {
     readonly property color faint: p.faint
     readonly property color apagado: p.apagado      // só para o que está desligado
     // destaque e avisos
-    readonly property color accent: claro ? d.claro : d.escuro
-    readonly property color accentStrong: claro ? Qt.darker(accent, 1.16) : Qt.lighter(accent, 1.16)
-    readonly property color accentInk: claro ? "#ffffff" : "#07121c"
-    readonly property color accentSoft: alfa(accent, claro ? .11 : .14)
-    readonly property color danger: claro ? "#d6334a" : "#ff6b78"
-    readonly property color dangerSoft: claro ? Qt.rgba(214/255, 51/255, 74/255, .09) : Qt.rgba(1, 107/255, 120/255, .12)
-    readonly property color ok: claro ? "#16a34a" : "#4ade80"
-    readonly property color warn: claro ? "#b7791f" : "#f5b84b"
+    readonly property color accent: retro ? "#6ff0b5" : "#fcee0a"
+    readonly property color accentStrong: Qt.lighter(accent, retro ? 1.12 : 1.3)
+    readonly property color accentInk: retro ? "#12301f" : "#0b0a0d"
+    readonly property color accentSoft: alfa(accent, .14)
+    readonly property color titulo: retro ? "#ffc857" : "#ff4a66"        // títulos das seções
+    readonly property color principal: retro ? "#ff7d5c" : "#fcee0a"      // o botão mais importante da tela
+    readonly property color principalInk: retro ? "#1a1024" : "#0b0a0d"
+    readonly property color dado: retro ? "#ffc857" : "#3df2e4"           // números e barras de progresso
+    readonly property color danger: retro ? "#ff8a80" : "#ff5c75"
+    readonly property color dangerSoft: alfa(danger, .14)
+    readonly property color ok: retro ? "#6ff0b5" : "#3df2e4"
+    readonly property color warn: retro ? "#ffc857" : "#ffb02e"
     // dourado do 100%
     readonly property color goldHi: "#fff1bf"
     readonly property color gold: "#f2c14e"
     readonly property color goldLo: "#c98f2a"
     readonly property color goldInk: "#3a2604"
-    readonly property color goldText: claro ? "#a06d12" : "#f2c14e"
+    readonly property color goldText: "#f2c14e"
     // ícone de nota
-    readonly property color star: claro ? "#f5a524" : "#ffc247"
-    readonly property color shadow: claro ? Qt.rgba(20/255, 26/255, 43/255, .10) : Qt.rgba(0, 0, 0, .45)
+    readonly property color star: "#ffc247"
 
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     // Garante que uma cor (de console, por exemplo) apareça sobre o fundo dos painéis.
@@ -79,16 +58,16 @@ QtObject {
         var fundo = 0.2126 * surface.r + 0.7152 * surface.g + 0.0722 * surface.b
         var l = 0.2126 * cor.r + 0.7152 * cor.g + 0.0722 * cor.b
         if (Math.abs(l - fundo) >= 0.1) return cor
-        return claro ? Qt.darker(cor, 1.7) : Qt.tint(cor, Qt.rgba(1, 1, 1, .34))
+        return Qt.tint(cor, Qt.rgba(1, 1, 1, .34))
     }
 
     function statusColor(s) {
         switch (s) {
-        case "played": return claro ? "#16a34a" : "#4ade80"
-        case "playing": return claro ? "#0a8fd1" : "#2fb6f0"
-        case "dropped": return claro ? "#e11d48" : "#ff6b78"
-        case "backlog": return claro ? "#6b7a99" : "#94a3c0"
-        case "wishlist": return claro ? "#8b5cf6" : "#c79bff"
+        case "played": return retro ? "#6ff0b5" : "#3df2e4"
+        case "playing": return retro ? "#ffc857" : "#fcee0a"
+        case "dropped": return retro ? "#ff8a80" : "#ff5c75"
+        case "backlog": return retro ? "#c3a8e0" : "#c9b2b8"
+        case "wishlist": return retro ? "#ff9ad5" : "#ff8cf0"
         }
         return muted
     }
@@ -98,21 +77,30 @@ QtObject {
         return alfa(accent, [0, .28, .5, .75, 1][Math.min(nivel, 4)])
     }
 
-    // tipografia
-    readonly property string fonte: "Figtree"
-    readonly property string fonteTitulo: "Bricolage Grotesque"
-    readonly property int tTexto: 15
-    readonly property int tPequeno: 13
-    readonly property int tMinimo: 12
-    readonly property int tSubtitulo: 18
-    readonly property int tTitulo: 30
+    // tipografia: as letras das duas caras são menores que o normal, por isso os tamanhos passam por px()
+    readonly property string fonte: retro ? "Jersey 10" : "Rajdhani"
+    readonly property string fonteTitulo: retro ? "Jersey 10" : "Oxanium"
+    readonly property var eixosTitulo: retro ? ({}) : ({ "wght": 800 })
+    function px(n) {
+        if (retro) return Math.round(n * (n >= 20 ? 1.34 : 1.48))
+        return Math.round(n * (n >= 20 ? 1 : 1.16))
+    }
+    // a letra de pixel só tem um peso; engrossar por conta própria borra os quadradinhos
+    function peso(w) { return retro ? Font.Normal : (w <= Font.Medium ? Font.Medium : (w === Font.DemiBold ? Font.DemiBold : Font.Bold)) }
+    readonly property int tTexto: px(15)
+    readonly property int tTitulo: px(30)
 
     // medidas
-    readonly property int raioP: 8
     readonly property int raio: 12
     readonly property int raioG: 18
     readonly property int margem: 28
     readonly property int larguraMax: 1280
+    // Os "raios" das telas viram o recorte de cada cara: degrau de pixel no retrô, canto cortado no futurista.
+    function corte(raio, largura, altura) {
+        var menor = Math.min(largura, altura)
+        if (retro) return menor < 14 ? 2 : (raio >= 12 && menor > 60 ? 4 : 3)
+        return Math.round(Math.min(menor * .42, raio >= 12 ? raio * 1.25 : raio))
+    }
     // largura mínima de cada capa na grade da Biblioteca (P, M ou G)
     readonly property int larguraCapa: capas === "p" ? 158 : (capas === "g" ? 248 : 200)
 }

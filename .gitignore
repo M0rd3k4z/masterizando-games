@@ -67,3 +67,6 @@ dist/
 !docs/imagens/estatisticas.webp
 !docs/imagens/diario.webp
 !docs/imagens/claro.webp
+
+# Desenhos das duas caras (feitos por empacotar/desenhar_cena.py, sem nada pessoal)
+!recursos/caras/*.png

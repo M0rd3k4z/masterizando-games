@@ -1,5 +1,10 @@
 # Ainda não publicado
 
+- **Duas caras:** **Retrô**, em pixel art, com uma cena no Início em que o seu jogo aparece na TV (de dia é fim de tarde,
+  das 19h às 6h é noite, e o gato só acorda com o cronômetro contando); e **Futurista**, em preto, amarelo e vermelho.
+  O botão no topo, ao lado de "Adicionar jogo", troca na hora em qualquer tela. Ctrl+T faz o mesmo.
+- **Início novo:** o jogo do momento vem no topo, com o cronômetro grande, e a meta do ano logo ao lado ou embaixo.
+- **Saíram** o tema claro, as cores de destaque e os fundos antigos.
 - **Saíram as medalhas, as conquistas e o perfil** (nome, foto, recado e faixa do Início). O topo do Início mostra só os
   seus totais. O que você já tinha registrado neles não foi apagado: continua no banco e nas cópias de segurança. As
   conquistas também continuam indo e voltando pela planilha. O selo de 100% de cada jogo fica como estava.

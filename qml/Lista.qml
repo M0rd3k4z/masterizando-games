@@ -14,7 +14,7 @@ ComboBox {
     valueRole: "value"
     hoverEnabled: true
     font.family: Tema.fonte
-    font.pixelSize: 14
+    font.pixelSize: Tema.px(14)
     implicitHeight: 40
     leftPadding: 12
     rightPadding: 34
@@ -42,7 +42,7 @@ ComboBox {
         cor: Tema.muted
         tamanho: 16
     }
-    background: Rectangle {
+    background: Caixa {
         radius: 10
         color: cb.destaque ? Qt.tint(Tema.surface2, Tema.alfa(Tema.accent, .16)) : Tema.surface2
         border.width: cb.visualFocus || cb.popup.visible ? 2 : 1
@@ -60,12 +60,12 @@ ComboBox {
             text: typeof d.modelData === "object" ? d.modelData.label : d.modelData
             color: cb.currentIndex === d.index ? Tema.accent : Tema.text
             font.family: Tema.fonte
-            font.pixelSize: 14
-            font.weight: cb.currentIndex === d.index ? Font.Bold : Font.Normal
+            font.pixelSize: Tema.px(14)
+            font.weight: cb.currentIndex === d.index ? Tema.peso(Font.Bold) : Tema.peso(Font.Normal)
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
-        background: Rectangle {
+        background: Caixa {
             color: d.highlighted || d.hovered ? Tema.surface3 : "transparent"
             radius: 6
         }
@@ -82,7 +82,7 @@ ComboBox {
             currentIndex: cb.highlightedIndex
             ScrollIndicator.vertical: ScrollIndicator {}
         }
-        background: Rectangle {
+        background: Caixa {
             color: Tema.surface
             radius: 12
             border.width: 1

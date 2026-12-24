@@ -26,8 +26,8 @@ Item {
                     text: col.modelData.games
                     color: Tema.text2
                     font.family: Tema.fonte
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
+                    font.pixelSize: Tema.px(11)
+                    font.weight: Tema.peso(Font.Bold)
                 }
                 Rectangle {
                     id: barra
@@ -35,7 +35,7 @@ Item {
                     anchors.bottomMargin: 5
                     width: parent.width
                     height: col.modelData.games > 0 ? Math.max(4, col.alturaMax * col.modelData.pct / 100) : 3
-                    radius: 3
+                    radius: 0
                     color: col.modelData.games > 0 ? col.modelData.color : Tema.surface3
                     opacity: sobre.hovered ? 1 : .92
                 }
@@ -46,8 +46,8 @@ Item {
                     text: col.modelData.value
                     color: col.modelData.games > 0 ? Tema.text2 : Tema.faint
                     font.family: Tema.fonte
-                    font.pixelSize: 12
-                    font.weight: col.modelData.value === 11 ? Font.Bold : Font.Normal
+                    font.pixelSize: Tema.px(12)
+                    font.weight: col.modelData.value === 11 ? Tema.peso(Font.Bold) : Tema.peso(Font.Normal)
                 }
                 Loader {
                     active: sobre.hovered

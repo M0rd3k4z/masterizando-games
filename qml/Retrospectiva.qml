@@ -70,7 +70,7 @@ Item {
                 spacing: 0
                 Layout.fillWidth: true
                 Layout.rightMargin: controles.width
-                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold; Layout.fillWidth: true }
+                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold); Layout.fillWidth: true }
                 Rotulo { text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
 
@@ -113,10 +113,10 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             spacing: 2
-                            Rotulo { text: modelData.big; font.pixelSize: 34; font.weight: Font.ExtraBold; titulo: true; color: Tema.accent }
-                            Rotulo { text: modelData.label; font.pixelSize: 14; font.weight: Font.Bold }
+                            Rotulo { text: modelData.big; font.pixelSize: Tema.px(34); font.weight: Tema.peso(Font.ExtraBold); titulo: true; color: Tema.accent }
+                            Rotulo { text: modelData.label; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold) }
                             Item { Layout.fillHeight: true }
-                            Rotulo { text: modelData.sub; fraco: true; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                            Rotulo { text: modelData.sub; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true; wrapMode: Text.WordWrap }
                         }
                     }
                 }
@@ -128,7 +128,7 @@ Item {
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 color: Tema.text2
-                font.pixelSize: 14
+                font.pixelSize: Tema.px(14)
                 text: {
                     var a = pagina.ano, partes = []
                     if (a.dropped) partes.push(pagina.plural(a.dropped, "abandonado", "abandonados"))
@@ -149,7 +149,7 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     fraco: true
-                    font.pixelSize: 13
+                    font.pixelSize: Tema.px(13)
                     text: pagina.r.busiestMonth
                           ? pagina.r.busiestMonthCount > 1
                           ? "Seus meses mais intensos foram " + pagina.r.busiestMonth + ", com " + pagina.plural(pagina.r.busiestMonthGames, "jogo zerado", "jogos zerados") + " em cada."
@@ -171,7 +171,7 @@ Item {
                             Rotulo {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: modelData.games > 0 ? modelData.games : ""
-                                font.pixelSize: 12; font.weight: Font.Bold
+                                font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold)
                                 color: modelData.top ? Tema.accent : Tema.text2
                             }
                             Item {
@@ -182,7 +182,7 @@ Item {
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
                                     height: Math.max(modelData.games > 0 ? 6 : 2, parent.height * modelData.pct / 100)
-                                    radius: 4
+                                    radius: 0
                                     color: modelData.games > 0 ? Tema.accent : Tema.surface3
                                     opacity: modelData.top ? 1 : (modelData.games > 0 ? 0.5 : 0.6)
                                     ToolTip.visible: barra.hovered
@@ -194,7 +194,7 @@ Item {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: modelData.label
                                 fraco: true
-                                font.pixelSize: 12
+                                font.pixelSize: Tema.px(12)
                             }
                         }
                     }
@@ -233,9 +233,9 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4
-                                Rotulo { text: pagina.r.best ? pagina.r.best.name : ""; titulo: true; font.pixelSize: 18; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Rotulo { text: pagina.r.best ? pagina.r.best.name : ""; titulo: true; font.pixelSize: Tema.px(18); font.weight: Tema.peso(Font.DemiBold); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                 Nota { jogo: pagina.r.best || ({}); pequena: false }
-                                Rotulo { text: pagina.r.best ? ("zerado em " + pagina.r.best.date + (pagina.r.best.time ? " · " + pagina.r.best.time : "")) : ""; fraco: true; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Rotulo { text: pagina.r.best ? ("zerado em " + pagina.r.best.date + (pagina.r.best.time ? " · " + pagina.r.best.time : "")) : ""; fraco: true; font.pixelSize: Tema.px(13); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             }
                         }
                     }
@@ -271,7 +271,7 @@ Item {
                         delegate: RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Rotulo { text: (index + 1) + "."; font.weight: Font.Bold; color: Tema.accent; Layout.preferredWidth: 22 }
+                            Rotulo { text: (index + 1) + "."; font.weight: Tema.peso(Font.Bold); color: Tema.accent; Layout.preferredWidth: 22 }
                             Capa { Layout.preferredWidth: 30; Layout.preferredHeight: 45; raio: 5; url: modelData.cover || ""; nome: ""
                                    corBase: modelData.consoleColor || Tema.surface3 }
                             Rotulo { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight
@@ -339,7 +339,7 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
                 Icone { nome: "gamepad-2"; cor: Tema.muted; tamanho: 16; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Zerei"; color: Tema.muted; font.family: Tema.fonteTitulo; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Zerei"; color: Tema.muted; font.family: Tema.fonteTitulo; font.variableAxes: Tema.eixosTitulo; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold); anchors.verticalCenter: parent.verticalCenter }
             }
         }
         }
@@ -370,7 +370,7 @@ Item {
             visible: pagina.r.memories.length > 0
             titulo: "Memórias"
             icone: "pen-line"
-            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 13
+            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: Tema.px(13)
                 text: "Trechos das suas opiniões sobre os jogos que você zerou neste ano." }
             Repeater {
                 model: pagina.r.memories
@@ -378,9 +378,9 @@ Item {
                     Layout.fillWidth: true
                     spacing: 4
                     Rotulo { text: "“" + modelData.text + (modelData.text.length >= 320 ? "…" : "") + "”"
-                             wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: 16; font.italic: true; lineHeight: 1.3 }
+                             wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: Tema.px(16); font.italic: true; lineHeight: 1.3 }
                     Rotulo { text: "— " + modelData.name + (modelData.score ? " · " + modelData.score : "")
-                             fraco: true; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
+                             fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true; elide: Text.ElideRight }
                 }
             }
         }

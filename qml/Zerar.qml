@@ -43,11 +43,11 @@ Janela {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
-            Rotulo { text: "Finalizado em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Rotulo { text: "Finalizado em"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
             CampoData { nomeLeitor: "Finalizado em"; id: fim; Layout.fillWidth: true }
-            Rotulo { text: "Tempo jogado (horas : minutos : segundos)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Rotulo { text: "Tempo jogado (horas : minutos : segundos)"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
             CampoTempo { nomeLeitor: "Tempo jogado"; id: tempo; Layout.fillWidth: true }
-            Rotulo { text: "Nota"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Rotulo { text: "Nota"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
             Notas { tamanho: 28; nota: z.nota; onEscolhida: function(n) { z.nota = n } }
             Interruptor { id: cem; dourado: true; text: "Fiz 100%"; Layout.topMargin: 6 }
         }

@@ -66,14 +66,14 @@ def log_qt_messages(log):
     return handler
 
 
-def apply_palette(app, light: bool) -> None:
-    """Cores das janelas do próprio Qt (abrir/salvar arquivo, avisos) combinando com o tema do app."""
+def apply_palette(app, face: str) -> None:
+    """Cores das janelas do próprio Qt (abrir/salvar arquivo, avisos) combinando com a cara do app."""
     from PySide6.QtGui import QColor, QPalette
-    colors = ({"window": "#f2f4f9", "base": "#ffffff", "alt": "#eef1f7", "text": "#141a2b", "button": "#e3e8f1",
-               "mid": "#c6cedf", "accent": "#0a8fd1", "accentText": "#ffffff", "off": "#8c94aa"}
-              if light else
-              {"window": "#1a2032", "base": "#131826", "alt": "#222941", "text": "#edf0f7", "button": "#2b3350",
-               "mid": "#3a4466", "accent": "#2fb6f0", "accentText": "#03202e", "off": "#636d8a"})
+    colors = ({"window": "#160e13", "base": "#0b0a0d", "alt": "#23131b", "text": "#f6f2e4", "button": "#3b1b26",
+               "mid": "#a0324a", "accent": "#fcee0a", "accentText": "#0b0a0d", "off": "#7c4c57"}
+              if face == "futurista" else
+              {"window": "#24172f", "base": "#1a1024", "alt": "#30203f", "text": "#ffeed6", "button": "#45305a",
+               "mid": "#7a5790", "accent": "#6ff0b5", "accentText": "#12301f", "off": "#80658c"})
     palette = QPalette()
     roles = QPalette.ColorRole
     for role, key in ((roles.Window, "window"), (roles.Base, "base"), (roles.AlternateBase, "alt"),
@@ -99,20 +99,19 @@ def build_ui(app, svc):
     for font in sorted((BASE_DIR / "fontes").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(font))
     ui_font = app.font()
-    ui_font.setFamily("Figtree")
+    ui_font.setFamily("Rajdhani")     # janelas do próprio Qt: a letra de pixel cansaria numa lista de arquivos
     ui_font.setPixelSize(15)
     app.setFont(ui_font)
     bridge = ponte.Ponte(svc)
 
     def repaint_widgets():
-        mode = bridge.ui.get("theme", "dark")
-        light = mode == "light" or (mode == "auto" and app.styleHints().colorScheme() == Qt.ColorScheme.Light)
-        apply_palette(app, light)
+        apply_palette(app, bridge.ui.get("cara", "retro"))
 
     repaint_widgets()
     bridge.uiChanged.connect(repaint_widgets)
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icone", ponte.IconProvider())
+    engine.addImageProvider("moldura", ponte.FrameProvider())
     engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir))
     engine.rootContext().setContextProperty("app", bridge)
     engine.addImportPath(str(BASE_DIR / "qml"))

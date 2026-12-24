@@ -27,15 +27,15 @@ Item {
                     text: aba.modelData.label
                     color: aba.marcada ? Tema.text : (area.containsMouse ? Tema.text2 : Tema.muted)
                     font.family: Tema.fonte
-                    font.pixelSize: 15
-                    font.weight: aba.marcada ? Font.Bold : Font.Medium
+                    font.pixelSize: Tema.px(15)
+                    font.weight: aba.marcada ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium)
                 }
                 Rectangle {
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width - 16
                     height: 3
-                    radius: 2
+                    radius: 0
                     color: Tema.accent
                     visible: aba.marcada
                 }

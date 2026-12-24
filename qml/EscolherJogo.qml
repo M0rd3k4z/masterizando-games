@@ -42,7 +42,7 @@ Janela {
             model: j.jogos
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
-            delegate: Rectangle {
+            delegate: Caixa {
                 id: linha
                 required property var modelData
                 required property int index
@@ -61,15 +61,15 @@ Janela {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        Rotulo { text: linha.modelData.name; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        Rotulo { text: linha.modelData.name; font.weight: Tema.peso(Font.DemiBold); Layout.fillWidth: true }
                         RowLayout {
                             spacing: 6
-                            Rectangle { width: 7; height: 7; radius: 4; color: Tema.statusColor(linha.modelData.status) }
+                            Rectangle { width: 7; height: 7; radius: 0; color: Tema.statusColor(linha.modelData.status) }
                             Rotulo { text: linha.modelData.statusLabel + (linha.modelData.console ? ", " + linha.modelData.console : "")
-                                     fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
+                                     fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
                         }
                     }
-                    Rotulo { visible: linha.modelData.estimate !== "" && j.escopo === "queue"; text: linha.modelData.estimate; fraco: true; font.pixelSize: 13 }
+                    Rotulo { visible: linha.modelData.estimate !== "" && j.escopo === "queue"; text: linha.modelData.estimate; fraco: true; font.pixelSize: Tema.px(13) }
                     Icone { visible: linha.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 15 }
                     Nota { visible: j.escopo !== "queue" && linha.modelData.score > 0; jogo: linha.modelData; larguraNome: 84 }
                 }
@@ -79,7 +79,7 @@ Janela {
     Rotulo {
         Layout.fillWidth: true
         fraco: true
-        font.pixelSize: 13
+        font.pixelSize: Tema.px(13)
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
         text: j.jogos.length === 0 ? j.vazio

@@ -144,7 +144,7 @@ Item {
                 Layout.fillWidth: true
                 ColumnLayout {
                     spacing: 2
-                    Rotulo { text: "Adicionar jogo"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                    Rotulo { text: "Adicionar jogo"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
                     Rotulo { text: "Só o nome é obrigatório. Os campos mudam conforme a situação."; fraco: true }
                 }
                 Item { Layout.fillWidth: true }
@@ -161,7 +161,7 @@ Item {
                     Layout.preferredWidth: 240
                     Layout.maximumWidth: 240
                     spacing: 8
-                    Rectangle {
+                    Caixa {
                         Layout.preferredWidth: 240
                         Layout.preferredHeight: 360
                         radius: 14
@@ -183,14 +183,14 @@ Item {
                             width: parent.width - 40
                             spacing: 8
                             Icone { Layout.alignment: Qt.AlignHCenter; nome: "image-plus"; cor: Tema.accent; tamanho: 30 }
-                            Rotulo { Layout.alignment: Qt.AlignHCenter; text: "Capa"; font.weight: Font.Bold }
+                            Rotulo { Layout.alignment: Qt.AlignHCenter; text: "Capa"; font.weight: Tema.peso(Font.Bold) }
                             Rotulo {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 13
+                                font.pixelSize: Tema.px(13)
                                 text: "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
                             }
                         }
@@ -224,11 +224,11 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        Rotulo { text: "Nome do jogo"; font.weight: Font.DemiBold }
+                        Rotulo { text: "Nome do jogo"; font.weight: Tema.peso(Font.DemiBold) }
                         Campo { nomeLeitor: "Nome do jogo";
                             id: nome
                             Layout.fillWidth: true
-                            font.pixelSize: 17
+                            font.pixelSize: Tema.px(17)
                             implicitHeight: 46
                             maximumLength: 200
                             placeholderText: "Ex.: Hollow Knight"
@@ -239,7 +239,7 @@ Item {
                         }
                         Repeater {
                             model: pagina.parecidos
-                            Rectangle {
+                            Caixa {
                                 id: parecido
                                 required property var modelData
                                 Layout.fillWidth: true
@@ -257,7 +257,7 @@ Item {
                                     Icone { visible: parecido.modelData.exact; nome: "triangle-alert"; cor: Tema.warn; tamanho: 16 }
                                     Rotulo {
                                         Layout.fillWidth: true
-                                        font.pixelSize: 14
+                                        font.pixelSize: Tema.px(14)
                                         text: (parecido.modelData.exact ? "Já está na biblioteca: " : "Parecido: ") + parecido.modelData.name
                                               + " (" + parecido.modelData.status + (parecido.modelData.console ? ", " + parecido.modelData.console : "") + ")"
                                     }
@@ -270,14 +270,14 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Rotulo { text: "Situação"; font.weight: Font.DemiBold }
+                        Rotulo { text: "Situação"; font.weight: Tema.peso(Font.DemiBold) }
                         Situacoes {
                             Layout.fillWidth: true
                             lista: pagina.constantes.statuses
                             atual: pagina.situacao
                             onEscolhida: function(k) { pagina.escolherSituacao(k) }
                         }
-                        Rotulo { text: pagina.dicas[pagina.situacao] || ""; fraco: true; font.pixelSize: 13 }
+                        Rotulo { text: pagina.dicas[pagina.situacao] || ""; fraco: true; font.pixelSize: Tema.px(13) }
                     }
 
                     CamposJogo {

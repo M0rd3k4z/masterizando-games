@@ -18,7 +18,7 @@ Popup {
     padding: 24
     closePolicy: fechaFora ? (Popup.CloseOnEscape | Popup.CloseOnPressOutside) : Popup.CloseOnEscape
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }
-    background: Rectangle { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
+    background: Caixa { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
     contentItem: ColumnLayout {
         id: corpo
         spacing: 14
@@ -28,8 +28,8 @@ Popup {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Rotulo { text: j.titulo; titulo: true; font.pixelSize: 21; font.weight: Font.Bold; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2 }
-                Rotulo { visible: j.subtitulo !== ""; text: j.subtitulo; fraco: true; font.pixelSize: 14; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                Rotulo { text: j.titulo; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                Rotulo { visible: j.subtitulo !== ""; text: j.subtitulo; fraco: true; font.pixelSize: Tema.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
             }
             Botao { compacto: true; tipo: "fantasma"; icone: "x"; dica: "Fechar (Esc)"; Layout.alignment: Qt.AlignTop; onClicked: j.close() }
         }

@@ -13,8 +13,8 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
-from PySide6.QtGui import QBrush, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
+from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
+from PySide6.QtGui import QBrush, QColor, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath, QPolygonF
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
@@ -118,11 +118,59 @@ class IconProvider(QQuickImageProvider):
         return image
 
 
+def _outline(shape, cut, x, y, width, height) -> QPainterPath:
+    """Contorno de uma caixa: "r" = cantos em degrau (retrô), "f" = canto de baixo à direita cortado (futurista)."""
+    right, bottom = x + width, y + height
+    cut = max(0, min(cut, width / 2, height / 2))
+    if shape == "r":
+        points = [(x + cut, y), (right - cut, y), (right - cut, y + cut), (right, y + cut), (right, bottom - cut),
+                  (right - cut, bottom - cut), (right - cut, bottom), (x + cut, bottom), (x + cut, bottom - cut),
+                  (x, bottom - cut), (x, y + cut), (x + cut, y + cut)]
+    else:
+        points = [(x, y), (right, y), (right, bottom - cut), (right - cut, bottom), (x, bottom)]
+    path = QPainterPath()
+    path.addPolygon(QPolygonF([QPointF(*p) for p in points]))
+    path.closeSubpath()
+    return path
+
+
+class FrameProvider(QQuickImageProvider):
+    """image://moldura/<r|f>/<corte>/<espessura>/<largura>/<fundo>/<borda> -> caixa desenhada no tamanho pedido."""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, ident, size, requested):
+        shape, cut, thick, logical, fill, edge = ident.split("/")
+        width, height = max(1, requested.width()), max(1, requested.height())
+        scale = width / max(1, int(logical))          # a tela ampliada pede uma imagem maior
+        cut, thick = float(cut) * scale, float(thick) * scale
+        if shape == "r":
+            cut, thick = round(cut), round(thick)
+        out = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+        out.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(out)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, shape == "f")
+        outer = _outline(shape, cut, 0, 0, width, height)
+        if thick > 0:
+            inner_cut = cut if shape == "r" else max(0, cut - thick * .586)
+            inner = _outline(shape, inner_cut, thick, thick, max(1, width - 2 * thick), max(1, height - 2 * thick))
+            painter.fillPath(outer.subtracted(inner), QColor("#" + edge))
+            painter.fillPath(inner, QColor("#" + fill))
+        else:
+            painter.fillPath(outer, QColor("#" + fill))
+        painter.end()
+        if size is not None:
+            size.setWidth(width)
+            size.setHeight(height)
+        return out
+
+
 class CoverProvider(QQuickImageProvider):
-    """image://capa/<raio ÷ largura>/<desfoque>/<arquivo> -> capa no tamanho pedido, com cantos redondos.
+    """image://capa/<corte ÷ largura>/<desfoque>/<arquivo> -> capa no tamanho pedido, com o canto cortado.
 
     Fazer isso aqui (e não com efeitos do QML) funciona em qualquer placa de vídeo,
-    inclusive no modo de desenho por software. Um raio enorme recorta em círculo (foto do perfil).
+    inclusive no modo de desenho por software. Corte 0 (retrô) deixa a imagem inteira.
     """
 
     def __init__(self, covers_dir: Path):
@@ -134,7 +182,7 @@ class CoverProvider(QQuickImageProvider):
         if len(parts) != 3:
             return QImage()
         try:
-            radius, blur, name = float(parts[0] or 0), int(parts[1] or 0), parts[2].split("?")[0]
+            cut, blur, name = float(parts[0] or 0), int(parts[1] or 0), parts[2].split("?")[0]
         except ValueError:
             return QImage()
         path = (self.covers_dir / name).resolve()
@@ -171,12 +219,9 @@ class CoverProvider(QQuickImageProvider):
         painter = QPainter(out)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        if radius > 0:
+        if cut > 0:
             # pintar a forma com a imagem deixa a borda lisa; recortar (setClipPath) deixava serrilhada
-            radius = min(radius * width, width / 2, height / 2)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QBrush(image))
-            painter.drawRoundedRect(QRectF(0, 0, width, height), radius, radius)
+            painter.fillPath(_outline("f", cut * width, 0, 0, width, height), QBrush(image))
         else:
             painter.drawImage(0, 0, image)
         painter.end()

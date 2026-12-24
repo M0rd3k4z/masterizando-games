@@ -58,7 +58,7 @@ RowLayout {
             ano = Math.floor(total / 12)
             mes = total - ano * 12
         }
-        background: Rectangle { color: Tema.surface; radius: 14; border.width: 1; border.color: Tema.line2 }
+        background: Caixa { color: Tema.surface; radius: 14; border.width: 1; border.color: Tema.line2 }
         contentItem: ColumnLayout {
             spacing: 8
             RowLayout {
@@ -68,7 +68,7 @@ RowLayout {
                 Rotulo {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    font.weight: Font.Bold
+                    font.weight: Tema.peso(Font.Bold)
                     text: ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][calendario.mes] + " de " + calendario.ano
                 }
                 Botao { compacto: true; tipo: "fantasma"; icone: "chevron-right"; dica: "Mês seguinte"; onClicked: calendario.andar(1) }
@@ -82,7 +82,7 @@ RowLayout {
                     text: shortName.slice(0, 3)
                     color: Tema.muted
                     font.family: Tema.fonte
-                    font.pixelSize: 12
+                    font.pixelSize: Tema.px(12)
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
@@ -93,7 +93,7 @@ RowLayout {
                 locale: Qt.locale("pt_BR")
                 Layout.fillWidth: true
                 implicitWidth: 300
-                delegate: Rectangle {
+                delegate: Caixa {
                     required property var model
                     implicitWidth: 38
                     implicitHeight: 32
@@ -105,8 +105,8 @@ RowLayout {
                         text: parent.model.day
                         color: Tema.text
                         font.family: Tema.fonte
-                        font.pixelSize: 13
-                        font.weight: parent.model.today ? Font.Bold : Font.Normal
+                        font.pixelSize: Tema.px(13)
+                        font.weight: parent.model.today ? Tema.peso(Font.Bold) : Tema.peso(Font.Normal)
                     }
                     MouseArea {
                         id: area

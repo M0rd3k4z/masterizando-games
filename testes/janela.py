@@ -63,6 +63,9 @@ class Janela:
         self.janela.grabWindow()      # termina de arrumar a tela: num computador ocupado o botão ainda mudava de lugar
         botao = next(i for i in self.itens() if i.isVisible() and i.metaObject().className().startswith("Botao_QML")
                      and str(i.property("text")).startswith(texto))
+        self.clicar_em(botao)
+
+    def clicar_em(self, botao):
         centro = botao.mapToScene(QPointF(botao.width() / 2, botao.height() / 2))
         QTest.mouseClick(self.janela, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
                          QPoint(int(centro.x()), int(centro.y())))
