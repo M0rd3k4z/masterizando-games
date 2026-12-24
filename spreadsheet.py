@@ -617,6 +617,9 @@ def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
         known_replays.add(mark)
         report["replays"] += 1
 
+    # Quem deixou de estar na fila sai de Próximos, como na edição normal (set_queue só aceita jogos da fila).
+    store.set_queue(db, store.queue_ids(db))
+
     # Próximos: a ordem da planilha vale quando o app ainda não tem fila (ou quando a planilha manda).
     current_queue = store.queue_ids(db)
     if parsed.queue and (overwrite or not current_queue):
