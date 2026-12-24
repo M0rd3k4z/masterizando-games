@@ -1,4 +1,4 @@
-# Backlog Local: regras para trabalhar neste projeto
+# Zerei: regras para trabalhar neste projeto
 
 App pessoal de Linux para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quick/QML), SQLite e openpyxl (em `vendor/`).
 
@@ -17,11 +17,12 @@ App pessoal de Linux para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quic
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("7.1") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("1.0") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
 - `servico.py` abre os dados e junta as regras; cada assunto é um arquivo em `regras/` (uma classe por arquivo, todas somadas em `Servico`). O que mais de um assunto usa fica em `regras/comum.py`, inclusive `VERSION`.
+- O app já se chamou Backlog Local (até a 7.1; a 1.0 veio depois dela). A pasta `backlog-local`, o `backlog.db`, as variáveis `BACKLOG_*` e o identificador do atalho mantêm o nome antigo de propósito: trocar faria o app não achar os dados.
 - Pasta nova com código do app precisa entrar na cópia de `empacotar/montar-appimage.sh`.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
 

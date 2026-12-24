@@ -19,7 +19,7 @@ from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, AUTO_BACKUP_PREFIX
 class Copias:
     # Cópia de segurança -------------------------------------------------
     def backup_name(self):
-        return f"backlog-copia-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
+        return f"zerei-copia-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
 
     def make_backup(self, dest, remember=True) -> dict:
         """Grava com nome provisório ao lado do destino, confere e só então troca o nome.
@@ -119,7 +119,7 @@ class Copias:
                 elif head == b"SQLite format 3\x00":
                     found = {"db": source, "covers": None}
                 else:
-                    raise ValueError("Escolha uma cópia .zip do Backlog Local (ou um arquivo .db).")
+                    raise ValueError("Escolha uma cópia .zip do Zerei (ou um arquivo .db).")
                 backup.check_db(found["db"])      # só troca alguma coisa depois de conferir a cópia
                 if had_games:
                     previous = self.backups_dir / f"backlog-antes-de-restaurar-{datetime.now():%Y-%m-%d_%H%M%S}.zip"

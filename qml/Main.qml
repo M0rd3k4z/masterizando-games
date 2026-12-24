@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "Backlog Local"
+    title: "Zerei"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -38,8 +38,9 @@ ApplicationWindow {
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
-    readonly property bool estreita: width < (contando ? 1450 : 1230)      // some o nome do app
     readonly property bool apertada: width < (contando ? 1270 : 1110)      // o menu fica só com os ícones
+    // some o nome do app: falta lugar com o menu escrito, e de novo na janela bem pequena
+    readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : (contando ? 1370 : 1150))
     readonly property bool comNomeSorteio: width >= (contando ? 1480 : 1290)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
@@ -208,8 +209,9 @@ ApplicationWindow {
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
             Rotulo {
+                objectName: "nomeDoApp"
                 visible: !janela.estreita
-                text: "Backlog Local"
+                text: "Zerei"
                 titulo: true
                 font.pixelSize: 19
                 font.weight: Font.ExtraBold

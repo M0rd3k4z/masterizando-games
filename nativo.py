@@ -1,4 +1,4 @@
-"""Backlog Local: abre a janela do app (Qt nativo, sem navegador).
+"""Zerei: abre a janela do app (Qt nativo, sem navegador).
 
 Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local
 (a mesma pasta das versões anteriores, então nada precisa ser copiado).
@@ -17,7 +17,7 @@ import shutil  # noqa: E402
 import threading  # noqa: E402
 from logging.handlers import RotatingFileHandler  # noqa: E402
 
-APP_KEY = "backlog-local"
+APP_KEY = "backlog-local"      # nome antigo de propósito: é por ele que as versões se reconhecem
 # O AppImage é montado numa pasta com nome diferente a cada abertura, então o cache de telas
 # do Qt nunca seria reaproveitado e só encheria ~/.cache. As telas carregam direto (uns 50 ms).
 os.environ.setdefault("QML_DISABLE_DISK_CACHE", "1")
@@ -135,7 +135,7 @@ def _clean_old_qml_cache():
 
 
 NO_ANSWER = "sem resposta"
-ALREADY_OPEN = ("O Backlog Local já está aberto, mas não respondeu.\n\n"
+ALREADY_OPEN = ("O Zerei já está aberto, mas não respondeu.\n\n"
                 "Espere um instante e tente de novo. Se a janela estiver travada ou for de uma versão anterior, "
                 "feche-a e abra o aplicativo outra vez.")
 
@@ -144,7 +144,7 @@ def _hand_over(server_name, wait_ms) -> str:
     """Se o app já está aberto, pede para ele mostrar a janela.
 
     Devolve "" se o app não está aberto, a versão de quem respondeu ou NO_ANSWER quando há um app aberto que
-    não disse quem é: ou ele está travado, ou é uma versão de antes da 7.0 (que não sabe responder).
+    não disse quem é: ou ele está travado, ou é uma versão de antes da 7.0 da numeração antiga (que não sabe responder).
     """
     from PySide6.QtNetwork import QLocalSocket
     socket = QLocalSocket()
@@ -183,7 +183,7 @@ def main() -> int:
         from PySide6.QtWidgets import QApplication, QMessageBox
     except Exception as exc:  # noqa: BLE001 - sem o Qt não existe janela: avisa por outros meios
         log.exception("O Qt não carregou")
-        desktop.show_error("Backlog Local", "O aplicativo não conseguiu abrir a janela neste computador.\n\n"
+        desktop.show_error("Zerei", "O aplicativo não conseguiu abrir a janela neste computador.\n\n"
                            f"Detalhe: {exc}\n\nO registro fica em {data_dir / 'backlog.log'}")
         return 1
 
@@ -194,7 +194,7 @@ def main() -> int:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
     app.setApplicationName("BacklogLocal")
-    app.setApplicationDisplayName("Backlog Local")
+    app.setApplicationDisplayName("Zerei")
     app.setOrganizationName("BacklogLocal")
     app.setDesktopFileName(APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
@@ -234,7 +234,7 @@ def main() -> int:
         if answer == NO_ANSWER:
             # Os dois usariam os mesmos dados: não podem ficar abertos juntos.
             log.info("Já há um aplicativo aberto que não respondeu; este não abriu")
-            QMessageBox.information(None, "Backlog Local", ALREADY_OPEN)
+            QMessageBox.information(None, "Zerei", ALREADY_OPEN)
         else:
             log.info("Já estava aberto (versão %s): janela trazida para a frente", answer)
         return True
@@ -267,7 +267,7 @@ def main() -> int:
         svc = servico.Servico(data_dir)
     except Exception as exc:  # noqa: BLE001 - mostrar o erro para a pessoa, sem terminal
         log.exception("Falha ao abrir os dados")
-        QMessageBox.critical(None, "Backlog Local", f"Não consegui abrir os dados em {data_dir}.\n\n"
+        QMessageBox.critical(None, "Zerei", f"Não consegui abrir os dados em {data_dir}.\n\n"
                              f"Motivo: {erros.explicar(exc) or 'está no arquivo backlog.log, nessa pasta'}.\n\n"
                              "As cópias automáticas ficam na pasta “backups” dessa mesma pasta.")
         return 1
@@ -275,7 +275,7 @@ def main() -> int:
     engine, bridge = build_ui(app, svc)
     if not engine.rootObjects():
         log.error("A tela principal não abriu")
-        QMessageBox.critical(None, "Backlog Local", "A janela do app não abriu. Veja o arquivo backlog.log "
+        QMessageBox.critical(None, "Zerei", "A janela do app não abriu. Veja o arquivo backlog.log "
                                                     f"na pasta {data_dir}.")
         return 1
     window = engine.rootObjects()[0]
@@ -284,7 +284,7 @@ def main() -> int:
         # Placa de vídeo sem suporte: na próxima vez o app abre desenhando por software.
         log.error("Erro de vídeo (%s); próxima abertura usa desenho por software", message)
         render_flag.write_text("1", encoding="utf-8")
-        QMessageBox.warning(None, "Backlog Local", "A placa de vídeo não conseguiu desenhar a janela. "
+        QMessageBox.warning(None, "Zerei", "A placa de vídeo não conseguiu desenhar a janela. "
                                                    "Abra o app de novo: ele vai usar um modo compatível.")
         app.quit()
 
@@ -342,7 +342,7 @@ def main() -> int:
             app.quit()
         QTimer.singleShot(int(os.environ.get("BACKLOG_SCREENSHOT_DELAY", "1500")), shot)
 
-    log.info("Backlog Local %s aberto (dados em %s)", servico.VERSION, data_dir)
+    log.info("Zerei %s aberto (dados em %s)", servico.VERSION, data_dir)
     code = app.exec()
     # Fecha as telas antes da ponte, para nenhuma tela procurar a ponte que já saiu.
     import shiboken6

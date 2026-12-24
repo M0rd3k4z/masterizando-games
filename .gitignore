@@ -57,3 +57,13 @@ dist/
 .idea/
 .vscode/
 .claude/settings.local.json
+
+# Imagens do LEIA-ME: jogos, capas e pessoa inventados. Cada uma entra pelo nome.
+!docs/imagens/faixa.webp
+!docs/imagens/inicio.webp
+!docs/imagens/biblioteca.webp
+!docs/imagens/jogo.webp
+!docs/imagens/retrospectiva.webp
+!docs/imagens/estatisticas.webp
+!docs/imagens/diario.webp
+!docs/imagens/claro.webp

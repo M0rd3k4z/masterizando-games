@@ -339,7 +339,7 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
                 Icone { nome: "gamepad-2"; cor: Tema.muted; tamanho: 16; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Backlog Local"; color: Tema.muted; font.family: Tema.fonteTitulo; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Zerei"; color: Tema.muted; font.family: Tema.fonteTitulo; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
             }
         }
         }

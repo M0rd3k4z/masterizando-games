@@ -516,7 +516,7 @@ Item {
                                 return o
                             })
                             onEscolhido: function(k) {
-                                if (pagina.resposta(app.setUi("scale", k))) Nav.toast("info", "O tamanho novo vale a partir da próxima vez que você abrir o Backlog Local.")
+                                if (pagina.resposta(app.setUi("scale", k))) Nav.toast("info", "O tamanho novo vale a partir da próxima vez que você abrir o Zerei.")
                             }
                         }
                         Item { Layout.fillWidth: true }
@@ -749,8 +749,8 @@ Item {
                         elide: Text.ElideNone
                         color: Tema.text2
                         text: !pagina.info.canIntegrate ? "Disponível quando o aplicativo é aberto pelo arquivo .AppImage."
-                              : (pagina.info.menuInstalled ? "O Backlog Local está no menu de aplicativos. Se você mover o arquivo .AppImage, o atalho acompanha na próxima abertura."
-                                                           : "Coloque o Backlog Local no menu de aplicativos, para abrir sem procurar o arquivo.")
+                              : (pagina.info.menuInstalled ? "O Zerei está no menu de aplicativos. Se você mover o arquivo .AppImage, o atalho acompanha na próxima abertura."
+                                                           : "Coloque o Zerei no menu de aplicativos, para abrir sem procurar o arquivo.")
                     }
                     Botao {
                         visible: pagina.info.canIntegrate
@@ -774,7 +774,7 @@ Item {
                     Interruptor {
                         text: "Usar o modo compatível"
                         checked: pagina.info.softwareRender
-                        onToggled: { pagina.resposta(app.setSoftwareRender(checked)); Nav.toast("info", "Vale a partir da próxima vez que você abrir o Backlog Local.") }
+                        onToggled: { pagina.resposta(app.setSoftwareRender(checked)); Nav.toast("info", "Vale a partir da próxima vez que você abrir o Zerei.") }
                     }
                 }
 
@@ -801,7 +801,7 @@ Item {
                     Layout.fillWidth: true
                     titulo: "Sobre"
                     icone: "info"
-                    Rotulo { text: "Backlog Local " + pagina.info.version; font.weight: Font.Bold }
+                    Rotulo { text: "Zerei " + pagina.info.version; font.weight: Font.Bold }
                     Rotulo { text: "Funciona 100% sem internet. Nada sai deste computador."; color: Tema.text2 }
                     Rotulo {
                         Layout.fillWidth: true

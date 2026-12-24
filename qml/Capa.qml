@@ -57,10 +57,12 @@ Item {
     }
     Image {
         id: img
+        // O raio vai como parte da largura: a imagem é feita maior quando a tela está ampliada, e o canto cresce junto.
+        readonly property string parteDoRaio: (capa.raio / Math.max(1, Math.round(capa.width))).toFixed(5)
         anchors.fill: parent
-        source: capa.arquivo ? "image://capa/" + capa.raio + "/" + capa.desfoque + "/" + capa.arquivo : ""
-        sourceSize: Qt.size(Math.max(1, Math.round(capa.width * Screen.devicePixelRatio)),
-                            Math.max(1, Math.round(capa.height * Screen.devicePixelRatio)))
+        source: capa.arquivo ? "image://capa/" + parteDoRaio + "/" + capa.desfoque + "/" + capa.arquivo : ""
+        // sem multiplicar pela ampliação da tela: o Qt já faz isso ao pedir a imagem
+        sourceSize: Qt.size(Math.max(1, Math.round(capa.width)), Math.max(1, Math.round(capa.height)))
         asynchronous: true
         cache: true
         smooth: true
