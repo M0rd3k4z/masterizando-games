@@ -1660,19 +1660,21 @@ class Servico:
     def auto_backup_if_due(self, force=False):
         """Cópia .zip semanal na pasta escolhida. Devolve o caminho da cópia nova, ou None.
 
-        Guarda as últimas AUTO_BACKUP_KEEP. Se a pasta não estiver disponível (HD externo
-        desligado, por exemplo), não faz nada e tenta de novo na próxima abertura.
+        Guarda as últimas AUTO_BACKUP_KEEP. Se a cópia já venceu e a pasta não está disponível (HD
+        externo desligado, por exemplo), levanta ValueError; a próxima abertura tenta de novo.
         """
         with self.db() as db:
             on = store.get_setting(db, "auto_backup_on") == "1"
             folder = store.get_setting(db, "auto_backup_dir", "")
             last = store.get_setting(db, "auto_backup_last", "")
             games = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
-        if not on or not folder or not Path(folder).is_dir() or not games:
+        if not on or not folder or not games:
             return None
         since = _days_since(last) if last else None
         if not force and since is not None and 0 <= since < AUTO_BACKUP_DAYS:
             return None
+        if not Path(folder).is_dir():
+            raise ValueError(f"não encontrei a pasta {folder} (o HD ou pen drive está desligado?)")
         dest = Path(folder) / f"{AUTO_BACKUP_PREFIX}{date.today().isoformat()}.zip"
         self.make_backup(dest, remember=False)
         self.set_setting("auto_backup_last", date.today().isoformat())
