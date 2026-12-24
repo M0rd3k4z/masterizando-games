@@ -8,6 +8,7 @@ RowLayout {
     property alias text: campo.text
     property alias campo: campo
     property bool invalido: false
+    property string nomeLeitor: ""
     property bool comHoje: true
     signal confirmado(string valor)
     spacing: 6
@@ -17,6 +18,7 @@ RowLayout {
         Layout.fillWidth: true
         placeholderText: "dd/mm/aaaa"
         invalido: r.invalido
+        nomeLeitor: r.nomeLeitor ? r.nomeLeitor + ", dia, mês e ano" : ""
         inputMethodHints: Qt.ImhDate
         onEditingFinished: {
             var n = app.normalizeDate(text)

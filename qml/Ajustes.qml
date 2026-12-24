@@ -175,7 +175,7 @@ Item {
                             elide: Text.ElideNone
                             fraco: true
                             font.pixelSize: 13
-                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar e de renomear em todos os jogos. São " + pagina.info.totalBackups + " no momento."
+                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar e de renomear em todos os jogos. " + (pagina.info.totalBackups === 1 ? "Há 1 guardada agora." : (pagina.info.totalBackups > 0 ? "Há " + pagina.info.totalBackups + " guardadas agora." : ""))
                         }
                         Botao { compacto: true; tipo: "fantasma"; text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openFolder(pagina.info.backupsDir) }
                     }
@@ -250,7 +250,7 @@ Item {
                         Rotulo { text: "Importar planilha, capas em lote e renomear valores"; fraco: true; font.pixelSize: 14; Layout.fillWidth: true }
                         Icone { nome: "chevron-down"; cor: Tema.muted; tamanho: 18; rotation: pagina.avancado ? 180 : 0 }
                     }
-                    MouseArea { id: areaAvancado; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pagina.avancado = !pagina.avancado }
+                    Clique { id: areaAvancado; nome: "Avançado: importar planilha, capas em lote e renomear valores"; raio: Tema.raioG; onClicked: pagina.avancado = !pagina.avancado }
                 }
 
                 Painel {
@@ -409,7 +409,7 @@ Item {
                                         Icone { visible: tema.marcado; nome: "circle-check"; cor: Tema.accent; tamanho: 16 }
                                     }
                                 }
-                                MouseArea { id: areaTema; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                Clique { id: areaTema; nome: "Tema " + tema.modelData.label; marcavel: true; marcado: tema.marcado
                                             onClicked: pagina.resposta(app.setUi("theme", tema.modelData.key)) }
                             }
                         }
@@ -440,7 +440,7 @@ Item {
                                     border.color: Tema.text
                                     Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Tema.claro ? corDestaque.modelData.claro : corDestaque.modelData.escuro }
                                     Icone { visible: corDestaque.marcada; anchors.centerIn: parent; nome: "check"; cor: Tema.claro ? "#ffffff" : "#07121c"; tamanho: 15 }
-                                    MouseArea { id: areaCor; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    Clique { id: areaCor; nome: "Cor de destaque " + corDestaque.modelData.nome; raio: 19; marcavel: true; marcado: corDestaque.marcada
                                                 onClicked: pagina.resposta(app.setUi("accent", corDestaque.modelData.key)) }
                                     Loader { active: areaCor.containsMouse; sourceComponent: Component { Dica { parent: corDestaque; visible: true; text: corDestaque.modelData.nome } } }
                                 }
@@ -473,7 +473,7 @@ Item {
                                     Rectangle { x: 8; y: 8; width: 28; height: 28; radius: 6; color: fundo.modelData.surface2 }
                                     Text { x: 44; anchors.verticalCenter: parent.verticalCenter; text: fundo.modelData.nome; color: fundo.modelData.text
                                            font.family: Tema.fonte; font.pixelSize: 13; font.weight: fundo.marcado ? Font.Bold : Font.Medium }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.resposta(app.setUi("fundo", fundo.modelData.key)) }
+                                    Clique { nome: "Fundo " + fundo.modelData.nome; marcavel: true; marcado: fundo.marcado; onClicked: pagina.resposta(app.setUi("fundo", fundo.modelData.key)) }
                                 }
                             }
                         }

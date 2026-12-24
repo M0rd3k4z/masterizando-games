@@ -12,8 +12,17 @@ Item {
     implicitWidth: largura
     implicitHeight: capa.height + (mostrarNome ? 8 + nome.implicitHeight + (legenda !== "" ? 18 : 0) : 0)
     height: implicitHeight
+    activeFocusOnTab: !!jogo && !!jogo.id
+    Accessible.role: Accessible.Button
+    Accessible.name: jogo && jogo.name ? "Abrir " + jogo.name + (legenda !== "" ? ", " + legenda : "") : ""
+    Accessible.focusable: true
+    Accessible.onPressAction: abrir()
+    Keys.onReturnPressed: abrir()
+    Keys.onEnterPressed: abrir()
+    Keys.onSpacePressed: abrir()
+    function abrir() { if (jogo && jogo.id) Nav.openGame(jogo.id) }
     HoverHandler { id: sobre; cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: if (c.jogo && c.jogo.id) Nav.openGame(c.jogo.id) }
+    TapHandler { onTapped: c.abrir() }
     Capa {
         id: capa
         width: c.largura
@@ -27,9 +36,9 @@ Item {
             anchors.fill: parent
             radius: capa.raioReal
             color: "transparent"
-            border.width: 2
+            border.width: c.activeFocus ? 3 : 2
             border.color: Tema.accent
-            visible: sobre.hovered
+            visible: sobre.hovered || c.activeFocus
         }
         Etiqueta2 {
             visible: c.mostrarNota && !!c.jogo.score

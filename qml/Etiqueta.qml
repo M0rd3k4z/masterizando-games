@@ -25,11 +25,10 @@ Rectangle {
         }
         Icone { nome: "x"; cor: area.containsMouse ? Tema.danger : Tema.muted; tamanho: 14; anchors.verticalCenter: parent.verticalCenter }
     }
-    MouseArea {
+    Clique {
         id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        nome: "Tirar o filtro " + e.texto
+        raio: 15
         onClicked: e.remover()
     }
 }

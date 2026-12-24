@@ -162,7 +162,9 @@ class Estatisticas:
         last_finished = max(finished, key=lambda r: r["finished_on"], default=None)
         journey_real = journey_start
         if not journey_start:
-            journey_start = min((catalog.local_day(r["created_at"]) or "9999" for r in rows), default=None)
+            # o dia mais antigo que o app conhece: quem cadastrou hoje um jogo zerado em 2019 joga desde 2019
+            journey_start = min((day for r in rows for day in (catalog.local_day(r["created_at"]), r["started_on"],
+                                                               r["finished_on"]) if day), default=None)
         journey_days = _days_since(journey_start, today) if journey_start else None
 
         genres = self._groups(played, lambda r: r["genre"])

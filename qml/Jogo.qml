@@ -257,6 +257,9 @@ Item {
                                 pagina.salvarSeMudou("name", v, pagina.jogo.name)
                             }
                             onActiveFocusChanged: if (!activeFocus) confirmar()
+                            Accessible.name: "Nome do jogo"
+                            Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                             Keys.onReturnPressed: pagina.forceActiveFocus()
                             Keys.onEnterPressed: pagina.forceActiveFocus()
                             Keys.onEscapePressed: { text = pagina.jogo.name || ""; pagina.forceActiveFocus() }
@@ -298,7 +301,7 @@ Item {
                                 height: 24; radius: 7; width: favTxt.implicitWidth + 16
                                 color: Tema.alfa(Tema.gold, .16); border.width: 1; border.color: Tema.alfa(Tema.gold, .5)
                                 Text { id: favTxt; anchors.centerIn: parent; text: pagina.jogo.topPosition + "º nos favoritos"; color: Tema.goldText; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.go("favorites", {}) }
+                                Clique { nome: "Abrir os favoritos"; raio: 7; onClicked: Nav.go("favorites", {}) }
                             }
                             Rectangle {
                                 visible: pagina.jogo.queuePos > 0
@@ -681,15 +684,15 @@ Item {
             rowSpacing: 6
             Rotulo { text: "Começou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
             Rotulo { text: "Terminou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-            CampoData { id: rjInicio; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
-            CampoData { id: rjFim; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
+            CampoData { nomeLeitor: "Começou em"; id: rjInicio; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
+            CampoData { nomeLeitor: "Terminou em"; id: rjFim; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
             Rotulo { text: "Tempo desta vez (h : min : s)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
             Rotulo { text: "Onde jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
-            CampoTempo { id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1 }
-            CampoLista { id: rjConsole; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Console"; opcoes: pagina.listas.consoles || [] }
+            CampoTempo { nomeLeitor: "Tempo desta vez"; id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+            CampoLista { nomeLeitor: "Onde jogou"; id: rjConsole; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Console"; opcoes: pagina.listas.consoles || [] }
         }
         Rotulo { text: "Anotação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-        AreaTexto { id: rjNota; Layout.fillWidth: true; alturaMinima: 70; placeholderText: "O que mudou desta vez? (opcional)" }
+        AreaTexto { nomeLeitor: "Anotação"; id: rjNota; Layout.fillWidth: true; alturaMinima: 70; placeholderText: "O que mudou desta vez? (opcional)" }
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4

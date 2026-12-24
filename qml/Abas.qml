@@ -39,11 +39,12 @@ Item {
                     color: Tema.accent
                     visible: aba.marcada
                 }
-                MouseArea {
+                Clique {
                     id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    nome: aba.modelData.label
+                    folga: 2
+                    marcavel: true
+                    marcado: aba.marcada
                     onClicked: { a.atual = aba.modelData.key; a.escolhida(aba.modelData.key) }
                 }
             }

@@ -9,6 +9,7 @@ QtObject {
     property var history: []
     property var libraryArgs: ({})       // filtros e ordem da Biblioteca (também usados no Anterior/Próximo)
     property real libraryScroll: 0       // onde a Biblioteca estava rolada (para voltar no mesmo lugar)
+    property int libraryFoco: 0          // o jogo que estava escolhido pelo teclado na Biblioteca
     property string inicio: "home"       // tela inicial escolhida em Ajustes
 
     signal toast(string kind, string text)

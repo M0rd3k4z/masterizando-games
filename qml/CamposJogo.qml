@@ -138,7 +138,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.columnSpan: f.larga ? 1 : 2; spacing: 6
                 Rotulo { text: "Console"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoLista {
+                CampoLista { nomeLeitor: "Console";
                     id: console_
                     Layout.fillWidth: true
                     placeholderText: "Escolha ou escreva"
@@ -149,7 +149,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Gênero"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoLista {
+                CampoLista { nomeLeitor: "Gênero";
                     id: genero
                     Layout.fillWidth: true
                     placeholderText: "Escolha ou escreva"
@@ -160,7 +160,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Subgênero"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoLista {
+                CampoLista { nomeLeitor: "Subgênero";
                     id: subgenero
                     Layout.fillWidth: true
                     enabled: genero.text.trim() !== ""
@@ -185,7 +185,7 @@ ColumnLayout {
                 visible: f.aparece("started_on", f.jogo.startedOn)
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Iniciado em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoData { id: inicio; Layout.fillWidth: true; onConfirmado: function(v) { f.confirmar("started_on") } }
+                CampoData { nomeLeitor: "Iniciado em"; id: inicio; Layout.fillWidth: true; onConfirmado: function(v) { f.confirmar("started_on") } }
             }
             ColumnLayout {
                 visible: f.aparece("finished_on", f.jogo.finishedOn)
@@ -197,7 +197,7 @@ ColumnLayout {
                 visible: f.aparece("playtime", f.jogo.playtimeEdit)
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Tempo jogado (horas : minutos : segundos)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoTempo {
+                CampoTempo { nomeLeitor: "Tempo jogado";
                     id: tempo
                     Layout.fillWidth: true
                     onEditingFinished: f.confirmar("playtime")
@@ -207,7 +207,7 @@ ColumnLayout {
                 visible: f.aparece("difficulty", f.jogo.difficulty)
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Dificuldade"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Lista {
+                Lista { nomeLeitor: "Dificuldade";
                     id: dificuldade
                     Layout.fillWidth: true
                     model: [{ value: "", label: "—" }].concat(f.constantes.difficulties)
@@ -219,7 +219,7 @@ ColumnLayout {
                 visible: f.aparece("estimate", f.jogo.estimateEdit)
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Rotulo { text: "Duração estimada"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Campo {
+                Campo { nomeLeitor: "Duração estimada";
                     id: estimativa
                     Layout.fillWidth: true
                     placeholderText: "Ex.: 12h ou 1h 30min"
@@ -264,7 +264,7 @@ ColumnLayout {
                 visible: f.aparece("completion", f.jogo.completion)
                 Layout.fillWidth: true; Layout.columnSpan: 2; spacing: 6
                 Rotulo { text: "Condição de zeramento"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                CampoLista {
+                CampoLista { nomeLeitor: "Condição de zeramento";
                     id: condicao
                     Layout.fillWidth: true
                     placeholderText: "Ex.: Terminar a história, todas as fases…"
@@ -276,7 +276,7 @@ ColumnLayout {
                 visible: f.aparece("drop_reason", f.jogo.dropReason)
                 Layout.fillWidth: true; Layout.columnSpan: 2; spacing: 6
                 Rotulo { text: "Por que abandonou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                AreaTexto {
+                AreaTexto { nomeLeitor: "Por que abandonou";
                     id: motivo
                     Layout.fillWidth: true
                     alturaMinima: 80

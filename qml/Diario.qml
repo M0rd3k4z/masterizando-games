@@ -139,7 +139,7 @@ Item {
                                    font.weight: filtro.marcado ? Font.Bold : Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                             Text { text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                         }
-                        MouseArea { id: areaFiltro; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        Clique { id: areaFiltro; nome: filtro.modelData.label + ", " + filtro.modelData.count; raio: 18; marcavel: true; marcado: filtro.marcado
                                     onClicked: { pagina.tipo = filtro.modelData.key; pagina.carregarDiario(); lista.positionViewAtBeginning() } }
                     }
                 }
@@ -157,11 +157,25 @@ Item {
                 ListView {
                     id: lista
                     clip: true
+                    // teclado: Tab chega na lista, as setas escolhem e Enter abre o jogo
+                    activeFocusOnTab: true
+                    keyNavigationEnabled: true
+                    highlightFollowsCurrentItem: false
+                    onCurrentIndexChanged: if (activeFocus) positionViewAtIndex(currentIndex, ListView.Contain)
+                    onActiveFocusChanged: if (activeFocus) positionViewAtIndex(Math.max(0, currentIndex), ListView.Contain)
+                    Keys.onReturnPressed: abrirAtual()
+                    Keys.onEnterPressed: abrirAtual()
+                    function abrirAtual() { var e = model[currentIndex]; if (e) Nav.openGame(e.id) }
+                    Accessible.role: Accessible.List
+                    Accessible.name: "Diário"
                     model: pagina.d.entries
                     boundsBehavior: Flickable.StopAtBounds
                     bottomMargin: 30
                     delegate: Column {
                         id: entrada
+                        Accessible.role: Accessible.ListItem
+                        Accessible.focusable: true
+                        Accessible.name: "Dia " + modelData.day + ", " + modelData.what + " " + modelData.name + (modelData.time ? ", " + modelData.time : "")
                         required property var modelData
                         required property int index
                         width: lista.width - 14
@@ -182,7 +196,10 @@ Item {
                             width: parent.width
                             height: 66
                             radius: 10
-                            color: areaEntrada.containsMouse ? Tema.surface : "transparent"
+                            readonly property bool escolhida: entrada.ListView.isCurrentItem && lista.activeFocus
+                            color: areaEntrada.containsMouse || escolhida ? Tema.surface : "transparent"
+                            border.width: escolhida ? 2 : 0
+                            border.color: Tema.accent
                             MouseArea { id: areaEntrada; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: Nav.openGame(entrada.modelData.id) }
                             Column {
@@ -475,7 +492,7 @@ Item {
                                     spacing: 0
                                     Rotulo { text: destaque.modelData.r; fraco: true; font.pixelSize: 13 }
                                     Rotulo { text: destaque.modelData.j ? destaque.modelData.j.name : ""; font.weight: Font.Bold; Layout.fillWidth: true
-                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                             Clique { nome: "Abrir " + (destaque.modelData.j ? destaque.modelData.j.name : ""); raio: 4
                                                          onClicked: if (destaque.modelData.j) Nav.openGame(destaque.modelData.j.id) } }
                                     Rotulo { text: destaque.modelData.j ? destaque.modelData.j.extra : ""; color: Tema.text2; font.pixelSize: 13 }
                                 }
@@ -547,7 +564,7 @@ Item {
                                 spacing: 0
                                 Rotulo { text: cq.modelData.title; font.weight: Font.Bold; Layout.fillWidth: true }
                                 Rotulo { visible: cq.modelData.game !== ""; text: cq.modelData.game; fraco: true; font.pixelSize: 13; Layout.fillWidth: true
-                                         MouseArea { anchors.fill: parent; enabled: cq.modelData.gameId > 0; cursorShape: Qt.PointingHandCursor
+                                         Clique { nome: "Abrir " + cq.modelData.game; raio: 4; enabled: cq.modelData.gameId > 0
                                                      onClicked: Nav.openGame(cq.modelData.gameId) } }
                             }
                             Rotulo { text: cq.modelData.date; fraco: true; font.pixelSize: 14 }
@@ -574,9 +591,9 @@ Item {
                     titulo: "Registrar conquista"
                     icone: "plus"
                     Rotulo { text: "O que você conquistou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Campo { id: tituloConquista; Layout.fillWidth: true; maximumLength: 200; placeholderText: "Ex.: Zerei 50 jogos" }
+                    Campo { nomeLeitor: "O que você conquistou"; id: tituloConquista; Layout.fillWidth: true; maximumLength: 200; placeholderText: "Ex.: Zerei 50 jogos" }
                     Rotulo { text: "Quando"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    CampoData { id: quando; Layout.fillWidth: true }
+                    CampoData { nomeLeitor: "Quando"; id: quando; Layout.fillWidth: true }
                     Rotulo { text: "Jogo (opcional)"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true

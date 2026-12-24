@@ -34,11 +34,12 @@ Flow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
-            MouseArea {
+            Clique {
                 id: area
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                nome: item.modelData.label
+                raio: 19
+                marcavel: true
+                marcado: item.marcado
                 onClicked: s.escolhida(item.modelData.key)
             }
         }

@@ -78,7 +78,7 @@ Item {
                         nome: pagina.h.profile.name
                         tamanho: 76
                         sobreImagem: faixa.comImagem
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: perfil.abrir() }
+                        Clique { nome: "Editar perfil"; raio: width / 2; activeFocusOnTab: false; onClicked: perfil.abrir() }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -128,10 +128,9 @@ Item {
                                     }
                                     Text { text: numero.modelData.legenda; color: faixa.tintaFraca; font.family: Tema.fonte; font.pixelSize: 13 }
                                 }
-                                MouseArea {
-                                    anchors.fill: parent
+                                Clique {
+                                    nome: numero.modelData.valor + " " + numero.modelData.legenda + ", ver na Biblioteca"
                                     enabled: numero.modelData.args !== null
-                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onClicked: Nav.openLibrary(numero.modelData.args)
                                 }
                             }
@@ -155,7 +154,7 @@ Item {
                         Text { text: "Editar perfil"; color: faixa.comImagem ? "#ffffff" : Tema.text2; font.family: Tema.fonte; font.pixelSize: 12
                                font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    MouseArea { id: areaEditar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: perfil.abrir() }
+                    Clique { id: areaEditar; nome: "Editar perfil"; raio: 13; onClicked: perfil.abrir() }
                 }
             }
 
@@ -237,7 +236,7 @@ Item {
                                     border.width: 1
                                     border.color: Tema.line
                                     HoverHandler { id: sobreJogando }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(cj.modelData.id) }
+                                    Clique { nome: "Abrir " + cj.modelData.name; raio: Tema.raioG; onClicked: Nav.openGame(cj.modelData.id) }
                                     Capa {
                                         id: capaJogando
                                         x: 14; y: 14; width: 83; height: 124; raio: 8
@@ -371,9 +370,8 @@ Item {
                                             nome: vaga.jogo ? vaga.jogo.name : ""
                                             corBase: vaga.jogo && vaga.jogo.consoleColor ? vaga.jogo.consoleColor : Tema.surface3
                                         }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
+                                        Clique {
+                                            nome: vaga.jogo ? "Abrir " + vaga.jogo.name : "Escolher um jogo para os próximos"
                                             onClicked: {
                                                 if (vaga.jogo) Nav.openGame(vaga.jogo.id)
                                                 else if (pagina.h.queueCandidates > 0) escolherFila.abrir()
@@ -520,7 +518,7 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 0
                                         Rotulo { text: parado.modelData.name; font.weight: Font.DemiBold; Layout.fillWidth: true
-                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(parado.modelData.id) } }
+                                                 Clique { nome: "Abrir " + parado.modelData.name; raio: 4; onClicked: Nav.openGame(parado.modelData.id) } }
                                         Rotulo { text: parado.modelData.idle; fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
                                     }
                                     Botao { compacto: true; text: "Ainda estou jogando"; onClicked: pagina.feito(app.touchGame(parado.modelData.id)) }
@@ -639,7 +637,7 @@ Item {
                                 color: areaOpiniao.containsMouse ? Tema.surface2 : Tema.surface
                                 border.width: 1
                                 border.color: Tema.line
-                                MouseArea { id: areaOpiniao; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(opiniao.modelData.id) }
+                                Clique { id: areaOpiniao; nome: "Abrir " + opiniao.modelData.name + ", com a sua opinião"; raio: Tema.raio; onClicked: Nav.openGame(opiniao.modelData.id) }
                                 Capa { id: capaOpiniao; x: 12; y: 12; width: 44; height: 66; raio: 6; url: opiniao.modelData.cover; nome: ""
                                        corBase: opiniao.modelData.consoleColor || Tema.surface3 }
                                 ColumnLayout {

@@ -8,6 +8,8 @@ ComboBox {
     property string valor: currentIndex >= 0 && model && model.length > currentIndex
                            ? String(typeof model[currentIndex] === "object" ? model[currentIndex].value : model[currentIndex]) : ""
     signal escolhido(string valor)
+    property string nomeLeitor: ""
+    Accessible.name: (nomeLeitor ? nomeLeitor + ": " : "") + displayText
     textRole: "label"
     valueRole: "value"
     hoverEnabled: true
@@ -29,7 +31,7 @@ ComboBox {
     contentItem: Text {
         text: cb.displayText
         font: cb.font
-        color: cb.enabled ? Tema.text : Tema.faint
+        color: cb.enabled ? Tema.text : Tema.apagado
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }

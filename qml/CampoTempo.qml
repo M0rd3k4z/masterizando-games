@@ -8,6 +8,7 @@ FocusScope {
     property string text: ""
     property bool grande: false          // números maiores, com o nome de cada campo em cima
     property bool juntando: false
+    property string nomeLeitor: ""
     signal editingFinished()             // saiu dos três campos ou apertou Enter
     signal enter()
     implicitWidth: linha.implicitWidth
@@ -57,7 +58,7 @@ FocusScope {
             inputMethodHints: Qt.ImhDigitsOnly
             validator: RegularExpressionValidator { regularExpression: parte.digitos === 2 ? /[0-9]{0,2}/ : /[0-9]{0,5}/ }
             invalido: parte.digitos === 2 && +text > 59
-            Accessible.name: parte.nome
+            nomeLeitor: (t.nomeLeitor ? t.nomeLeitor + ", " : "") + parte.nome.toLowerCase()
             onTextEdited: t.juntar()
             onActiveFocusChanged: if (activeFocus) selectAll()
             onAccepted: { t.editingFinished(); t.enter() }

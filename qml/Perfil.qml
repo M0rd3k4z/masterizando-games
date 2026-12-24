@@ -35,7 +35,7 @@ Janela {
             Layout.fillWidth: true
             spacing: 6
             Rotulo { text: "Nome"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Campo { id: nome; Layout.fillWidth: true; maximumLength: 40; placeholderText: "Como você quer ser chamado" }
+            Campo { nomeLeitor: "Nome"; id: nome; Layout.fillWidth: true; maximumLength: 40; placeholderText: "Como você quer ser chamado" }
             RowLayout {
                 spacing: 8
                 Layout.topMargin: 2
@@ -47,7 +47,7 @@ Janela {
         }
     }
     Rotulo { text: "Recado"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
-    AreaTexto { id: recado; Layout.fillWidth: true; alturaMinima: 76; placeholderText: "Uma frase sua, um lembrete, o que você quiser." }
+    AreaTexto { nomeLeitor: "Recado"; id: recado; Layout.fillWidth: true; alturaMinima: 76; placeholderText: "Uma frase sua, um lembrete, o que você quiser." }
 
     Rotulo { text: "Imagem da faixa do Início"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 4 }
     Flow {

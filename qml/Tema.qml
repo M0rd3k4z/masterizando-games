@@ -15,14 +15,14 @@ QtObject {
 
     readonly property var fundos: [
         { key: "noite", nome: "Noite", bg: "#131826", bgDeep: "#0e121d", surface: "#1a2032", surface2: "#222941", surface3: "#2b3350",
-          line: "#2a3250", line2: "#3a4466", text: "#edf0f7", text2: "#bcc3d6", muted: "#8f98b2", faint: "#636d8a" },
+          line: "#2a3250", line2: "#3a4466", text: "#edf0f7", text2: "#bcc3d6", muted: "#959eb6", faint: "#8790a9", apagado: "#636d8a" },
         { key: "grafite", nome: "Grafite", bg: "#17181b", bgDeep: "#101113", surface: "#1f2125", surface2: "#282a2f", surface3: "#33363c",
-          line: "#303339", line2: "#454952", text: "#eef0f3", text2: "#c3c7cf", muted: "#969ba6", faint: "#6a6f7b" },
+          line: "#303339", line2: "#454952", text: "#eef0f3", text2: "#c3c7cf", muted: "#9ca0ab", faint: "#8c919c", apagado: "#6a6f7b" },
         { key: "preto", nome: "Preto", bg: "#08080a", bgDeep: "#000000", surface: "#121215", surface2: "#1a1a1f", surface3: "#25252c",
-          line: "#222228", line2: "#36363f", text: "#f0f0f3", text2: "#c4c4cc", muted: "#9696a2", faint: "#686874" }
+          line: "#222228", line2: "#36363f", text: "#f0f0f3", text2: "#c4c4cc", muted: "#9696a2", faint: "#81818e", apagado: "#686874" }
     ]
     readonly property var paletaClara: ({ bg: "#f2f4f9", bgDeep: "#e6eaf3", surface: "#ffffff", surface2: "#eef1f7", surface3: "#e3e8f1",
-        line: "#dce1ec", line2: "#c6cedf", text: "#141a2b", text2: "#3b455e", muted: "#5d6680", faint: "#8c94aa" })
+        line: "#dce1ec", line2: "#c6cedf", text: "#141a2b", text2: "#3b455e", muted: "#5d6680", faint: "#646d87", apagado: "#8c94aa" })
     readonly property var destaques: [
         { key: "azul", nome: "Azul", escuro: "#2fb6f0", claro: "#0a8fd1" },
         { key: "turquesa", nome: "Turquesa", escuro: "#2dd4bf", claro: "#0c8f85" },
@@ -53,6 +53,7 @@ QtObject {
     readonly property color text2: p.text2
     readonly property color muted: p.muted
     readonly property color faint: p.faint
+    readonly property color apagado: p.apagado      // só para o que está desligado
     // destaque e avisos
     readonly property color accent: claro ? d.claro : d.escuro
     readonly property color accentStrong: claro ? Qt.darker(accent, 1.16) : Qt.lighter(accent, 1.16)

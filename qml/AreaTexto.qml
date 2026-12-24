@@ -8,6 +8,7 @@ Rectangle {
     property alias placeholderText: area.placeholderText
     property alias area: area
     property int alturaMinima: 120
+    property string nomeLeitor: ""      // o que o leitor de tela fala
     // Avisa quando há algo para gravar: ao sair do campo e também depois de uma
     // pausa de 2 segundos na digitação (para nada se perder se a janela fechar).
     signal editado()
@@ -36,6 +37,10 @@ Rectangle {
             Keys.onPressed: function(event) {
                 if (event.matches(StandardKey.Paste) && app.clipboardHasCover()) { event.accepted = true; Nav.pasteCover() }
             }
+            // Tab passa para o próximo campo, em vez de ficar preso aqui
+            Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+            Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+            Accessible.name: r.nomeLeitor || placeholderText
             onTextChanged: if (activeFocus) pausa.restart()
             onActiveFocusChanged: if (!activeFocus) { pausa.stop(); r.editado() }
         }
