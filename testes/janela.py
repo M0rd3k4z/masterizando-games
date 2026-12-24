@@ -60,6 +60,7 @@ class Janela:
         return any(i.metaObject().className().startswith(arquivo + "_QML") for i in self.itens())
 
     def clicar(self, texto):
+        self.janela.grabWindow()      # termina de arrumar a tela: num computador ocupado o botão ainda mudava de lugar
         botao = next(i for i in self.itens() if i.isVisible() and i.metaObject().className().startswith("Botao_QML")
                      and str(i.property("text")).startswith(texto))
         centro = botao.mapToScene(QPointF(botao.width() / 2, botao.height() / 2))
