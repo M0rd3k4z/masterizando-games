@@ -208,13 +208,17 @@ def test_caractere_invisivel_nao_impede_exportar(novo, planilha):
     assert consulta(destino, "SELECT title FROM achievements") == [("marco",)]
 
 
-@bug(11)
-@pytest.mark.parametrize("condicao", ["História, faltou pouco para 100%", "Não platinei"])
-def test_negacao_nao_vira_100(novo, planilha, condicao):
+@pytest.mark.parametrize("condicao, fez", [
+    ("História, faltou pouco para 100%", 0), ("Não platinei", 0), ("Quase 100%", 0), ("História sem platina", 0),
+    ("Quero platinar", 0), ("Platina? Não", 0), ("Platina: falta um troféu", 0), ("História", 0), ("História 1100%", 0),
+    ("100% das conquistas", 1), ("Platina", 1), ("PLATINADO", 1), ("História + 100 %", 1),
+    ("Não usei guia, platinei", 1), ("História e platina", 1)])
+def test_so_vira_100_quando_o_texto_afirma(novo, planilha, condicao, fez):
     origem, destino = novo("origem"), novo("destino")
     jogo(origem, "Aurora", "played", finished_on="10/02/2026", completion=condicao)
     importar(destino, planilha(origem))
-    assert consulta(destino, "SELECT hundred FROM games") == [(0,)]
+    assert consulta(destino, "SELECT hundred, completion FROM games") == [(fez, condicao)]
+    assert len(consulta(destino, "SELECT 1 FROM achievements")) == fez
 
 
 @bug(19)
