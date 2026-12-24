@@ -1692,6 +1692,12 @@ class Servico:
                 pass
         return str(dest)
 
+    def _library_size(self) -> int:
+        """Espaço que a cópia guardada antes de restaurar pode ocupar (com a do banco, feita no caminho)."""
+        with self.db() as db:
+            covers = [self.covers_dir / name for name in store.covers_in_use(db)]
+        return self.db_path.stat().st_size * 2 + sum(p.stat().st_size for p in covers if p.is_file())
+
     def restore(self, source) -> dict:
         """Troca a biblioteca pela da cópia. Antes, guarda a atual inteira (com capas) para desfazer."""
         source = Path(source)
@@ -1706,7 +1712,7 @@ class Servico:
                 head = fh.read(16)
             try:
                 if head.startswith(b"PK"):
-                    found = backup.unpack_zip(source, work)
+                    found = backup.unpack_zip(source, work, self._library_size() if had_games else 0)
                 elif head == b"SQLite format 3\x00":
                     found = {"db": source, "covers": None}
                 else:

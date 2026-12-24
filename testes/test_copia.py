@@ -14,7 +14,7 @@ import pytest
 import backup
 import servico
 import store
-from apoio import bug, capas_que_faltam, consulta, jogo, nomes, png
+from apoio import capas_que_faltam, consulta, jogo, nomes, png
 
 TABELAS = ("games", "top10", "achievements", "up_next", "replays", "activity", "trash")
 
@@ -257,7 +257,6 @@ def test_falha_ao_preparar_o_banco_nao_muda_nada(novo, tmp_path, monkeypatch):
     assert retrato(minha) == antes
 
 
-@bug(6)
 def test_disco_cheio_nao_culpa_a_copia(novo, tmp_path, monkeypatch):
     origem, minha = novo("origem"), novo("minha")
     jogo(origem, "Da Cópia", capa=1)
@@ -266,7 +265,20 @@ def test_disco_cheio_nao_culpa_a_copia(novo, tmp_path, monkeypatch):
         m.setattr(shutil, "copyfileobj", sem_espaco)
         with pytest.raises(Exception) as erro:
             minha.restore(tmp_path / "copia.zip")
-    assert "danificado" not in str(erro.value)
+    assert "acabou o espaço" in str(erro.value) and "não quer dizer que ela esteja danificada" in str(erro.value)
+
+
+def test_sem_espaco_para_antes_de_comecar(novo, tmp_path, monkeypatch):
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Da Cópia", capa=1)
+    origem.make_backup(tmp_path / "copia.zip")
+    biblioteca_completa(minha)
+    antes, livre = retrato(minha), shutil.disk_usage(tmp_path)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: livre._replace(free=5 * 1024 * 1024))
+    with pytest.raises(ValueError, match="faltam cerca de [0-9]+ MB.*não está danificada"):
+        minha.restore(tmp_path / "copia.zip")
+    assert retrato(minha) == antes
+    assert not list(minha.backups_dir.glob("backlog-antes-de-restaurar-*"))
 
 
 def test_copia_que_falha_nao_estraga_a_anterior(s, tmp_path, monkeypatch):
