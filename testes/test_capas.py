@@ -62,7 +62,6 @@ def test_trocar_a_capa_de_um_nao_apaga_a_do_outro(s, imagem):
     assert all((s.covers_dir / c).is_file() for c, in consulta(s, "SELECT cover FROM games"))
 
 
-@bug(12)
 def test_nomes_sem_letras_latinas_nao_se_misturam(s, imagem):
     jogo(s, "ゼルダ")
     jogo(s, "ポケモン")

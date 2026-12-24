@@ -27,6 +27,8 @@
 - **Planilha: jogo zerado pela importação continuava em Próximos.** Agora sai da fila.
 - **Planilha: tempo “12” virava 288 horas.** Um número escrito à mão agora significa horas, como no
   aplicativo.
+- **Nomes só em japonês, russo e outros alfabetos** eram tratados como iguais: a importação descartava
+  jogos, a capa ia para o jogo errado e a busca não os encontrava.
 
 ## Consertos (o que estava errado na 6.0)
 
