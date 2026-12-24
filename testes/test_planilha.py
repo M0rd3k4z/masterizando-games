@@ -132,13 +132,58 @@ def test_textos_longos_mantem_os_paragrafos(novo, planilha):
         assert consulta(s, "SELECT note FROM replays") == [(texto,)]
 
 
-@bug(9)
+def gemeos(s, *consoles, situacao="played"):
+    fim = {"finished_on": "10/02/2026"} if situacao == "played" else {}
+    return [jogo(s, "Duplo", situacao, console=c, review=f"no {c}", **fim) for c in consoles]
+
+
 def test_mesmo_nome_em_dois_consoles(novo, planilha):
+    """Cada um com a sua rejogada, o seu lugar nos favoritos e nos Próximos."""
     origem, destino = novo("origem"), novo("destino")
-    for console in ("PS5", "Switch"):
-        jogo(origem, "Duplo", "played", console=console, finished_on="10/02/2026")
-    importar(destino, planilha(origem))
-    assert consulta(destino, "SELECT console FROM games ORDER BY console") == [("PS5",), ("Switch",)]
+    ps5, switch = gemeos(origem, "PS5", "Switch")
+    origem.add_favorite(switch)
+    origem.add_replay(ps5, {"started_on": "01/04/2026", "finished_on": "05/04/2026"})
+    _pc, xbox = gemeos(origem, "PC", "Xbox One", situacao="backlog")
+    origem.queue_add(xbox)
+    previa = importar(destino, planilha(origem))
+    assert previa["warnings"] == []
+    for s in (origem, destino):
+        assert consulta(s, "SELECT console, status, review FROM games ORDER BY console") == [
+            ("PC", "backlog", "no PC"), ("PS5", "played", "no PS5"), ("Switch", "played", "no Switch"),
+            ("Xbox One", "backlog", "no Xbox One")]
+        for tabela, console in (("top10", "Switch"), ("replays", "PS5"), ("up_next", "Xbox One")):
+            assert consulta(s, f"SELECT g.console FROM {tabela} t JOIN games g ON g.id = t.game_id") == [(console,)]
+
+
+@pytest.mark.parametrize("manda", [False, True])
+@pytest.mark.parametrize("na_planilha", [("PS5", "Switch"), ("Switch", "PS5")])
+def test_o_console_que_falta_entra_sem_mexer_no_outro(novo, planilha, na_planilha, manda):
+    origem, minha = novo("origem"), novo("minha")
+    gemeos(origem, *na_planilha)
+    minha_ps5, = gemeos(minha, "PS5")
+    importar(minha, planilha(origem), manda)
+    assert consulta(minha, "SELECT id, console, review FROM games ORDER BY console") == [
+        (minha_ps5, "PS5", "no PS5"), (minha_ps5 + 1, "Switch", "no Switch")]
+
+
+def test_linha_repetida_de_verdade_continua_sendo_engano(s, tmp_path):
+    livro = openpyxl.Workbook()
+    livro.active.append(["Jogo", "Console", "Finalizado", "Nota"])
+    livro.active.append(["Aurora", "PS5", "10/02/2026", 7])
+    livro.active.append(["aurora", "PS5", "10/02/2026", 3])
+    livro.save(tmp_path / "manual.xlsx")
+    previa = importar(s, tmp_path / "manual.xlsx")
+    assert consulta(s, "SELECT name, score FROM games") == [("Aurora", 7)]
+    assert "mais de uma vez" in previa["warnings"][0]
+
+
+def test_unico_na_planilha_atualiza_o_jogo_que_ja_existe(novo, planilha):
+    """Comportamento de sempre: com um só jogo de cada lado, é o mesmo jogo, mesmo sem o console."""
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Aurora", "played", finished_on="10/02/2026", score="8")
+    jogo(minha, "Aurora", console="PS5")
+    importar(minha, planilha(origem))
+    assert consulta(minha, "SELECT status, console, score FROM games") == [("played", "PS5", 8)]
 
 
 @bug(10)

@@ -7,6 +7,7 @@ import datetime
 import io
 import re
 import warnings
+from collections import Counter
 from dataclasses import dataclass, field
 
 import openpyxl
@@ -259,7 +260,7 @@ def _read_games(ws, parsed, seen):
         place = get("queue")
         if isinstance(place, (int, float)) and not isinstance(place, bool) and 1 <= place <= 99 \
                 and status in catalog.QUEUE_STATUSES:
-            parsed.queue.append((int(place), name))
+            parsed.queue.append((int(place), name, entry["console"]))
         entry["hundred"], entry["hundred_on"] = as_hundred(get("hundred")) if "hundred" in cols else (0, None)
         if not entry["hundred"] and re.search(r"100\s*%|platin", catalog.key(entry["completion"])):
             entry["hundred"] = 1  # "100% das conquistas", "Platina"...
@@ -271,30 +272,34 @@ def _read_games(ws, parsed, seen):
         if raw_time not in (None, "", "-") and entry["playtime_seconds"] is None:
             parsed.warnings.append(f"“{name}”: não entendi o tempo “{raw_time}”, deixei em branco.")
         # O mesmo nome pode aparecer uma vez entre os jogados e uma vez na fila (quem zerou e quer
-        # jogar de novo guarda os dois). Dentro do mesmo grupo, repetido é engano: vale o primeiro.
-        k = (catalog.name_key(name), status in catalog.QUEUE_STATUSES)
-        if k in seen:
+        # jogar de novo guarda os dois) e uma vez por console. Fora isso, repetido é engano: vale o primeiro.
+        consoles = seen.setdefault((catalog.name_key(name), status in catalog.QUEUE_STATUSES), set())
+        console = catalog.key(entry["console"])
+        if console in consoles:
             parsed.warnings.append(f"“{name}” aparece mais de uma vez na planilha; usei a primeira.")
             continue
-        seen.add(k)
+        if consoles and "" in consoles | {console}:
+            parsed.warnings.append(f"“{name}” aparece com console e sem console; confira se são dois jogos mesmo.")
+        consoles.add(console)
         parsed.entries.append(entry)
         count += 1
     parsed.sheets.append((ws.title, kind, count))
 
 
 def _read_replays(ws, parsed) -> bool:
-    """Aba "Rejogadas": Rejogada de, Onde joguei, Começo, Fim, Duração, Anotação."""
+    """Aba "Rejogadas": Rejogada de, Onde joguei, Começo, Fim, Duração, Anotação, Console do jogo."""
     header = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
     if not header or catalog.key(header[0]) != REPLAY_HEADER:
         return False
     for row in ws.iter_rows(min_row=2, values_only=True):
-        cells = list(row) + [None] * 6
+        cells = list(row) + [None] * 7
         name = as_text(cells[0])
         if not name:
             continue
         parsed.replays.append({
             "name": name, "console": as_text(cells[1]), "started_on": as_date(cells[2]),
             "finished_on": as_date(cells[3]), "playtime_seconds": as_seconds(cells[4]), "note": as_long_text(cells[5]),
+            "game_console": as_text(cells[6]),
         })
     return True
 
@@ -357,7 +362,7 @@ def _read_panels(wb, parsed):
                 break
             position, name = int(match.group(1)), match.group(2)
             if 1 <= position <= 10 and name:
-                parsed.top10.append((position, name))
+                parsed.top10.append((position, name, as_text(ws.cell(r + offset, c + 1).value)))
 
     if "conquistas" in found:
         ws, r, c = found["conquistas"]
@@ -384,7 +389,7 @@ def read_workbook(source) -> Parsed:
         source = io.BytesIO(source)
     wb = openpyxl.load_workbook(source, data_only=True)
     parsed = Parsed()
-    seen = set()
+    seen = {}
     for ws in wb.worksheets:
         if not _read_lists(ws, parsed) and not _read_replays(ws, parsed):
             _read_games(ws, parsed, seen)
@@ -399,6 +404,42 @@ def read_workbook(source) -> Parsed:
 # --------------------------------------------------------------------------
 def _empty(value):
     return value in (None, "", 0) if not isinstance(value, bool) else not value
+
+
+def _match_rows(entries, by_name) -> dict:
+    """{número da linha da planilha: jogo do app que ela atualiza}. Linha de fora = jogo novo.
+
+    Dois jogos podem ter o mesmo nome (o app avisa, mas deixa): cada linha vai para o jogo de mesmo
+    console e mesma situação, e duas linhas nunca vão para o mesmo jogo. Quem combina exatamente
+    escolhe primeiro, para a ordem das linhas não mudar o resultado.
+    """
+    keys = [catalog.name_key(e["name"]) for e in entries]
+    repeated = Counter(keys)
+
+    def queue_group(item):
+        return item["status"] in catalog.QUEUE_STATUSES
+
+    def same_console(entry, row):
+        return catalog.key(entry["console"]) == catalog.key(row["console"])
+
+    rules = (
+        lambda e, r, k: same_console(e, r) and queue_group(e) == queue_group(r),
+        lambda e, r, k: same_console(e, r),
+        # o nome só aparece uma vez na planilha, ou falta o console de um dos lados
+        lambda e, r, k: repeated[k] == 1 or not e["console"] or not r["console"],
+    )
+    targets, used = {}, set()
+    for rule in rules:
+        for index, (entry, k) in enumerate(zip(entries, keys)):
+            if index in targets:
+                continue
+            rows = [r for r in by_name.get(k, ()) if r["id"] not in used and rule(entry, r, k)]
+            if rows:
+                best = max(rows, key=lambda r: (r["status"] == entry["status"], queue_group(r) == queue_group(entry),
+                                                r["status"] == "played", -r["id"]))
+                targets[index] = best
+                used.add(best["id"])
+    return targets
 
 
 def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
@@ -442,54 +483,47 @@ def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
     report["taxonomy"] = added
     store.save_taxonomy(db, taxonomy)
 
-    # Jogos por nome. Dois jogos podem ter o mesmo nome (o app avisa, mas deixa): cada linha da planilha
-    # vai para o jogo de mesmo console e mesma situação, nunca para "o último que apareceu", e duas
-    # linhas nunca vão para o mesmo jogo.
     by_name = {}
     for r in db.execute("SELECT * FROM games ORDER BY id"):
         by_name.setdefault(catalog.name_key(r["name"]), []).append(r)
 
-    def closest(rows, console=None, status=None):
-        wanted = catalog.key(console)
-        return max(rows, key=lambda r: (bool(wanted) and catalog.key(r["console"]) == wanted,
-                                        r["status"] == status,
-                                        (r["status"] in catalog.QUEUE_STATUSES) == (status in catalog.QUEUE_STATUSES),
-                                        r["status"] == "played", -r["id"]))
+    # Para favoritos e rejogadas vale o jogo jogado; para os Próximos, o que está na fila. O console
+    # desempata quando há mais de um jogo com o mesmo nome.
+    played_ids, queue_ids = {}, {}
 
-    # Para favoritos, conquistas e rejogadas vale o jogo jogado; para os Próximos, o que está na fila.
-    ids_by_key = {k: closest(rows)["id"] for k, rows in by_name.items()}
-    queue_ids = {k: next(r["id"] for r in rows if r["status"] in catalog.QUEUE_STATUSES)
-                 for k, rows in by_name.items() if any(r["status"] in catalog.QUEUE_STATUSES for r in rows)}
-    matched = set()
+    def remember(k, console, game_id, queued):
+        ids = queue_ids if queued else played_ids
+        ids[(k, catalog.key(console))] = game_id
+        ids.setdefault(k, game_id)
 
-    for entry in parsed.entries:
+    def find_id(name, console, queued=False):
+        k = catalog.name_key(name)
+        order = (queue_ids, played_ids) if queued else (played_ids, queue_ids)
+        exact = (k, catalog.key(console))
+        return next((ids[key] for key in (exact, k) for ids in order if key in ids), None)
+
+    targets = _match_rows(parsed.entries, by_name)
+
+    for index, entry in enumerate(parsed.entries):
         k = catalog.name_key(entry["name"])
         queued = entry["status"] in catalog.QUEUE_STATUSES
-        rows = [r for r in by_name.get(k, []) if r["id"] not in matched]
-        row = closest(rows, entry.get("console"), entry["status"]) if rows else None
+        row = targets.get(index)
         if row is None and by_name.get(k):
-            # O nome já existe e já recebeu outra linha desta planilha (jogado e na fila ao mesmo tempo):
-            # não cria um segundo jogo por conta própria.
-            report["warnings"].append(f"“{entry['name']}” aparece em mais de uma aba; fiquei com a primeira.")
-            continue
+            taken = {catalog.key(r["console"]) for r in by_name[k]}
+            if not entry["console"] or catalog.key(entry["console"]) in taken:
+                # O nome já existe e já recebeu outra linha desta planilha (jogado e na fila ao mesmo tempo):
+                # não cria um segundo jogo por conta própria.
+                report["warnings"].append(f"“{entry['name']}” aparece em mais de uma aba; fiquei com a primeira.")
+                continue
         if row is not None:
-            matched.add(row["id"])
-            if queued:
-                queue_ids[k] = row["id"]
-                ids_by_key.setdefault(k, row["id"])
-            else:
-                ids_by_key[k] = row["id"]
+            remember(k, entry["console"], row["id"], queued)
         if row is None:
             data = {f: v for f, v in entry.items() if v is not None}
             when = entry["finished_on"] or entry["started_on"]
             stamp = f"{when}T12:00:00+00:00" if when else None
             game_id = store.insert_game(db, data, updated_at=stamp)
             store.sync_hundred_achievement(db, game_id)
-            if queued:
-                queue_ids[k] = game_id
-                ids_by_key.setdefault(k, game_id)
-            else:
-                ids_by_key[k] = game_id
+            remember(k, entry["console"], game_id, queued)
             report["new"].append(entry["name"])
             continue
 
@@ -513,10 +547,17 @@ def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
         else:
             report["unchanged"].append(entry["name"])
 
+    # Jogos que já estavam no app e não vieram na planilha também podem ser citados por ela.
+    for k, rows in by_name.items():
+        for r in sorted(rows, key=lambda r: (r["status"] != "played", r["id"])):
+            queued = r["status"] in catalog.QUEUE_STATUSES
+            if (k, catalog.key(r["console"])) not in (queue_ids if queued else played_ids):
+                remember(k, r["console"], r["id"], queued)
+
     current_top = {r["position"]: r["id"] for r in store.get_top10(db)}
     top = dict(current_top)
-    for position, name in parsed.top10:
-        game_id = ids_by_key.get(catalog.name_key(name))
+    for position, name, console in parsed.top10:
+        game_id = find_id(name, console)
         if game_id is None:
             report["warnings"].append(f"Favoritos: não achei “{name}” na biblioteca.")
             continue
@@ -551,7 +592,7 @@ def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
     known_replays = {(r["game_id"], r["started_on"], r["finished_on"], r["playtime_seconds"])
                      for r in store.list_replays(db)}
     for replay in parsed.replays:
-        game_id = ids_by_key.get(catalog.name_key(replay["name"]))
+        game_id = find_id(replay["name"], replay.pop("game_console"))
         if game_id is None:
             report["warnings"].append(f"Rejogadas: não achei “{replay['name']}” na biblioteca.")
             continue
@@ -566,13 +607,12 @@ def run_import(db, parsed: Parsed, overwrite=False, dry_run=False) -> dict:
     # Próximos: a ordem da planilha vale quando o app ainda não tem fila (ou quando a planilha manda).
     current_queue = store.queue_ids(db)
     if parsed.queue and (overwrite or not current_queue):
-        def queued_id(name):
-            return queue_ids.get(catalog.name_key(name)) or ids_by_key.get(catalog.name_key(name))
-
-        wanted = [queued_id(name) for _place, name in sorted(parsed.queue)]
-        wanted = [g for g in wanted if g]
-        if wanted and store.set_queue(db, wanted + [g for g in current_queue if g not in wanted]) != current_queue:
-            report["queue"] = [name for _place, name in sorted(parsed.queue) if queued_id(name) in store.queue_ids(db)]
+        wanted = [(find_id(name, console, queued=True), name)
+                  for _place, name, console in sorted(parsed.queue, key=lambda item: item[:2])]
+        ids = [game_id for game_id, _name in wanted if game_id]
+        if ids and store.set_queue(db, ids + [g for g in current_queue if g not in ids]) != current_queue:
+            queue = store.queue_ids(db)
+            report["queue"] = [name for game_id, name in wanted if game_id in queue]
 
     if dry_run:
         db.rollback()
@@ -685,12 +725,13 @@ def export_workbook(db) -> bytes:
         for g in waiting], [44, 16, 14, 16, 20, 18, 17, 10, 12, 11, 7, 7, 50])
     _style_rows(ws, headers, waiting)
 
-    names = {g["id"]: g["name"] for g in games}
+    names = {g["id"]: (g["name"], g["console"]) for g in games}
     replays = [r for r in store.list_replays(db) if r["game_id"] in names]
-    headers = ["Rejogada de", "Onde joguei", "Começo", "Fim", "Duração", "Anotação"]
+    headers = ["Rejogada de", "Onde joguei", "Começo", "Fim", "Duração", "Anotação", "Console do jogo"]
     ws = _sheet(wb, "Rejogadas", headers, [
-        [names[r["game_id"]], r["console"], _date(r["started_on"]), _date(r["finished_on"]),
-         _time(r["playtime_seconds"]), r["note"]] for r in replays], [44, 14, 12, 12, 11, 60])
+        [names[r["game_id"]][0], r["console"], _date(r["started_on"]), _date(r["finished_on"]),
+         _time(r["playtime_seconds"]), r["note"], names[r["game_id"]][1]] for r in replays],
+        [44, 14, 12, 12, 11, 60, 16])
     _style_rows(ws, headers, [{"console": r["console"], "score": None, "difficulty": None} for r in replays])
 
     panel = wb.create_sheet("Painel")
@@ -709,9 +750,10 @@ def export_workbook(db) -> bytes:
     panel.append([store.get_setting(db, "note") or None])
     panel.append([])
     panel.append(["10 JOGOS FAVORITOS"])
-    top = {r["position"]: r["name"] for r in store.get_top10(db)}
+    top = {r["position"]: (r["name"], r["console"]) for r in store.get_top10(db)}
     for position in range(1, 11):
-        panel.append([f"{position}. {top.get(position, '')}".rstrip()])
+        name, console = top.get(position, ("", None))
+        panel.append([f"{position}. {name}".rstrip(), console])
     panel.append([])
     panel.append(["CONQUISTAS"])
     panel.append(["Conquista", "Data"])
