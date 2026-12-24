@@ -75,14 +75,14 @@ Janela {
         visible: q.total
         Layout.fillWidth: true
         wrapMode: Text.WordWrap; elide: Text.ElideNone
-        fraco: true; font.pixelSize: 13
+        fraco: true; font.pixelSize: Tema.px(13)
         text: "Troca o total do jogo por este tempo. As jogatinas já guardadas continuam no histórico e no diário."
     }
     ColumnLayout {
         visible: q.comDia
         Layout.fillWidth: true
         spacing: 6
-        Rotulo { text: "Dia em que jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Rotulo { text: "Dia em que jogou"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         CampoData { nomeLeitor: "Dia em que jogou"; id: dia; Layout.fillWidth: true }
     }
     RowLayout {

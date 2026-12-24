@@ -23,8 +23,8 @@ Row {
         width: n.larguraNome || implicitWidth
         text: (n.jogo && n.jogo.scoreLabel) || ""
         color: Tema.text2
-        font.pixelSize: n.pequena ? 13 : 15
-        font.weight: Font.DemiBold
+        font.pixelSize: Tema.px(n.pequena ? 13 : 15)
+        font.weight: Tema.peso(Font.DemiBold)
         anchors.verticalCenter: parent.verticalCenter
     }
 }

@@ -25,8 +25,8 @@ Janela {
             inputMethodHints: Qt.ImhDigitsOnly
             validator: IntValidator { bottom: 0; top: 999 }
             horizontalAlignment: TextInput.AlignHCenter
-            font.pixelSize: 18
-            font.weight: Font.Bold
+            font.pixelSize: Tema.px(18)
+            font.weight: Tema.peso(Font.Bold)
             onAccepted: m.salvar(text)
         }
         Rotulo { text: "jogos zerados no ano"; color: Tema.text2; Layout.fillWidth: true }

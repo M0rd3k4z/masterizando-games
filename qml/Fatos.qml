@@ -28,8 +28,8 @@ Flow {
             id: fato
             required property var modelData
             spacing: 2
-            Rotulo { text: fato.modelData.rotulo; fraco: true; font.pixelSize: 13 }
-            Rotulo { width: Math.min(implicitWidth, f.width); text: fato.modelData.valor; font.pixelSize: 16; font.weight: Font.DemiBold
+            Rotulo { text: fato.modelData.rotulo; fraco: true; font.pixelSize: Tema.px(13) }
+            Rotulo { width: Math.min(implicitWidth, f.width); text: fato.modelData.valor; font.pixelSize: Tema.px(16); font.weight: Tema.peso(Font.DemiBold)
                      wrapMode: Text.Wrap; elide: Text.ElideNone }
         }
     }

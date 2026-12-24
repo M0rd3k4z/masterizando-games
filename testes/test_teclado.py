@@ -105,7 +105,7 @@ def _luz(cor):
 
 def test_cinzas_dos_textos_tem_contraste():
     temas = re.findall(r'bg: "#.*?apagado: "#\w+"', (RAIZ_QML / "Tema.qml").read_text(), re.S)
-    assert len(temas) == 4
+    assert len(temas) == 2                                             # retrô e futurista
     for tema in temas:
         cor = dict(re.findall(r'(\w+): "(#\w{6})"', tema))
         for texto in ("text", "text2", "muted", "faint"):

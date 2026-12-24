@@ -10,7 +10,7 @@ RowLayout {
     property string iconeAcao: ""
     signal acionado()
     spacing: 12
-    Rotulo { text: s.titulo; titulo: true; font.pixelSize: 21; font.weight: Font.Bold }
-    Rotulo { text: s.detalhe; fraco: true; font.pixelSize: 14; Layout.fillWidth: true; Layout.topMargin: 4 }
+    Rotulo { text: s.titulo; titulo: true; color: Tema.titulo; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold) }
+    Rotulo { text: s.detalhe; fraco: true; font.pixelSize: Tema.px(14); Layout.fillWidth: true; Layout.topMargin: 4 }
     Botao { visible: s.acao !== ""; text: s.acao; icone: s.iconeAcao; compacto: true; tipo: "fantasma"; onClicked: s.acionado() }
 }

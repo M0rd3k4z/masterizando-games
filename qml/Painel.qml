@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // Caixa com fundo, borda e título opcional.
-Rectangle {
+Caixa {
     id: p
     property string titulo: ""
     property string icone: ""
@@ -24,7 +24,7 @@ Rectangle {
             visible: p.titulo !== ""
             spacing: 10
             Icone { visible: p.icone !== ""; nome: p.icone; cor: Tema.accent; tamanho: 19 }
-            Rotulo { text: p.titulo; font.pixelSize: 17; font.weight: Font.Bold; Layout.fillWidth: true }
+            Rotulo { text: p.titulo; color: Tema.titulo; font.pixelSize: Tema.px(17); font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
         }
     }
 }

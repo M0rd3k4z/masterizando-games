@@ -57,7 +57,7 @@ Item {
             spacing: 20
 
             Item { Layout.preferredHeight: 2 }
-            Rotulo { text: "Ajustes"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+            Rotulo { text: "Ajustes"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
             Abas {
                 Layout.fillWidth: true
                 atual: pagina.aba
@@ -86,7 +86,7 @@ Item {
                     RowLayout {
                         spacing: 8
                         Icone { nome: pagina.info.zipOld ? "triangle-alert" : "circle-check"; cor: pagina.info.zipOld ? Tema.warn : Tema.ok; tamanho: 16 }
-                        Rotulo { text: pagina.info.lastZip + (pagina.info.zipOld ? " Que tal fazer uma agora?" : ""); font.pixelSize: 14
+                        Rotulo { text: pagina.info.lastZip + (pagina.info.zipOld ? " Que tal fazer uma agora?" : ""); font.pixelSize: Tema.px(14)
                                  color: pagina.info.zipOld ? Tema.warn : Tema.text2 }
                     }
                     RowLayout {
@@ -119,13 +119,13 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Rotulo { text: "Cópia automática toda semana"; font.weight: Font.Bold }
+                            Rotulo { text: "Cópia automática toda semana"; font.weight: Tema.peso(Font.Bold) }
                             Rotulo {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                                 fraco: true
-                                font.pixelSize: 13
+                                font.pixelSize: Tema.px(13)
                                 text: "Uma cópia .zip completa a cada " + pagina.info.autoEvery + " dias, numa pasta que você escolhe (outro HD, pen drive, pasta sincronizada). Ficam as últimas " + pagina.info.autoKeep + "."
                             }
                         }
@@ -138,7 +138,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
-                        Rectangle {
+                        Caixa {
                             visible: pagina.info.autoDir !== ""
                             Layout.fillWidth: true
                             implicitHeight: 40
@@ -147,7 +147,7 @@ Item {
                             border.width: 1
                             border.color: Tema.line
                             Rotulo { anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: Text.AlignVCenter
-                                     text: pagina.info.autoDir; font.pixelSize: 14; elide: Text.ElideMiddle }
+                                     text: pagina.info.autoDir; font.pixelSize: Tema.px(14); elide: Text.ElideMiddle }
                         }
                         Botao { text: pagina.info.autoDir !== "" ? "Trocar a pasta" : "Escolher a pasta e ligar"; icone: "folder-open"
                                 onClicked: { if (pagina.resposta(app.chooseAutoBackupFolder())) pagina.carregar() } }
@@ -159,7 +159,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        font.pixelSize: 13
+                        font.pixelSize: Tema.px(13)
                         color: pagina.info.autoOn && !pagina.info.autoDirOk ? Tema.warn : Tema.muted
                         text: pagina.info.autoOn && !pagina.info.autoDirOk
                               ? "A pasta não está disponível agora (HD desligado?). A cópia sai na próxima vez que o aplicativo abrir com ela no lugar."
@@ -174,7 +174,7 @@ Item {
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
                             fraco: true
-                            font.pixelSize: 13
+                            font.pixelSize: Tema.px(13)
                             text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar e de renomear em todos os jogos. " + (pagina.info.totalBackups === 1 ? "Há 1 guardada agora." : (pagina.info.totalBackups > 0 ? "Há " + pagina.info.totalBackups + " guardadas agora." : ""))
                         }
                         Botao { compacto: true; tipo: "fantasma"; text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openFolder(pagina.info.backupsDir) }
@@ -190,7 +190,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         fraco: true
-                        font.pixelSize: 14
+                        font.pixelSize: Tema.px(14)
                         text: pagina.lixeira.length ? "Ficam aqui por " + pagina.info.trashDays + " dias, com nota, opinião, capa, rejogadas e os lugares nos favoritos e nos próximos."
                                                     : "Nenhum jogo removido nos últimos " + pagina.info.trashDays + " dias."
                     }
@@ -205,8 +205,8 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
-                                Rotulo { text: removido.modelData.name; font.weight: Font.Bold; Layout.fillWidth: true }
-                                Rotulo { text: "Removido em " + removido.modelData.when; fraco: true; font.pixelSize: 13 }
+                                Rotulo { text: removido.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
+                                Rotulo { text: "Removido em " + removido.modelData.when; fraco: true; font.pixelSize: Tema.px(13) }
                             }
                             Botao {
                                 compacto: true
@@ -233,7 +233,7 @@ Item {
                 }
 
                 // ---- Avançado ----
-                Rectangle {
+                Caixa {
                     Layout.fillWidth: true
                     implicitHeight: 52
                     radius: Tema.raio
@@ -246,8 +246,8 @@ Item {
                         anchors.rightMargin: 14
                         spacing: 10
                         Icone { nome: "sliders-horizontal"; cor: Tema.muted; tamanho: 17 }
-                        Rotulo { text: "Avançado"; font.weight: Font.Bold }
-                        Rotulo { text: "Importar planilha, capas em lote e renomear valores"; fraco: true; font.pixelSize: 14; Layout.fillWidth: true }
+                        Rotulo { text: "Avançado"; font.weight: Tema.peso(Font.Bold) }
+                        Rotulo { text: "Importar planilha, capas em lote e renomear valores"; fraco: true; font.pixelSize: Tema.px(14); Layout.fillWidth: true }
                         Icone { nome: "chevron-down"; cor: Tema.muted; tamanho: 18; rotation: pagina.avancado ? 180 : 0 }
                     }
                     Clique { id: areaAvancado; nome: "Avançado: importar planilha, capas em lote e renomear valores"; raio: Tema.raioG; onClicked: pagina.avancado = !pagina.avancado }
@@ -275,7 +275,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         fraco: true
-                        font.pixelSize: 13
+                        font.pixelSize: Tema.px(13)
                         text: planilhaManda.checked
                               ? "Os valores da planilha substituem os do aplicativo. Células vazias nunca apagam nada, e capa e opinião nunca são apagadas."
                               : "Só os campos vazios no aplicativo são preenchidos, e a situação só avança (Jogando para Zerado). Capa e opinião nunca são apagadas."
@@ -366,119 +366,60 @@ Item {
                     icone: "palette"
                     coluna.spacing: 18
 
-                    // Tema
+                    // As duas caras
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 14
+                        spacing: 16
                         Repeater {
-                            model: [{ key: "dark", label: "Escuro", icon: "moon", bg: Tema.acha(Tema.fundos, Tema.fundo).bg, fg: Tema.acha(Tema.fundos, Tema.fundo).surface2, tx: "#edf0f7" },
-                                    { key: "light", label: "Claro", icon: "sun", bg: "#f2f4f9", fg: "#ffffff", tx: "#141a2b" },
-                                    { key: "auto", label: "Igual ao sistema", icon: "monitor", bg: Tema.acha(Tema.fundos, Tema.fundo).bg, fg: "#f2f4f9", tx: "#8f98b2" }]
-                            Rectangle {
-                                id: tema
+                            model: [{ key: "retro", label: "Retrô", texto: "Pixel art, fim de tarde e TV de tubo", icon: "gamepad-2",
+                                      bg: "#1a1024", caixa: "#45305a", tx: "#ffeed6", um: "#6ff0b5", dois: "#ff7d5c", fonte: "Jersey 10", tamanho: 44 },
+                                    { key: "futurista", label: "Futurista", texto: "Preto, amarelo e vermelho, com falhas de sinal", icon: "zap",
+                                      bg: "#0b0a0d", caixa: "#3b1b26", tx: "#fcee0a", um: "#fcee0a", dois: "#3df2e4", fonte: "Oxanium", tamanho: 32 }]
+                            Caixa {
+                                id: opcaoCara
                                 required property var modelData
-                                readonly property bool marcado: app.ui.theme === modelData.key
+                                readonly property bool marcado: app.ui.cara === modelData.key
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
-                                implicitHeight: 138
+                                implicitHeight: 196
                                 radius: 14
-                                color: Tema.surface2
+                                color: areaCara.containsMouse ? Tema.surface2 : Tema.surface
                                 border.width: marcado ? 2 : 1
-                                border.color: marcado ? Tema.accent : (areaTema.containsMouse ? Tema.line2 : Tema.line)
+                                border.color: marcado ? Tema.accent : Tema.line
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
-                                    spacing: 10
+                                    spacing: 8
                                     Rectangle {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
-                                        radius: 9
-                                        color: tema.modelData.bg
-                                        border.width: 1
-                                        border.color: Tema.line
-                                        Rectangle { x: 10; y: 10; width: parent.width * .45; height: 8; radius: 4; color: tema.modelData.tx; opacity: .8 }
+                                        color: opcaoCara.modelData.bg
+                                        clip: true
+                                        Image { visible: opcaoCara.modelData.key === "retro"; source: visible ? "../recursos/caras/retro-tarde.png" : ""; smooth: false; width: 1920; height: 208; anchors.bottom: parent.bottom }
+                                        Image { visible: opcaoCara.modelData.key !== "retro"; source: visible ? "../recursos/caras/futurista-cidade.png" : ""; width: 800; height: 210; y: 10 }
+                                        Text { x: 14; y: 8; text: "ZEREI"; color: opcaoCara.modelData.tx; font.family: opcaoCara.modelData.fonte; font.pixelSize: opcaoCara.modelData.tamanho
+                                               font.variableAxes: opcaoCara.modelData.key === "retro" ? ({}) : ({ "wght": 800 }) }
                                         Row {
-                                            x: 10; y: 28; spacing: 6
-                                            Repeater { model: 4; Rectangle { required property int index; width: 22; height: 32; radius: 4; color: index === 1 ? Tema.accent : tema.modelData.fg } }
+                                            x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 8
+                                            Rectangle { width: 74; height: 20; color: opcaoCara.modelData.um }
+                                            Rectangle { width: 54; height: 20; color: opcaoCara.modelData.dois }
+                                            Rectangle { width: 54; height: 20; color: opcaoCara.modelData.caixa }
                                         }
                                     }
                                     RowLayout {
                                         spacing: 8
-                                        Icone { nome: tema.modelData.icon; cor: tema.marcado ? Tema.accent : Tema.text2; tamanho: 16 }
-                                        Rotulo { text: tema.modelData.label; font.weight: tema.marcado ? Font.Bold : Font.Medium; Layout.fillWidth: true }
-                                        Icone { visible: tema.marcado; nome: "circle-check"; cor: Tema.accent; tamanho: 16 }
+                                        Icone { nome: opcaoCara.modelData.icon; cor: opcaoCara.marcado ? Tema.accent : Tema.text2; tamanho: 18 }
+                                        Rotulo { text: opcaoCara.modelData.label; font.weight: Tema.peso(Font.Bold) }
+                                        Rotulo { text: opcaoCara.modelData.texto; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
+                                        Icone { visible: opcaoCara.marcado; nome: "circle-check"; cor: Tema.accent; tamanho: 18 }
                                     }
                                 }
-                                Clique { id: areaTema; nome: "Tema " + tema.modelData.label; marcavel: true; marcado: tema.marcado
-                                            onClicked: pagina.resposta(app.setUi("theme", tema.modelData.key)) }
+                                Clique { id: areaCara; nome: "Cara " + opcaoCara.modelData.label; marcavel: true; marcado: opcaoCara.marcado
+                                            onClicked: pagina.resposta(app.setUi("cara", opcaoCara.modelData.key)) }
                             }
                         }
                     }
-
-                    // Cor de destaque
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        ColumnLayout {
-                            Layout.preferredWidth: 250
-                            spacing: 0
-                            Rotulo { text: "Cor de destaque"; font.weight: Font.Bold }
-                            Rotulo { text: "Botões, abas e gráficos"; fraco: true; font.pixelSize: 13 }
-                        }
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: 12
-                            Repeater {
-                                model: Tema.destaques
-                                Rectangle {
-                                    id: corDestaque
-                                    required property var modelData
-                                    readonly property bool marcada: app.ui.accent === modelData.key
-                                    width: 38; height: 38; radius: 19
-                                    color: "transparent"
-                                    border.width: marcada ? 2 : 0
-                                    border.color: Tema.text
-                                    Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Tema.claro ? corDestaque.modelData.claro : corDestaque.modelData.escuro }
-                                    Icone { visible: corDestaque.marcada; anchors.centerIn: parent; nome: "check"; cor: Tema.claro ? "#ffffff" : "#07121c"; tamanho: 15 }
-                                    Clique { id: areaCor; nome: "Cor de destaque " + corDestaque.modelData.nome; raio: 19; marcavel: true; marcado: corDestaque.marcada
-                                                onClicked: pagina.resposta(app.setUi("accent", corDestaque.modelData.key)) }
-                                    Loader { active: areaCor.containsMouse; sourceComponent: Component { Dica { parent: corDestaque; visible: true; text: corDestaque.modelData.nome } } }
-                                }
-                            }
-                        }
-                    }
-
-                    // Fundo do tema escuro
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        ColumnLayout {
-                            Layout.preferredWidth: 250
-                            spacing: 0
-                            Rotulo { text: "Fundo do tema escuro"; font.weight: Font.Bold }
-                            Rotulo { text: Tema.claro ? "Vale quando o tema escuro estiver ligado" : "O tom atrás de tudo"; fraco: true; font.pixelSize: 13 }
-                        }
-                        Row {
-                            spacing: 10
-                            Repeater {
-                                model: Tema.fundos
-                                Rectangle {
-                                    id: fundo
-                                    required property var modelData
-                                    readonly property bool marcado: app.ui.fundo === modelData.key
-                                    width: 112; height: 44; radius: 10
-                                    color: modelData.bg
-                                    border.width: marcado ? 2 : 1
-                                    border.color: marcado ? Tema.accent : Tema.line2
-                                    Rectangle { x: 8; y: 8; width: 28; height: 28; radius: 6; color: fundo.modelData.surface2 }
-                                    Text { x: 44; anchors.verticalCenter: parent.verticalCenter; text: fundo.modelData.nome; color: fundo.modelData.text
-                                           font.family: Tema.fonte; font.pixelSize: 13; font.weight: fundo.marcado ? Font.Bold : Font.Medium }
-                                    Clique { nome: "Fundo " + fundo.modelData.nome; marcavel: true; marcado: fundo.marcado; onClicked: pagina.resposta(app.setUi("fundo", fundo.modelData.key)) }
-                                }
-                            }
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
+                    Rotulo { Layout.fillWidth: true; fraco: true; text: "Para trocar de qualquer tela, use o botão no topo ou Ctrl+T." }
 
                     // Tamanhos
                     RowLayout {
@@ -487,8 +428,8 @@ Item {
                         ColumnLayout {
                             Layout.preferredWidth: 250
                             spacing: 0
-                            Rotulo { text: "Capas da Biblioteca"; font.weight: Font.Bold }
-                            Rotulo { text: "Quantas cabem em cada linha"; fraco: true; font.pixelSize: 13 }
+                            Rotulo { text: "Capas da Biblioteca"; font.weight: Tema.peso(Font.Bold) }
+                            Rotulo { text: "Quantas cabem em cada linha"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.coverSize
@@ -503,8 +444,8 @@ Item {
                         ColumnLayout {
                             Layout.preferredWidth: 250
                             spacing: 0
-                            Rotulo { text: "Tamanho de tudo"; font.weight: Font.Bold }
-                            Rotulo { text: "Letras e botões. Vale ao reabrir"; fraco: true; font.pixelSize: 13 }
+                            Rotulo { text: "Tamanho de tudo"; font.weight: Tema.peso(Font.Bold) }
+                            Rotulo { text: "Letras e botões. Vale ao reabrir"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.scale
@@ -534,8 +475,8 @@ Item {
                         ColumnLayout {
                             Layout.preferredWidth: 250
                             spacing: 0
-                            Rotulo { text: "Ao abrir o aplicativo"; font.weight: Font.Bold }
-                            Rotulo { text: "A primeira tela que aparece"; fraco: true; font.pixelSize: 13 }
+                            Rotulo { text: "Ao abrir o aplicativo"; font.weight: Tema.peso(Font.Bold) }
+                            Rotulo { text: "A primeira tela que aparece"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.start
@@ -550,8 +491,8 @@ Item {
                         ColumnLayout {
                             Layout.preferredWidth: 250
                             spacing: 0
-                            Rotulo { text: "Meta de " + pagina.info.year; font.weight: Font.Bold }
-                            Rotulo { text: "Jogos para zerar no ano (vazio = sem meta)"; fraco: true; font.pixelSize: 13 }
+                            Rotulo { text: "Meta de " + pagina.info.year; font.weight: Tema.peso(Font.Bold) }
+                            Rotulo { text: "Jogos para zerar no ano (vazio = sem meta)"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Campo {
                             id: campoMeta
@@ -568,8 +509,8 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Rotulo { text: "O que aparece no Início"; font.weight: Font.Bold }
-                        Rotulo { text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; fraco: true; font.pixelSize: 14 }
+                        Rotulo { text: "O que aparece no Início"; font.weight: Tema.peso(Font.Bold) }
+                        Rotulo { text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; fraco: true; font.pixelSize: Tema.px(14) }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: Math.max(2, Math.floor(width / 300))
@@ -627,7 +568,7 @@ Item {
                         visible: active
                         sourceComponent: ColumnLayout {
                             spacing: 14
-                            Rotulo { text: "Um item por linha. Valores que já estão em jogos continuam aparecendo."; fraco: true; font.pixelSize: 13 }
+                            Rotulo { text: "Um item por linha. Valores que já estão em jogos continuam aparecendo."; fraco: true; font.pixelSize: Tema.px(13) }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 16
@@ -635,18 +576,18 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     Layout.alignment: Qt.AlignTop
-                                    Rotulo { text: "Consoles"; font.weight: Font.Bold }
+                                    Rotulo { text: "Consoles"; font.weight: Tema.peso(Font.Bold) }
                                     AreaTexto { id: consoles; Layout.fillWidth: true; alturaMinima: 260; text: pagina.info.consoles }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     Layout.alignment: Qt.AlignTop
-                                    Rotulo { text: "Gêneros"; font.weight: Font.Bold }
+                                    Rotulo { text: "Gêneros"; font.weight: Tema.peso(Font.Bold) }
                                     AreaTexto { id: generos; Layout.fillWidth: true; alturaMinima: 260; text: pagina.info.genres }
                                 }
                             }
-                            Rotulo { text: "Subgêneros de cada gênero"; font.weight: Font.Bold; Layout.topMargin: 6 }
+                            Rotulo { text: "Subgêneros de cada gênero"; font.weight: Tema.peso(Font.Bold); Layout.topMargin: 6 }
                             GridLayout {
                                 Layout.fillWidth: true
                                 columns: 3
@@ -663,7 +604,7 @@ Item {
                                         Layout.preferredWidth: 1
                                         Layout.alignment: Qt.AlignTop
                                         spacing: 4
-                                        Rotulo { text: tipo.modelData.genre; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                        Rotulo { text: tipo.modelData.genre; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                                         AreaTexto { id: areaTipo; Layout.fillWidth: true; alturaMinima: 110; text: tipo.modelData.values }
                                     }
                                 }
@@ -703,7 +644,7 @@ Item {
                     icone: "folder-open"
                     Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2
                              text: "Jogos, capas e cópias automáticas ficam numa pasta separada do aplicativo. Trocar a versão do aplicativo não mexe nessa pasta." }
-                    Rectangle {
+                    Caixa {
                         Layout.fillWidth: true
                         implicitHeight: 40
                         radius: 10
@@ -721,7 +662,7 @@ Item {
                             selectionColor: Tema.accent
                             selectedTextColor: Tema.accentInk
                             font.family: Tema.fonte
-                            font.pixelSize: 14
+                            font.pixelSize: Tema.px(14)
                         }
                     }
                     Botao { text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openDataFolder() }
@@ -776,11 +717,11 @@ Item {
                             id: atalho
                             required property var modelData
                             spacing: 12
-                            Rectangle {
+                            Caixa {
                                 Layout.preferredWidth: 150; implicitHeight: 28; radius: 7; color: Tema.surface2; border.width: 1; border.color: Tema.line2
-                                Text { anchors.centerIn: parent; text: atalho.modelData[0]; color: Tema.text; font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.Bold }
+                                Text { anchors.centerIn: parent; text: atalho.modelData[0]; color: Tema.text; font.family: Tema.fonte; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold) }
                             }
-                            Rotulo { text: atalho.modelData[1]; color: Tema.text2; font.pixelSize: 14 }
+                            Rotulo { text: atalho.modelData[1]; color: Tema.text2; font.pixelSize: Tema.px(14) }
                         }
                     }
                 }
@@ -789,15 +730,15 @@ Item {
                     Layout.fillWidth: true
                     titulo: "Sobre"
                     icone: "info"
-                    Rotulo { text: "Zerei " + pagina.info.version; font.weight: Font.Bold }
+                    Rotulo { text: "Zerei " + pagina.info.version; font.weight: Tema.peso(Font.Bold) }
                     Rotulo { text: "Funciona 100% sem internet. Nada sai deste computador."; color: Tema.text2 }
                     Rotulo {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         fraco: true
-                        font.pixelSize: 13
-                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fontes Figtree e Bricolage Grotesque (licença SIL OFL), "
+                        font.pixelSize: Tema.px(13)
+                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fontes Jersey 10, Rajdhani e Oxanium (licença SIL OFL), "
                               + "ícones Lucide (licença ISC) e openpyxl (licença MIT). Os textos dessas licenças vêm dentro do aplicativo."
                     }
                 }
@@ -842,10 +783,10 @@ Item {
         padding: 24
         closePolicy: Popup.CloseOnEscape
         Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }
-        background: Rectangle { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
+        background: Caixa { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
         contentItem: ColumnLayout {
             spacing: 14
-            Rotulo { text: "Prévia da importação"; titulo: true; font.pixelSize: 21; font.weight: Font.Bold }
+            Rotulo { text: "Prévia da importação"; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold) }
             Rotulo {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -872,26 +813,26 @@ Item {
                     spacing: 6
                     Repeater {
                         model: pagina.previa ? pagina.previa.sheets.concat(pagina.previa.extras) : []
-                        Rotulo { required property var modelData; text: "• " + modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2; font.pixelSize: 14 }
+                        Rotulo { required property var modelData; text: "• " + modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2; font.pixelSize: Tema.px(14) }
                     }
-                    Rotulo { visible: !!pagina.previa && pagina.previa["new"].length > 0; text: "Jogos novos"; font.weight: Font.Bold; Layout.topMargin: 8 }
-                    Rotulo { visible: !!pagina.previa && pagina.previa["new"].length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 14
+                    Rotulo { visible: !!pagina.previa && pagina.previa["new"].length > 0; text: "Jogos novos"; font.weight: Tema.peso(Font.Bold); Layout.topMargin: 8 }
+                    Rotulo { visible: !!pagina.previa && pagina.previa["new"].length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: Tema.px(14)
                              text: pagina.previa ? pagina.previa["new"].join(", ") : "" }
-                    Rotulo { visible: !!pagina.previa && pagina.previa.updated.length > 0; text: "Jogos atualizados"; font.weight: Font.Bold; Layout.topMargin: 8 }
+                    Rotulo { visible: !!pagina.previa && pagina.previa.updated.length > 0; text: "Jogos atualizados"; font.weight: Tema.peso(Font.Bold); Layout.topMargin: 8 }
                     Repeater {
                         model: pagina.previa ? pagina.previa.updated : []
-                        Rotulo { required property var modelData; text: modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 14; color: Tema.text2 }
+                        Rotulo { required property var modelData; text: modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: Tema.px(14); color: Tema.text2 }
                     }
-                    Rotulo { visible: !!pagina.previa && pagina.previa.warnings.length > 0; text: "Avisos"; font.weight: Font.Bold; color: Tema.warn; Layout.topMargin: 8 }
+                    Rotulo { visible: !!pagina.previa && pagina.previa.warnings.length > 0; text: "Avisos"; font.weight: Tema.peso(Font.Bold); color: Tema.warn; Layout.topMargin: 8 }
                     Repeater {
                         model: pagina.previa ? pagina.previa.warnings : []
-                        Rotulo { required property var modelData; text: modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 14; color: Tema.warn }
+                        Rotulo { required property var modelData; text: modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: Tema.px(14); color: Tema.warn }
                     }
                 }
             }
             RowLayout {
                 Rotulo { text: pagina.previa && pagina.previa.hasChanges ? "Uma cópia do banco é guardada antes." : "Não há nada novo para importar."
-                         fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
+                         fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
                 Botao { text: "Cancelar"; tipo: "fantasma"; onClicked: janelaPrevia.close() }
                 Botao {
                     text: "Confirmar importação"

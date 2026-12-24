@@ -72,7 +72,7 @@ Item {
             }
             ColumnLayout {
                 spacing: 0
-                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
                 Rotulo { text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true }
             }
 
@@ -110,7 +110,7 @@ Item {
                                 corBase: vaga.modelData.consoleColor || Tema.surface3
                                 cem: !!vaga.modelData.hundred
                             }
-                            Rectangle { visible: !vaga.ocupada; width: parent.width; height: capaVaga.height; radius: Tema.raio
+                            Caixa { visible: !vaga.ocupada; width: parent.width; height: capaVaga.height; radius: Tema.raio
                                         color: sobreVaga.hovered ? Tema.surface : "transparent" }
                             Tracejado { visible: !vaga.ocupada; width: parent.width; height: capaVaga.height; raio: Tema.raio
                                         cor: sobreVaga.hovered ? Tema.accent : Tema.line2 }
@@ -119,8 +119,8 @@ Item {
                                 anchors.centerIn: capaVaga
                                 spacing: 6
                                 Icone { nome: "plus"; cor: sobreVaga.hovered ? Tema.accent : Tema.muted; tamanho: 24; anchors.horizontalCenter: parent.horizontalCenter }
-                                Text { text: "Escolher"; color: sobreVaga.hovered ? Tema.accent : Tema.muted; font.family: Tema.fonte; font.pixelSize: 13
-                                       font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
+                                Text { text: "Escolher"; color: sobreVaga.hovered ? Tema.accent : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13)
+                                       font.weight: Tema.peso(Font.DemiBold); anchors.horizontalCenter: parent.horizontalCenter }
                             }
                             Clique {
                                 nome: vaga.ocupada ? "Abrir " + vaga.modelData.name : "Escolher o favorito"
@@ -133,7 +133,7 @@ Item {
                                     else { pagina.vagaEscolhida = vaga.index; escolher.abrir() }
                                 }
                             }
-                            Rectangle {
+                            Caixa {
                                 visible: vaga.ocupada && sobreVaga.hovered
                                 width: parent.width; height: capaVaga.height
                                 radius: Tema.raio
@@ -142,7 +142,7 @@ Item {
                                 border.color: Tema.accent
                             }
                             // lugar na lista (coroa no primeiro)
-                            Rectangle {
+                            Caixa {
                                 x: vaga.index === 0 && vaga.ocupada ? -10 : 8
                                 y: vaga.index === 0 && vaga.ocupada ? -12 : 8
                                 width: vaga.index === 0 && vaga.ocupada ? 34 : 26
@@ -153,10 +153,10 @@ Item {
                                 border.color: Tema.bg
                                 Icone { visible: vaga.index === 0 && vaga.ocupada; anchors.centerIn: parent; nome: "crown"; cor: Tema.goldInk; tamanho: 18 }
                                 Text { visible: !(vaga.index === 0 && vaga.ocupada); anchors.centerIn: parent; text: vaga.index + 1
-                                       color: vaga.ocupada ? "#ffffff" : Tema.muted; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
+                                       color: vaga.ocupada ? "#ffffff" : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold) }
                             }
                             // ações do lugar ocupado
-                            Rectangle {
+                            Caixa {
                                 visible: vaga.ocupada && sobreVaga.hovered
                                 anchors.horizontalCenter: capaVaga.horizontalCenter
                                 anchors.bottom: capaVaga.bottom
@@ -187,8 +187,8 @@ Item {
                                 anchors.topMargin: 8
                                 width: parent.width
                                 text: vaga.ocupada ? vaga.modelData.name : ""
-                                font.pixelSize: 14
-                                font.weight: Font.Bold
+                                font.pixelSize: Tema.px(14)
+                                font.weight: Tema.peso(Font.Bold)
                             }
                             Rotulo {
                                 anchors.top: nomeVaga.bottom
@@ -196,7 +196,7 @@ Item {
                                 width: parent.width
                                 visible: vaga.ocupada
                                 fraco: true
-                                font.pixelSize: 12
+                                font.pixelSize: Tema.px(12)
                                 text: vaga.ocupada ? [vaga.modelData.console, vaga.modelData.score ? "nota " + vaga.modelData.score : ""].filter(function(x) { return !!x }).join(", ") : ""
                             }
                         }
@@ -210,7 +210,7 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     titulo: "Sugestões"
                     icone: "sparkles"
-                    Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true; font.pixelSize: 13
+                    Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true; font.pixelSize: Tema.px(13)
                              text: pagina.sugestoes.length > 0 ? "Os jogos de nota mais alta que ainda não estão na lista." : "Dê nota aos jogos para ver sugestões aqui." }
                     Repeater {
                         model: pagina.sugestoes
@@ -224,8 +224,8 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
-                                Rotulo { text: sug.modelData.name; font.pixelSize: 14; font.weight: Font.Bold; Layout.fillWidth: true }
-                                Rotulo { text: "Nota " + sug.modelData.score + " · " + sug.modelData.scoreLabel; fraco: true; font.pixelSize: 12; Layout.fillWidth: true }
+                                Rotulo { text: sug.modelData.name; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
+                                Rotulo { text: "Nota " + sug.modelData.score + " · " + sug.modelData.scoreLabel; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
                             }
                             Botao { compacto: true; icone: "plus"; dica: "Colocar nos favoritos"; enabled: pagina.quantos < 10
                                     onClicked: pagina.colocarNoPrimeiroLivre(sug.modelData.id) }

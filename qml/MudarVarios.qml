@@ -32,7 +32,7 @@ Janela {
         if (r.error) Nav.toast("error", r.error); else close()
     }
 
-    Rotulo { text: "Situação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+    Rotulo { text: "Situação"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
     Situacoes {
         Layout.fillWidth: true
         lista: m.constantes.statuses
@@ -44,19 +44,19 @@ Janela {
         visible: m.temData
         text: m.situacao === "playing" ? "Anotar que comecei hoje, nos que não têm data" : "Anotar que terminei hoje, nos que não têm data"
     }
-    Rotulo { text: "Console"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+    Rotulo { text: "Console"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
     CampoLista { id: console_; nomeLeitor: "Console"; Layout.fillWidth: true; maximumLength: 60; placeholderText: "Continua como está"; opcoes: m.listas.consoles || [] }
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
         ColumnLayout {
             Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
-            Rotulo { text: "Gênero"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Rotulo { text: "Gênero"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
             CampoLista { id: genero; nomeLeitor: "Gênero"; Layout.fillWidth: true; maximumLength: 60; placeholderText: "Continua como está"; opcoes: m.listas.genres || [] }
         }
         ColumnLayout {
             Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
-            Rotulo { text: "Subgênero"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Rotulo { text: "Subgênero"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
             CampoLista {
                 id: subgenero
                 nomeLeitor: "Subgênero"

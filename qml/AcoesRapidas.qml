@@ -13,7 +13,7 @@ Popup {
     modal: false
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    background: Rectangle { color: Tema.surface; radius: 16; border.width: 1; border.color: Tema.line2 }
+    background: Caixa { color: Tema.surface; radius: 16; border.width: 1; border.color: Tema.line2 }
 
     function abrir(novoJogo, item) {
         jogo = novoJogo
@@ -32,15 +32,15 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 12
-        Rotulo { text: rapido.jogo ? rapido.jogo.name : ""; font.weight: Font.Bold; font.pixelSize: 16; Layout.fillWidth: true }
-        Rotulo { text: "Situação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Rotulo { text: rapido.jogo ? rapido.jogo.name : ""; font.weight: Tema.peso(Font.Bold); font.pixelSize: Tema.px(16); Layout.fillWidth: true }
+        Rotulo { text: "Situação"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         Situacoes {
             Layout.fillWidth: true
             lista: rapido.constantes.statuses
             atual: rapido.jogo ? rapido.jogo.status : ""
             onEscolhida: function(k) { if (k !== rapido.jogo.status) rapido.atualizar({ status: k }) }
         }
-        Rotulo { visible: nota.visible; text: "Nota"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Rotulo { visible: nota.visible; text: "Nota"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         Notas {
             id: nota
             visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.status === "dropped" || rapido.jogo.score > 0)
@@ -55,7 +55,7 @@ Popup {
             checked: rapido.jogo ? rapido.jogo.hundred : false
             onToggled: rapido.atualizar({ hundred: checked ? 1 : 0 })
         }
-        Rotulo { visible: rapido.naFila; text: "Vontade de jogar"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Rotulo { visible: rapido.naFila; text: "Vontade de jogar"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         Segmentos {
             visible: rapido.naFila
             compacto: true

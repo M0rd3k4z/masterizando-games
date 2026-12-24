@@ -1,20 +1,15 @@
 import QtQuick
 
 // Selo dourado de 100%.
-Rectangle {
+Caixa {
     id: selo
     property bool grande: false
-    implicitWidth: linha.implicitWidth + (grande ? 18 : 12)
+    implicitWidth: linha.implicitWidth + (grande ? 20 : 14)
     implicitHeight: grande ? 28 : 22
-    radius: height / 2
-    gradient: Gradient {
-        orientation: Gradient.Vertical
-        GradientStop { position: 0; color: Tema.goldHi }
-        GradientStop { position: .45; color: Tema.gold }
-        GradientStop { position: 1; color: Tema.goldLo }
-    }
+    radius: 8
+    color: Tema.gold
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, .45)
+    border.color: Tema.goldHi
     Row {
         id: linha
         anchors.centerIn: parent
@@ -24,8 +19,8 @@ Rectangle {
             text: "100%"
             color: Tema.goldInk
             font.family: Tema.fonte
-            font.pixelSize: selo.grande ? 13 : 11
-            font.weight: Font.ExtraBold
+            font.pixelSize: Tema.px(selo.grande ? 13 : 11)
+            font.weight: Tema.peso(Font.ExtraBold)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

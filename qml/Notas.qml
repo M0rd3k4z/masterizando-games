@@ -20,7 +20,7 @@ ColumnLayout {
             spacing: 4
             Repeater {
                 model: n.escala
-                Rectangle {
+                Caixa {
                     id: casa
                     required property var modelData
                     readonly property color cor: modelData.color
@@ -36,8 +36,8 @@ ColumnLayout {
                         text: casa.modelData.value
                         color: n.mostrada === casa.modelData.value ? casa.modelData.ink : Tema.text
                         font.family: Tema.fonte
-                        font.pixelSize: 14
-                        font.weight: Font.Bold
+                        font.pixelSize: Tema.px(14)
+                        font.weight: Tema.peso(Font.Bold)
                     }
                 }
             }
@@ -59,8 +59,8 @@ ColumnLayout {
         Rotulo {
             text: n.mostrada ? n.mostrada + " · " + n.escala[n.mostrada - 1].label : "Sem nota"
             fraco: !n.mostrada
-            font.pixelSize: 14
-            font.weight: n.mostrada ? Font.DemiBold : Font.Normal
+            font.pixelSize: Tema.px(14)
+            font.weight: n.mostrada ? Tema.peso(Font.DemiBold) : Tema.peso(Font.Normal)
         }
         Botao { opacity: n.nota > 0 ? 1 : 0; enabled: n.nota > 0; compacto: true; tipo: "fantasma"; text: "Tirar a nota"; onClicked: n.escolhida(0) }
     }

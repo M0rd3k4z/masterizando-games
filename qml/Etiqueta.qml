@@ -1,7 +1,7 @@
 import QtQuick
 
 // Etiqueta de filtro ativo, com ✕ para tirar.
-Rectangle {
+Caixa {
     id: e
     property string texto: ""
     signal remover()
@@ -19,8 +19,8 @@ Rectangle {
             text: e.texto
             color: Tema.text
             font.family: Tema.fonte
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            font.pixelSize: Tema.px(13)
+            font.weight: Tema.peso(Font.DemiBold)
             anchors.verticalCenter: parent.verticalCenter
         }
         Icone { nome: "x"; cor: area.containsMouse ? Tema.danger : Tema.muted; tamanho: 14; anchors.verticalCenter: parent.verticalCenter }

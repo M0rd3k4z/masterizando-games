@@ -9,7 +9,7 @@ from pathlib import Path
 import catalog
 
 log = logging.getLogger("backlog")
-VERSION = "1.0"
+VERSION = "1.1"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 TEXT_LIMITS = {"console": 60, "genre": 60, "subgenre": 60, "completion": 200,
@@ -20,15 +20,13 @@ QUEUE = catalog.QUEUE_STATUSES
 
 # Personalização: o que cada ajuste aceita (o primeiro valor é o padrão).
 UI_OPTIONS = {
-    "theme": ("dark", "light", "auto"),
-    "accent": ("azul", "turquesa", "verde", "dourado", "laranja", "vermelho", "rosa", "roxo"),
-    "fundo": ("noite", "grafite", "preto"),
+    "cara": ("retro", "futurista"),
     "coverSize": ("m", "p", "g"),
     "start": ("home", "library"),
     "scale": ("1", "1.1", "1.25", "1.5"),
     "view": ("grid", "table"),
 }
-UI_KEYS = {"theme": "theme", "accent": "ui_accent", "fundo": "ui_fundo", "coverSize": "ui_cover_size",
+UI_KEYS = {"cara": "ui_cara", "coverSize": "ui_cover_size",
            "start": "ui_start", "scale": "ui_scale", "view": "ui_view", "hidden": "ui_home_hidden"}
 # Seções da página Início que a pessoa pode esconder.
 HOME_SECTIONS = {

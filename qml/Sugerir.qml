@@ -56,7 +56,7 @@ Janela {
         spacing: 8
         Repeater {
             model: [{ key: "backlog", label: "Na fila" }, { key: "playing", label: "Jogando" }, { key: "wishlist", label: "Lista de desejos" }]
-            Rectangle {
+            Caixa {
                 id: fonte
                 required property var modelData
                 readonly property bool marcada: s.fontes.indexOf(modelData.key) >= 0
@@ -72,7 +72,7 @@ Janela {
                     spacing: 6
                     Icone { nome: fonte.marcada ? "check" : "plus"; cor: fonte.marcada ? Tema.accent : Tema.muted; tamanho: 14; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: fonte.modelData.label + " (" + (s.opcoes.counts[fonte.modelData.key] || 0) + ")"; color: Tema.text
-                           font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                           font.family: Tema.fonte; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); anchors.verticalCenter: parent.verticalCenter }
                 }
                 Clique { id: areaFonte; nome: fonte.modelData.label; raio: 17; marcavel: true; marcado: fonte.marcada; onClicked: s.alternar(fonte.modelData.key) }
             }
@@ -101,8 +101,8 @@ Janela {
                 Layout.fillWidth: true
                 text: s.sugestao && s.sugestao.game ? s.sugestao.game.name : ""
                 titulo: true
-                font.pixelSize: 26
-                font.weight: Font.ExtraBold
+                font.pixelSize: Tema.px(26)
+                font.weight: Tema.peso(Font.ExtraBold)
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
             }
@@ -112,14 +112,14 @@ Janela {
                 Etiqueta2 { texto: s.sugestao && s.sugestao.game ? s.sugestao.game.console : ""
                             fundo: s.sugestao && s.sugestao.game && s.sugestao.game.consoleColor ? s.sugestao.game.consoleColor : Tema.surface3
                             tinta: app.inkOn(s.sugestao && s.sugestao.game ? s.sugestao.game.consoleColor : "") }
-                Rotulo { visible: text !== ""; height: 24; verticalAlignment: Text.AlignVCenter; color: Tema.text2; font.pixelSize: 14
+                Rotulo { visible: text !== ""; height: 24; verticalAlignment: Text.AlignVCenter; color: Tema.text2; font.pixelSize: Tema.px(14)
                          text: s.sugestao && s.sugestao.game ? (s.sugestao.game.genre + (s.sugestao.game.subgenre ? " › " + s.sugestao.game.subgenre : "")) : "" }
-                Rotulo { visible: text !== ""; height: 24; verticalAlignment: Text.AlignVCenter; color: Tema.text2; font.pixelSize: 14
+                Rotulo { visible: text !== ""; height: 24; verticalAlignment: Text.AlignVCenter; color: Tema.text2; font.pixelSize: Tema.px(14)
                          text: s.sugestao && s.sugestao.game ? (s.sugestao.game.status === "playing" && s.sugestao.game.remaining ? s.sugestao.game.remaining : s.sugestao.game.estimate) : "" }
             }
             Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2
                      text: s.sugestao ? (s.sugestao.why || "") : "" }
-            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 13
+            Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: Tema.px(13)
                      text: s.sugestao && s.sugestao.pool ? (s.sugestao.pool === 1 ? "É o único que combina com essas escolhas."
                            : s.sugestao.pool + " jogos combinam com essas escolhas.") : "" }
             // Flow (e não uma linha fixa): com letras maiores ou janela estreita, o último botão desce
@@ -153,7 +153,7 @@ Janela {
         Layout.bottomMargin: 10
         spacing: 8
         Icone { Layout.alignment: Qt.AlignHCenter; nome: "dices"; cor: Tema.muted; tamanho: 34 }
-        Rotulo { Layout.alignment: Qt.AlignHCenter; text: "Nenhum jogo combina com essas escolhas"; font.weight: Font.Bold; font.pixelSize: 17 }
+        Rotulo { Layout.alignment: Qt.AlignHCenter; text: "Nenhum jogo combina com essas escolhas"; font.weight: Tema.peso(Font.Bold); font.pixelSize: Tema.px(17) }
         Rotulo {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter

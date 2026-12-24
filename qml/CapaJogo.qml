@@ -32,9 +32,9 @@ Item {
         nome: c.jogo.name || ""
         corBase: c.jogo.consoleColor || Tema.surface3
         cem: !!c.jogo.hundred
-        Rectangle {
+        Caixa {
             anchors.fill: parent
-            radius: capa.raioReal
+            corte: Tema.retro ? 3 : capa.corte
             color: "transparent"
             border.width: c.activeFocus ? 3 : 2
             border.color: Tema.accent
@@ -58,8 +58,8 @@ Item {
         anchors.topMargin: 8
         width: c.largura
         text: c.jogo.name || ""
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
+        font.pixelSize: Tema.px(13)
+        font.weight: Tema.peso(Font.DemiBold)
     }
     Rotulo {
         visible: c.mostrarNome && c.legenda !== ""
@@ -68,7 +68,7 @@ Item {
         width: c.largura
         text: c.legenda
         fraco: true
-        font.pixelSize: 12
+        font.pixelSize: Tema.px(12)
     }
     Loader {
         active: sobre.hovered && !c.mostrarNome

@@ -43,14 +43,14 @@ FocusScope {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         spacing: 4
-        Rotulo { visible: t.grande; text: parte.nome; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
+        Rotulo { visible: t.grande; text: parte.nome; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.alignment: Qt.AlignHCenter }
         Campo {
             id: caixa
             Layout.fillWidth: true
             Layout.minimumWidth: 44
             implicitHeight: t.grande ? 58 : 40
             font.pixelSize: t.grande ? 26 : Tema.tTexto
-            font.weight: t.grande ? Font.Bold : Font.Normal
+            font.weight: t.grande ? Tema.peso(Font.Bold) : Tema.peso(Font.Normal)
             horizontalAlignment: TextInput.AlignHCenter
             leftPadding: 4
             rightPadding: 4
@@ -71,8 +71,8 @@ FocusScope {
     component Pontos: Rotulo {
         text: ":"
         fraco: true
-        font.pixelSize: t.grande ? 26 : 17
-        font.weight: Font.Bold
+        font.pixelSize: Tema.px(t.grande ? 26 : 17)
+        font.weight: Tema.peso(Font.Bold)
         Layout.alignment: Qt.AlignBottom
         Layout.bottomMargin: t.grande ? 13 : 9
     }

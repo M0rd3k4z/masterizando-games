@@ -22,7 +22,7 @@ MouseArea {
     Keys.onReturnPressed: a.clicked(null)
     Keys.onEnterPressed: a.clicked(null)
     Keys.onSpacePressed: a.clicked(null)
-    Rectangle {
+    Caixa {
         anchors.fill: parent
         anchors.margins: a.folga
         visible: a.activeFocus

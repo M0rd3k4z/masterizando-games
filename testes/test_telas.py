@@ -36,9 +36,11 @@ def test_abrir_o_app_nao_gera_avisos(cheia_ou_vazia):
     assert " WARNING " not in inicio and " ERROR " not in inicio, inicio
 
 
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
 @pytest.mark.parametrize("tela", TELAS)
-def test_tela(cheia_ou_vazia, sem_avisos, tela):
+def test_tela(cheia_ou_vazia, sem_avisos, tela, cara):
     j = sem_avisos(cheia_ou_vazia)
+    j.pedir("cara", {"cara": cara})
     arquivo, pagina, params = TELAS[tela]
     for tamanho in ({"w": 1320, "h": 880}, {"w": 980, "h": 620}):
         j.pedir("tamanho", tamanho)
@@ -69,5 +71,5 @@ def test_app_inteiro_abre_tira_foto_e_fecha(tmp_path):
     registro = (dados / "backlog.log").read_text()
     assert fim.returncode == 0, fim.stderr + registro
     assert (tmp_path / "foto.png").stat().st_size > 10_000
-    assert "Zerei 1.0 aberto" in registro
+    assert "Zerei 1.1 aberto" in registro
     assert " WARNING " not in registro and " ERROR " not in registro, registro

@@ -1,7 +1,7 @@
 import QtQuick
 
 // Escolha entre poucas opções, lado a lado. opcoes: [{key, label, icon, dica, desligado}].
-Rectangle {
+Caixa {
     id: s
     property var opcoes: []
     property string atual: ""
@@ -19,7 +19,7 @@ Rectangle {
         spacing: 2
         Repeater {
             model: s.opcoes
-            Rectangle {
+            Caixa {
                 id: op
                 required property var modelData
                 readonly property bool marcado: s.atual === modelData.key
@@ -47,8 +47,8 @@ Rectangle {
                         text: op.modelData.label || ""
                         color: op.marcado ? Tema.text : Tema.text2
                         font.family: Tema.fonte
-                        font.pixelSize: s.compacto ? 13 : 14
-                        font.weight: op.marcado ? Font.Bold : Font.Medium
+                        font.pixelSize: Tema.px(s.compacto ? 13 : 14)
+                        font.weight: op.marcado ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium)
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

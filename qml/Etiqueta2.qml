@@ -1,7 +1,7 @@
 import QtQuick
 
 // Etiqueta colorida (console, nota, dificuldade).
-Rectangle {
+Caixa {
     property string texto: ""
     property color fundo: Tema.surface3
     property color tinta: Tema.text
@@ -17,7 +17,7 @@ Rectangle {
         text: parent.texto
         color: parent.tinta
         font.family: Tema.fonte
-        font.pixelSize: parent.pequena ? 11 : 12
-        font.weight: Font.Bold
+        font.pixelSize: Tema.px(parent.pequena ? 12 : 13)
+        font.weight: Tema.peso(Font.Bold)
     }
 }

@@ -53,7 +53,7 @@ def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
     j.pedir("tamanho", {"w": largura, "h": 700})
     j.esperar(200)
     nome = next(i for i in j.itens() if i.objectName() == "nomeDoApp")
-    assert nome.property("text") == "Zerei" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+    assert nome.property("text") == "ZEREI" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
 
 
 MEDIR = """
@@ -68,22 +68,23 @@ from janela import Janela
 original = ponte.CoverProvider.requestImage
 def anotar(self, ident, size, pedido):
     raio, desfoque = ident.split("/")[:2]
-    print("PEDIDO", desfoque, round(float(raio) * pedido.width(), 1), pedido.height(), flush=True)
+    print("PEDIDO", desfoque, round(float(raio) * pedido.width()), pedido.height(), flush=True)
     return original(self, ident, size, pedido)
 ponte.CoverProvider.requestImage = anotar
 j = Janela(conftest.CASA / "app", True)
+j.pedir("cara", {"cara": "futurista"})
 j.pedir("ir", {"page": "library", "params": {}})
 j.esperar(500)
 for i in j.itens():
     if i.metaObject().className().startswith("Capa_QML") and i.property("temImagem"):
-        print("CAPA", "0", round(i.property("raioReal") * 1.25, 1), round(round(i.height()) * 1.25), flush=True)
+        print("CAPA", "0", round(i.property("corte") * 1.25), round(round(i.height()) * 1.25), flush=True)
 os._exit(0)
 """
 
 
 @pytest.mark.telas
 def test_canto_da_capa_acompanha_a_ampliacao_da_tela():
-    """Com a tela em 125%, a imagem pedida é 1,25 vez maior que a capa na tela, e o raio do canto também."""
+    """Com a tela em 125%, a imagem pedida é 1,25 vez maior que a capa na tela, e o corte do canto também."""
     saida = subprocess.run([sys.executable, "-B", "-c", MEDIR], cwd=RAIZ, capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PYTHONPATH": os.pathsep.join([*map(str, (RAIZ, RAIZ / "vendor", RAIZ / "testes")),
                                                                              os.environ.get("PYTHONPATH", "")])})
@@ -93,7 +94,7 @@ def test_canto_da_capa_acompanha_a_ampliacao_da_tela():
     assert na_tela <= pedidas, (na_tela, pedidas)
 
 
-def test_canto_da_imagem_e_redondo_e_liso(tmp_path):
+def test_canto_da_imagem_e_cortado_e_liso(tmp_path):
     from PySide6.QtCore import QSize
     from PySide6.QtGui import QColor, QImage
 
@@ -102,6 +103,9 @@ def test_canto_da_imagem_e_redondo_e_liso(tmp_path):
     lisa.fill(QColor("#c03060"))
     lisa.save(str(tmp_path / "a.png"))
     feita = ponte.CoverProvider(tmp_path).requestImage("0.2/0/a.png", None, QSize(200, 100))
-    assert feita.pixelColor(100, 50) == QColor("#c03060") and feita.pixelColor(8, 8).alpha() == 0
-    borda = {feita.pixelColor(x, y).alpha() for x in range(40) for y in range(40)} - {0, 255}
-    assert len(borda) > 5                                              # meios-tons na curva, sem degraus
+    assert feita.pixelColor(100, 50) == QColor("#c03060") == feita.pixelColor(1, 1)
+    assert feita.pixelColor(197, 97).alpha() == 0                      # só o canto de baixo, à direita, é cortado
+    borda = {feita.pixelColor(x, y).alpha() for x in range(160, 200) for y in range(60, 100)} - {0, 255}
+    assert borda                                                       # meios-tons na diagonal, sem degraus
+    inteira = ponte.CoverProvider(tmp_path).requestImage("0/0/a.png", None, QSize(200, 100))
+    assert inteira.pixelColor(199, 99) == QColor("#c03060")

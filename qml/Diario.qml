@@ -45,7 +45,7 @@ Item {
             spacing: 16
             ColumnLayout {
                 spacing: 0
-                Rotulo { text: "Diário"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                Rotulo { text: "Diário"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
                 Rotulo { text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true }
             }
         }
@@ -81,7 +81,7 @@ Item {
                 }
                 Repeater {
                     model: pagina.d.kinds
-                    Rectangle {
+                    Caixa {
                         id: filtro
                         required property var modelData
                         readonly property bool marcado: pagina.d.kind === modelData.key
@@ -98,9 +98,9 @@ Item {
                             spacing: 7
                             Icone { visible: filtro.modelData.key !== ""; nome: pagina.icones[filtro.modelData.key] || "list"; cor: pagina.corTipo(filtro.modelData.key)
                                     tamanho: 14; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: filtro.modelData.label; color: Tema.text; font.family: Tema.fonte; font.pixelSize: 14
-                                   font.weight: filtro.marcado ? Font.Bold : Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: filtro.modelData.label; color: Tema.text; font.family: Tema.fonte; font.pixelSize: Tema.px(14)
+                                   font.weight: filtro.marcado ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium); anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13); anchors.verticalCenter: parent.verticalCenter }
                         }
                         Clique { id: areaFiltro; nome: filtro.modelData.label + ", " + filtro.modelData.count; raio: 18; marcavel: true; marcado: filtro.marcado
                                     onClicked: { pagina.tipo = filtro.modelData.key; pagina.carregar(); lista.positionViewAtBeginning() } }
@@ -150,12 +150,12 @@ Item {
                             width: parent.width
                             height: 62
                             Rotulo { id: nomeMes; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: entrada.modelData.month
-                                     titulo: true; font.pixelSize: 20; font.weight: Font.Bold }
+                                     titulo: true; font.pixelSize: Tema.px(20); font.weight: Tema.peso(Font.Bold) }
                             Rotulo { anchors.left: nomeMes.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.baseline: nomeMes.baseline
-                                     text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: 13 }
+                                     text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: Tema.px(13) }
                             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
                         }
-                        Rectangle {
+                        Caixa {
                             width: parent.width
                             height: 66
                             radius: 10
@@ -171,8 +171,8 @@ Item {
                                 width: 40
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: -3
-                                Text { text: entrada.modelData.day; color: Tema.text; font.family: Tema.fonteTitulo; font.pixelSize: 22; font.weight: Font.ExtraBold }
-                                Text { text: entrada.modelData.weekday; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 12 }
+                                Text { text: entrada.modelData.day; color: Tema.text; font.family: Tema.fonteTitulo; font.variableAxes: Tema.eixosTitulo; font.pixelSize: Tema.px(22); font.weight: Tema.peso(Font.ExtraBold) }
+                                Text { text: entrada.modelData.weekday; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                             }
                             Capa { id: capaEntrada; x: 60; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 54; raio: 5
                                    url: entrada.modelData.cover; nome: ""; corBase: entrada.modelData.consoleColor || Tema.surface3 }
@@ -184,9 +184,9 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 10
                                 Icone { nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
-                                Rotulo { text: entrada.modelData.what; color: Tema.text2; font.pixelSize: 14 }
-                                Rotulo { text: entrada.modelData.name; font.weight: Font.Bold; Layout.fillWidth: true }
-                                Rotulo { visible: entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: 13 }
+                                Rotulo { text: entrada.modelData.what; color: Tema.text2; font.pixelSize: Tema.px(14) }
+                                Rotulo { text: entrada.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
+                                Rotulo { visible: entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
                                 Etiqueta2 { pequena: true; texto: entrada.modelData.console; fundo: entrada.modelData.consoleColor || Tema.surface3
                                             tinta: app.inkOn(entrada.modelData.consoleColor) }
                                 Nota { visible: entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
@@ -204,7 +204,7 @@ Item {
                 width: Math.min(540, parent.width)
                 spacing: 12
                 Icone { Layout.alignment: Qt.AlignHCenter; nome: "notebook-text"; cor: Tema.muted; tamanho: 38 }
-                Rotulo { Layout.alignment: Qt.AlignHCenter; titulo: true; font.pixelSize: 21; font.weight: Font.Bold
+                Rotulo { Layout.alignment: Qt.AlignHCenter; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold)
                          text: pagina.d.hasAny ? "Nada desse tipo em " + pagina.d.year : "O diário ainda está em branco" }
                 Rotulo { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true
                          text: pagina.d.hasAny ? "Escolha outro tipo ou outro ano." : "Ele se escreve sozinho: basta anotar nos jogos a data em que você começou e terminou." }

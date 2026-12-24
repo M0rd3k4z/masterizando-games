@@ -8,9 +8,9 @@ from apoio import consulta, png
 pytestmark = pytest.mark.telas
 
 
-def test_tema_claro_tabela_e_janelinhas(janela, sem_avisos):
+def test_futurista_tabela_e_janelinhas(janela, sem_avisos):
     j = sem_avisos(janela)
-    j.pedir("tema", {"tema": "light"})
+    j.pedir("cara", {"cara": "futurista"})
     j.pedir("ui", {"nome": "view", "valor": "table"})
     for pagina in ("library", "home", "stats", "retro", "settings"):
         j.pedir("ir", {"page": pagina, "params": {}})

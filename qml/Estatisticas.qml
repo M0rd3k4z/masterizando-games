@@ -41,7 +41,7 @@ Item {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
                     Rotulo { text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
                 }
                 Botao {
@@ -108,16 +108,16 @@ Item {
                             spacing: 6
                             Repeater {
                                 model: pagina.s.scores.filter(function(b) { return b.games > 0 }).reverse()
-                                Rectangle {
+                                Caixa {
                                     id: legenda
                                     required property var modelData
                                     height: 26
                                     width: textoLegenda.implicitWidth + 30
                                     radius: 13
                                     color: Tema.surface2
-                                    Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: legenda.modelData.color }
+                                    Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 0; color: legenda.modelData.color }
                                     Text { id: textoLegenda; x: 24; anchors.verticalCenter: parent.verticalCenter
-                                           text: legenda.modelData.value + " " + legenda.modelData.label; color: Tema.text2; font.family: Tema.fonte; font.pixelSize: 12 }
+                                           text: legenda.modelData.value + " " + legenda.modelData.label; color: Tema.text2; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                                 }
                             }
                         }
@@ -137,16 +137,16 @@ Item {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: 12
-                                Rotulo { text: dest.modelData.r; fraco: true; font.pixelSize: 14; Layout.preferredWidth: 110 }
+                                Rotulo { text: dest.modelData.r; fraco: true; font.pixelSize: Tema.px(14); Layout.preferredWidth: 110 }
                                 Rotulo {
                                     text: dest.modelData.j ? dest.modelData.j.name : "—"
-                                    font.weight: Font.Bold
+                                    font.weight: Tema.peso(Font.Bold)
                                     Layout.fillWidth: true
                                     color: dest.modelData.j ? Tema.text : Tema.muted
                                     Clique { nome: "Abrir " + (dest.modelData.j ? dest.modelData.j.name : ""); raio: 4; enabled: !!dest.modelData.j
                                                 onClicked: Nav.openGame(dest.modelData.j.id) }
                                 }
-                                Rotulo { text: dest.modelData.j ? dest.modelData.j.extra : ""; fraco: true; font.pixelSize: 14 }
+                                Rotulo { text: dest.modelData.j ? dest.modelData.j.extra : ""; fraco: true; font.pixelSize: Tema.px(14) }
                             }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: Tema.line; Layout.topMargin: 4; Layout.bottomMargin: 4 }
@@ -165,7 +165,7 @@ Item {
                 visible: pagina.aba === "generos"
                 Layout.fillWidth: true
                 spacing: 20
-                Rotulo { text: "Contam só os jogos zerados."; fraco: true; font.pixelSize: 14 }
+                Rotulo { text: "Contam só os jogos zerados."; fraco: true; font.pixelSize: Tema.px(14) }
                 GridLayout {
                     Layout.fillWidth: true
                     columns: pagina.larga ? 2 : 1
@@ -200,7 +200,7 @@ Item {
                             Layout.fillWidth: true
                             titulo: "Gêneros favoritos"
                             icone: "heart"
-                            Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true; font.pixelSize: 13
+                            Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true; font.pixelSize: Tema.px(13)
                                      text: "Maior nota média entre os gêneros com pelo menos 2 jogos com nota." }
                             Repeater {
                                 model: pagina.s.favGenres
@@ -210,11 +210,11 @@ Item {
                                     required property int index
                                     Layout.fillWidth: true
                                     Rotulo { text: (fg.index + 1) + "º"; fraco: true; Layout.preferredWidth: 28 }
-                                    Rotulo { text: fg.modelData.label; font.weight: Font.Bold; Layout.fillWidth: true }
-                                    Rotulo { text: "média " + fg.modelData.avg + " em " + fg.modelData.games + " jogos"; fraco: true; font.pixelSize: 13 }
+                                    Rotulo { text: fg.modelData.label; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
+                                    Rotulo { text: "média " + fg.modelData.avg + " em " + fg.modelData.games + " jogos"; fraco: true; font.pixelSize: Tema.px(13) }
                                 }
                             }
-                            Rotulo { visible: pagina.s.favSubs.length > 0; text: "Subgêneros favoritos"; font.weight: Font.Bold; Layout.topMargin: 10 }
+                            Rotulo { visible: pagina.s.favSubs.length > 0; text: "Subgêneros favoritos"; font.weight: Tema.peso(Font.Bold); Layout.topMargin: 10 }
                             Repeater {
                                 model: pagina.s.favSubs
                                 RowLayout {
@@ -223,8 +223,8 @@ Item {
                                     required property int index
                                     Layout.fillWidth: true
                                     Rotulo { text: (fs.index + 1) + "º"; fraco: true; Layout.preferredWidth: 28 }
-                                    Rotulo { text: fs.modelData.label; Layout.fillWidth: true; font.pixelSize: 14 }
-                                    Rotulo { text: fs.modelData.avg; fraco: true; font.pixelSize: 13 }
+                                    Rotulo { text: fs.modelData.label; Layout.fillWidth: true; font.pixelSize: Tema.px(14) }
+                                    Rotulo { text: fs.modelData.avg; fraco: true; font.pixelSize: Tema.px(13) }
                                 }
                             }
                         }
@@ -328,7 +328,7 @@ Item {
                     visible: pagina.s.queue.someday > 0
                     Layout.fillWidth: true
                     fraco: true
-                    font.pixelSize: 14
+                    font.pixelSize: Tema.px(14)
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     text: pagina.plural(pagina.s.queue.someday, "jogo marcado", "jogos marcados") + " como “talvez um dia” " + (pagina.s.queue.someday === 1 ? "fica" : "ficam") + " fora destes números."
@@ -349,7 +349,7 @@ Item {
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
                             fraco: true
-                            font.pixelSize: 13
+                            font.pixelSize: Tema.px(13)
                             text: "Quantos jogos entraram na fila e quantos saíram dela (começados, zerados ou abandonados) em cada mês. Conta a partir da versão 7.0."
                         }
                         Row {
@@ -383,28 +383,28 @@ Item {
                                                     anchors.bottom: parent.bottom
                                                     width: parent.width
                                                     height: barraSaldo.modelData.n > 0 ? Math.max(5, 94 * barraSaldo.modelData.n / mesSaldo.pico) : 3
-                                                    radius: 4
+                                                    radius: 0
                                                     color: barraSaldo.modelData.n > 0 ? barraSaldo.modelData.cor : Tema.surface3
                                                 }
                                                 Text { anchors.bottom: corpoBarra.top; anchors.bottomMargin: 2; anchors.horizontalCenter: parent.horizontalCenter
                                                        visible: barraSaldo.modelData.n > 0; text: barraSaldo.modelData.n; color: Tema.text2
-                                                       font.family: Tema.fonte; font.pixelSize: 11; font.weight: Font.Bold }
+                                                       font.family: Tema.fonte; font.pixelSize: Tema.px(11); font.weight: Tema.peso(Font.Bold) }
                                             }
                                         }
                                     }
                                     Text { id: rotuloSaldo; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                                           text: mesSaldo.modelData.label; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 12 }
+                                           text: mesSaldo.modelData.label; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                                 }
                             }
                         }
                         RowLayout {
                             spacing: 18
                             Row { spacing: 6
-                                  Rectangle { width: 10; height: 10; radius: 3; color: Tema.statusColor("backlog"); anchors.verticalCenter: parent.verticalCenter }
-                                  Rotulo { text: "Entraram: " + pagina.s.queue.balanceIn; font.pixelSize: 13; color: Tema.text2 } }
+                                  Rectangle { width: 10; height: 10; radius: 0; color: Tema.statusColor("backlog"); anchors.verticalCenter: parent.verticalCenter }
+                                  Rotulo { text: "Entraram: " + pagina.s.queue.balanceIn; font.pixelSize: Tema.px(13); color: Tema.text2 } }
                             Row { spacing: 6
-                                  Rectangle { width: 10; height: 10; radius: 3; color: Tema.ok; anchors.verticalCenter: parent.verticalCenter }
-                                  Rotulo { text: "Saíram: " + pagina.s.queue.balanceOut; font.pixelSize: 13; color: Tema.text2 } }
+                                  Rectangle { width: 10; height: 10; radius: 0; color: Tema.ok; anchors.verticalCenter: parent.verticalCenter }
+                                  Rotulo { text: "Saíram: " + pagina.s.queue.balanceOut; font.pixelSize: Tema.px(13); color: Tema.text2 } }
                         }
                     }
                     Painel {
@@ -416,7 +416,7 @@ Item {
                         Rotulo { visible: pagina.s.queue.oldest.length === 0; fraco: true; text: "A fila está vazia." }
                         Repeater {
                             model: pagina.s.queue.oldest
-                            Rectangle {
+                            Caixa {
                                 id: antigo
                                 required property var modelData
                                 Layout.fillWidth: true
@@ -434,10 +434,10 @@ Item {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 0
-                                        Rotulo { text: antigo.modelData.name; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                                        Rotulo { text: antigo.modelData.statusLabel + (antigo.modelData.console ? ", " + antigo.modelData.console : ""); fraco: true; font.pixelSize: 13; Layout.fillWidth: true }
+                                        Rotulo { text: antigo.modelData.name; font.weight: Tema.peso(Font.DemiBold); Layout.fillWidth: true }
+                                        Rotulo { text: antigo.modelData.statusLabel + (antigo.modelData.console ? ", " + antigo.modelData.console : ""); fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
                                     }
-                                    Rotulo { text: antigo.modelData.waiting; fraco: true; font.pixelSize: 13 }
+                                    Rotulo { text: antigo.modelData.waiting; fraco: true; font.pixelSize: Tema.px(13) }
                                 }
                             }
                         }

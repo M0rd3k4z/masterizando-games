@@ -11,7 +11,7 @@ Switch {
     font.pixelSize: Tema.tTexto
     spacing: 10
     padding: 0
-    indicator: Rectangle {
+    indicator: Caixa {
         implicitWidth: 42
         implicitHeight: 24
         x: s.leftPadding
@@ -20,7 +20,7 @@ Switch {
         color: s.checked ? (s.dourado ? Tema.gold : Tema.accent) : Tema.surface3
         border.width: s.visualFocus ? 2 : 1
         border.color: s.visualFocus ? Tema.accent : (s.checked ? "transparent" : Tema.line2)
-        Rectangle {
+        Caixa {
             x: s.checked ? parent.width - width - 3 : 3
             y: 3
             width: 18; height: 18; radius: 9

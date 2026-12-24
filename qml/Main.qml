@@ -29,7 +29,7 @@ ApplicationWindow {
         { page: "settings", label: "Ajustes", icon: "settings" }
     ]
     readonly property var listaAtalhos: [
-        ["/ ou Ctrl+F", "Procurar jogo"], ["N ou Ctrl+N", "Adicionar jogo"], ["Ctrl+J", "O que jogar agora"],
+        ["/ ou Ctrl+F", "Procurar jogo"], ["N ou Ctrl+N", "Adicionar jogo"], ["Ctrl+J", "O que jogar agora"], ["Ctrl+T", "Trocar a cara: retrô ou futurista"],
         ["Ctrl+1 a Ctrl+5", "Início, Biblioteca, Diário, Estatísticas e Ajustes"],
         ["Tab e setas", "Andar pela tela e pelos jogos"], ["M", "Ações rápidas do jogo escolhido"],
         ["Espaço", "Escolher vários jogos na Biblioteca"],
@@ -38,10 +38,10 @@ ApplicationWindow {
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
-    readonly property bool apertada: width < (contando ? 1270 : 1110)      // o menu fica só com os ícones
-    // some o nome do app: falta lugar com o menu escrito, e de novo na janela bem pequena
-    readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : (contando ? 1370 : 1150))
-    readonly property bool comNomeSorteio: width >= (contando ? 1480 : 1290)
+    readonly property bool apertada: width < (contando ? 1400 : 1220)      // o menu fica só com os ícones
+    // na janela bem pequena o nome do app vira só a primeira letra
+    readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : 0)
+    readonly property bool comNomeSorteio: width >= (contando ? 1620 : 1440)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
 
@@ -131,12 +131,17 @@ ApplicationWindow {
         if (app.stopwatch.recovered) Qt.callLater(sobrou.open)
     }
 
+    function trocarCara() {
+        var r = app.setUi("cara", Tema.retro ? "futurista" : "retro")
+        if (r && r.error) aviso("error", r.error)
+    }
+
     // Usado pelos testes automáticos para navegar e mexer nas telas.
     function testar(acao, valor) {
         var v = valor ? JSON.parse(valor) : {}
         if (acao === "ir") Nav.go(v.page, v.params || {})
         else if (acao === "args") { Nav.libraryScroll = 0; Nav.libraryArgs = v }
-        else if (acao === "tema") app.setUi("theme", v.tema)
+        else if (acao === "cara") app.setUi("cara", v.cara)
         else if (acao === "ui") app.setUi(v.nome, v.valor)
         else if (acao === "tamanho") { janela.width = v.w; janela.height = v.h }
         else if (acao === "pagina") return JSON.stringify(carregador.item[v.f].apply(carregador.item, v.a || []) || null)
@@ -151,9 +156,7 @@ ApplicationWindow {
         else if (acao === "avisos") { var t = []; for (var i = 0; i < avisos.count; ++i) t.push(avisos.get(i).texto); return JSON.stringify(t) }
         return ""
     }
-    Binding { target: Tema; property: "modo"; value: app.ui.theme }
-    Binding { target: Tema; property: "destaque"; value: app.ui.accent }
-    Binding { target: Tema; property: "fundo"; value: app.ui.fundo }
+    Binding { target: Tema; property: "cara"; value: app.ui.cara }
     Binding { target: Tema; property: "capas"; value: app.ui.coverSize }
     Connections {
         target: Nav
@@ -195,30 +198,34 @@ ApplicationWindow {
         color: Tema.bg
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
         RowLayout {
+            objectName: "topo"
             anchors.fill: parent
             anchors.leftMargin: janela.apertada ? 14 : 22
             anchors.rightMargin: janela.apertada ? 14 : 22
             spacing: 6
-            Rectangle {
-                Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 10
-                gradient: Gradient {
-                    GradientStop { position: 0; color: Tema.accent }
-                    GradientStop { position: 1; color: Qt.darker(Tema.accent, 1.35) }
+            // O nome, com a letra e a sombra de cada cara. Na janela apertada vira só o Z.
+            Item {
+                Layout.preferredWidth: nomeDoApp.implicitWidth + 6
+                Layout.preferredHeight: 48
+                Layout.rightMargin: janela.apertada ? 6 : 14
+                Repeater {
+                    model: Tema.retro ? [{ x: 3, y: 3, cor: "#8a2d50" }] : [{ x: 2, y: 0, cor: "#ff2a4d" }, { x: -2, y: 0, cor: "#3df2e4" }]
+                    Text { required property var modelData; x: nomeDoApp.x + modelData.x; y: nomeDoApp.y + modelData.y; text: nomeDoApp.text; font: nomeDoApp.font; color: modelData.cor }
                 }
-                Icone { anchors.centerIn: parent; nome: "gamepad-2"; cor: Tema.accentInk; tamanho: 20 }
+                Rotulo {
+                    id: nomeDoApp
+                    objectName: "nomeDoApp"
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 2
+                    text: janela.estreita ? "Z" : "ZEREI"
+                    elide: Text.ElideNone
+                    titulo: true
+                    color: Tema.retro ? "#ffc857" : Tema.accent
+                    font.pixelSize: Tema.retro ? 46 : 30
+                    font.weight: Tema.peso(Font.ExtraBold)
+                }
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
-            Rotulo {
-                objectName: "nomeDoApp"
-                visible: !janela.estreita
-                text: "Zerei"
-                titulo: true
-                font.pixelSize: 19
-                font.weight: Font.ExtraBold
-                Layout.rightMargin: 14
-                Layout.leftMargin: 6
-            }
-            Item { visible: janela.estreita; Layout.preferredWidth: 6 }
             Repeater {
                 model: janela.menu
                 Botao {
@@ -232,7 +239,7 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true; Layout.minimumWidth: 6 }
             // O cronômetro ligado aparece em qualquer tela.
-            Rectangle {
+            Caixa {
                 id: relogio
                 objectName: "relogio"
                 visible: janela.contando
@@ -258,7 +265,7 @@ ApplicationWindow {
                         id: horaRelogio
                         text: app.stopwatchText
                         color: app.stopwatch.running ? Tema.text : Tema.text2
-                        font.weight: Font.Bold
+                        font.weight: Tema.peso(Font.Bold)
                         font.features: ({ "tnum": 1 })
                         Layout.minimumWidth: medida.advanceWidth + 2
                         TextMetrics { id: medida; font: horaRelogio.font; text: app.stopwatchText.replace(/[0-9]/g, "0") }
@@ -284,13 +291,13 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 leftPadding: 38
                 rightPadding: 34
-                placeholderText: "Procurar jogo"
+                placeholderText: width < 190 ? "Procurar" : "Procurar jogo"
                 Icone { nome: "search"; cor: Tema.muted; tamanho: 17; anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter }
                 Rectangle {
                     visible: busca.text === "" && !busca.activeFocus
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                    width: 20; height: 20; radius: 5; color: "transparent"; border.width: 1; border.color: Tema.line2
-                    Text { anchors.centerIn: parent; text: "/"; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: 12 }
+                    width: 20; height: 20; radius: 0; color: "transparent"; border.width: 1; border.color: Tema.line2
+                    Text { anchors.centerIn: parent; text: "/"; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                 }
                 Icone {
                     visible: busca.text !== ""
@@ -325,6 +332,14 @@ ApplicationWindow {
                 onClicked: sugerir.abrir()
             }
             Botao {
+                objectName: "trocarCara"
+                icone: Tema.retro ? "zap" : "gamepad-2"
+                text: janela.comNomeSorteio ? (Tema.retro ? "Futurista" : "Retrô") : ""
+                dica: (Tema.retro ? "Mudar para a cara futurista" : "Mudar para a cara retrô") + " (Ctrl+T)"
+                Layout.leftMargin: 2
+                onClicked: janela.trocarCara()
+            }
+            Botao {
                 text: janela.apertada ? "" : "Adicionar jogo"
                 dica: janela.apertada ? "Adicionar jogo (N)" : ""
                 icone: "plus"
@@ -341,6 +356,15 @@ ApplicationWindow {
         anchors.fill: parent
         asynchronous: false
         focus: true
+        Image {      // a cidade ao fundo do futurista
+            parent: carregador.parent
+            z: -1
+            visible: !Tema.retro
+            anchors.bottom: parent.bottom
+            width: Math.max(parent.width, 1600); height: width * 420 / 1600
+            source: visible ? "../recursos/caras/futurista-cidade.png" : ""
+            Rectangle { anchors.fill: parent; color: Tema.bg; opacity: .62 }
+        }
         onStatusChanged: if (status === Loader.Error) console.error("Falha ao abrir a tela", source)
     }
 
@@ -354,7 +378,7 @@ ApplicationWindow {
         z: 100
         Repeater {
             model: avisos
-            Rectangle {
+            Caixa {
                 id: av
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: texto
@@ -388,7 +412,7 @@ ApplicationWindow {
                         tamanho: 19
                         Layout.alignment: Qt.AlignTop
                     }
-                    Rotulo { text: av.texto; wrapMode: Text.WordWrap; elide: Text.ElideNone; Layout.fillWidth: true; font.pixelSize: 14 }
+                    Rotulo { text: av.texto; wrapMode: Text.WordWrap; elide: Text.ElideNone; Layout.fillWidth: true; font.pixelSize: Tema.px(14) }
                     Botao {
                         visible: av.rotulo !== ""
                         text: av.rotulo
@@ -409,6 +433,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+N"; onActivated: Nav.go("add", {}) }
     Shortcut { sequence: "N"; enabled: !janela.digitando; onActivated: Nav.go("add", {}) }
     Shortcut { sequence: "Ctrl+J"; onActivated: sugerir.abrir() }
+    Shortcut { sequence: "Ctrl+T"; onActivated: janela.trocarCara() }
     Shortcut { sequence: "Alt+Left"; onActivated: Nav.back() }
     Shortcut { sequence: "Ctrl+1"; onActivated: Nav.go("home", {}) }
     Shortcut { sequence: "Ctrl+2"; onActivated: Nav.go("library", {}) }
@@ -428,11 +453,11 @@ ApplicationWindow {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: 12
-                Rectangle {
+                Caixa {
                     Layout.preferredWidth: 150; Layout.preferredHeight: 28; radius: 7; color: Tema.surface2; border.width: 1; border.color: Tema.line2
-                    Text { anchors.centerIn: parent; text: parent.parent.modelData[0]; color: Tema.text; font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.Bold }
+                    Text { anchors.centerIn: parent; text: parent.parent.modelData[0]; color: Tema.text; font.family: Tema.fonte; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold) }
                 }
-                Rotulo { text: parent.modelData[1]; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 14; color: Tema.text2 }
+                Rotulo { text: parent.modelData[1]; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: Tema.px(14); color: Tema.text2 }
             }
         }
     }
@@ -445,7 +470,7 @@ ApplicationWindow {
         subtitulo: "Você estava jogando " + app.stopwatch.name + " em " + app.stopwatch.day + ". O que faço com o tempo que já estava contado?"
         largura: 500
         fechaFora: false
-        Rotulo { text: app.stopwatchText; titulo: true; font.pixelSize: 38; font.weight: Font.ExtraBold; Layout.alignment: Qt.AlignHCenter }
+        Rotulo { text: app.stopwatchText; titulo: true; font.pixelSize: Tema.px(38); font.weight: Tema.peso(Font.ExtraBold); Layout.alignment: Qt.AlignHCenter }
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4

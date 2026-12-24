@@ -146,7 +146,7 @@ Item {
                 spacing: 10
                 ColumnLayout {
                     spacing: 0
-                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
                     Rotulo {
                         fraco: true
                         // "34 de 52 jogos" sempre que a aba ou um filtro esconde parte da biblioteca
@@ -185,7 +185,7 @@ Item {
                 spacing: 8
                 Repeater {
                     model: [{ key: "", label: "Todos" }].concat(pagina.constantes.statuses)
-                    Rectangle {
+                    Caixa {
                         id: abaItem
                         required property var modelData
                         readonly property bool marcada: pagina.aba === modelData.key
@@ -202,7 +202,7 @@ Item {
                             spacing: 8
                             Rectangle {
                                 visible: abaItem.modelData.key !== ""
-                                width: 8; height: 8; radius: 4
+                                width: 8; height: 8; radius: 0
                                 color: Tema.statusColor(abaItem.modelData.key)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -210,15 +210,15 @@ Item {
                                 text: abaItem.modelData.label
                                 color: Tema.text
                                 font.family: Tema.fonte
-                                font.pixelSize: 14
-                                font.weight: abaItem.marcada ? Font.Bold : Font.Medium
+                                font.pixelSize: Tema.px(14)
+                                font.weight: abaItem.marcada ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: abaItem.quantos
                                 color: Tema.muted
                                 font.family: Tema.fonte
-                                font.pixelSize: 13
+                                font.pixelSize: Tema.px(13)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -254,14 +254,14 @@ Item {
                     icone: "sliders-horizontal"
                     tipo: pagina.filtrosAbertos ? "ativo" : "secundario"
                     onClicked: pagina.filtrosAbertos = !pagina.filtrosAbertos
-                    Rectangle {
+                    Caixa {
                         visible: pagina.dados.panelCount > 0
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: -6
                         width: 20; height: 20; radius: 10
                         color: Tema.accent
-                        Text { anchors.centerIn: parent; text: pagina.dados.panelCount || ""; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: 11; font.weight: Font.Bold }
+                        Text { anchors.centerIn: parent; text: pagina.dados.panelCount || ""; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: Tema.px(11); font.weight: Tema.peso(Font.Bold) }
                     }
                 }
                 Flow {
@@ -302,7 +302,7 @@ Item {
             }
 
             // Vários de uma vez
-            Rectangle {
+            Caixa {
                 Layout.fillWidth: true
                 visible: pagina.escolhendo
                 implicitHeight: 56
@@ -317,7 +317,7 @@ Item {
                     spacing: 8
                     Rotulo {
                         Layout.fillWidth: true
-                        font.weight: Font.DemiBold
+                        font.weight: Tema.peso(Font.DemiBold)
                         text: pagina.quantosEscolhidos === 0 ? "Clique nos jogos que quer mudar"
                               : pagina.quantosEscolhidos + (pagina.quantosEscolhidos === 1 ? " jogo escolhido" : " jogos escolhidos")
                     }
@@ -332,7 +332,7 @@ Item {
             }
 
             // Painel de filtros
-            Rectangle {
+            Caixa {
                 Layout.fillWidth: true
                 visible: pagina.filtrosAbertos
                 implicitHeight: gradeFiltros.implicitHeight + 36
@@ -356,7 +356,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             spacing: 6
-                            Rotulo { text: pagina.constantes.filterTitles[faceta.modelData]; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Rotulo { text: pagina.constantes.filterTitles[faceta.modelData]; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                             Lista {
                                 Layout.fillWidth: true
                                 nomeLeitor: pagina.constantes.filterTitles[faceta.modelData]
@@ -434,7 +434,7 @@ Item {
                             detalhe: cartao.modelData.console
                             corBase: cartao.modelData.consoleColor || Tema.surface3
                             cem: cartao.modelData.hundred
-                            Rectangle {
+                            Caixa {
                                 anchors.fill: parent
                                 radius: Tema.raio
                                 color: "transparent"
@@ -444,7 +444,7 @@ Item {
                                 opacity: cartao.escolhido ? 1 : .8
                             }
                             // lugar na fila "Próximos"
-                            Rectangle {
+                            Caixa {
                                 visible: cartao.modelData.queuePos > 0
                                 anchors.left: parent.left
                                 anchors.bottom: parent.bottom
@@ -458,12 +458,12 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Icone { nome: "list-ordered"; cor: Tema.accentInk; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { text: cartao.modelData.queuePos + "º"; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: 12
-                                           font.weight: Font.ExtraBold; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: cartao.modelData.queuePos + "º"; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: Tema.px(12)
+                                           font.weight: Tema.peso(Font.ExtraBold); anchors.verticalCenter: parent.verticalCenter }
                                 }
                             }
                             // marca de escolhido
-                            Rectangle {
+                            Caixa {
                                 visible: pagina.escolhendo
                                 anchors { top: parent.top; left: parent.left; margins: 8 }
                                 width: 28; height: 28; radius: 7
@@ -495,8 +495,8 @@ Item {
                             anchors.topMargin: 10
                             width: parent.width
                             text: cartao.modelData.name
-                            font.weight: Font.Bold
-                            font.pixelSize: 15
+                            font.weight: Tema.peso(Font.Bold)
+                            font.pixelSize: Tema.px(15)
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.clicado(cartao.modelData) }
                         }
                         RowLayout {
@@ -504,21 +504,21 @@ Item {
                             anchors.topMargin: 5
                             width: parent.width
                             spacing: 6
-                            Rectangle { width: 8; height: 8; radius: 4; color: Tema.statusColor(cartao.modelData.status) }
+                            Rectangle { width: 8; height: 8; radius: 0; color: Tema.statusColor(cartao.modelData.status) }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
-                                font.pixelSize: 13; color: Tema.text2; Layout.maximumWidth: implicitWidth
+                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.maximumWidth: implicitWidth
                             }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.console : (cartao.modelData.console ? cartao.modelData.genre : "")
-                                fraco: true; font.pixelSize: 13; Layout.fillWidth: true
+                                fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true
                             }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 14 }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 14 }
                             Rotulo {
                                 visible: cartao.modelData.estimate !== "" && !cartao.modelData.score
                                 text: cartao.modelData.estimate
-                                font.pixelSize: 12; font.weight: Font.DemiBold; color: Tema.text2
+                                font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.DemiBold); color: Tema.text2
                             }
                             Etiqueta2 {
                                 texto: cartao.modelData.score ? String(cartao.modelData.score) : ""
@@ -606,7 +606,7 @@ Item {
                                     Text {
                                         text: cab.modelData.label
                                         color: pagina.dados.sort === cab.chave ? Tema.accent : Tema.muted
-                                        font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.Bold
+                                        font.family: Tema.fonte; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold)
                                     }
                                     Icone {
                                         visible: pagina.dados.sort === cab.chave
@@ -621,7 +621,7 @@ Item {
                         }
                     }
                 }
-                delegate: Rectangle {
+                delegate: Caixa {
                     id: linha
                     required property var modelData
                     required property int index
@@ -654,7 +654,7 @@ Item {
                         url: linha.modelData.cover; nome: ""; corBase: linha.modelData.consoleColor || Tema.surface3
                     }
                     // marca de escolhido
-                    Rectangle {
+                    Caixa {
                         visible: pagina.escolhendo
                         x: 12; y: 18
                         width: 24; height: 24; radius: 7
@@ -673,18 +673,18 @@ Item {
                                 spacing: 8
                                 width: parent.width - 14
                                 Rotulo {
-                                    text: linha.modelData.name; font.weight: Font.DemiBold
+                                    text: linha.modelData.name; font.weight: Tema.peso(Font.DemiBold)
                                     width: Math.min(implicitWidth, parent.width - (selo.visible ? selo.width + 8 : 0) - (lugar.visible ? lugar.width + 8 : 0))
                                 }
                                 Selo { id: selo; visible: linha.modelData.hundred; anchors.verticalCenter: parent.verticalCenter }
-                                Rectangle {
+                                Caixa {
                                     id: lugar
                                     visible: linha.modelData.queuePos > 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: textoLugar.implicitWidth + 14; height: 20; radius: 10
                                     color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
                                     Text { id: textoLugar; anchors.centerIn: parent; text: linha.modelData.queuePos + "º dos próximos"; color: Tema.accent
-                                           font.family: Tema.fonte; font.pixelSize: 11; font.weight: Font.Bold }
+                                           font.family: Tema.fonte; font.pixelSize: Tema.px(11); font.weight: Tema.peso(Font.Bold) }
                                 }
                             }
                         }
@@ -693,8 +693,8 @@ Item {
                             width: tabela.larguras.status || 0; height: parent.height
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter; spacing: 7
-                                Rectangle { width: 8; height: 8; radius: 4; color: Tema.statusColor(linha.modelData.status); anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { text: linha.modelData.statusLabel; font.pixelSize: 14; color: Tema.text2 }
+                                Rectangle { width: 8; height: 8; radius: 0; color: Tema.statusColor(linha.modelData.status); anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: linha.modelData.statusLabel; font.pixelSize: Tema.px(14); color: Tema.text2 }
                             }
                         }
                         Item {
@@ -704,13 +704,13 @@ Item {
                         }
                         Item {
                             width: tabela.larguras.genre; height: parent.height
-                            Rotulo { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 10; font.pixelSize: 14; color: Tema.text2
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 10; font.pixelSize: Tema.px(14); color: Tema.text2
                                      text: linha.modelData.genre + (linha.modelData.subgenre ? " › " + linha.modelData.subgenre : "") }
                         }
                         Item {
                             visible: pagina.abaFila
                             width: tabela.larguras.estimate || 0; height: parent.height
-                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.estimate; font.pixelSize: 14; color: Tema.text2 }
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.estimate; font.pixelSize: Tema.px(14); color: Tema.text2 }
                         }
                         Item {
                             visible: pagina.abaFila
@@ -719,7 +719,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter; spacing: 6
                                 Icone { visible: linha.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
                                 Icone { visible: linha.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
-                                Rotulo { font.pixelSize: 14; color: linha.modelData.interest === "" ? Tema.muted : Tema.text2
+                                Rotulo { font.pixelSize: Tema.px(14); color: linha.modelData.interest === "" ? Tema.muted : Tema.text2
                                          text: linha.modelData.interest === "high" ? "Quero muito" : (linha.modelData.interest === "someday" ? "Talvez um dia" : "Quero jogar") }
                             }
                         }
@@ -731,13 +731,13 @@ Item {
                         Item {
                             visible: !pagina.abaFila
                             width: tabela.larguras.playtime || 0; height: parent.height
-                            Rotulo { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 14; color: Tema.text2
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Tema.px(14); color: Tema.text2
                                      text: linha.modelData.playtime || (linha.modelData.status === "playing" ? linha.modelData.estimate : "") }
                         }
                         Item {
                             visible: !pagina.abaFila
                             width: tabela.larguras.finished || 0; height: parent.height
-                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.finished; font.pixelSize: 14; color: Tema.text2 }
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.finished; font.pixelSize: Tema.px(14); color: Tema.text2 }
                         }
                     }
                 }
@@ -752,7 +752,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(560, parent.width)
             spacing: 14
-            Rectangle {
+            Caixa {
                 Layout.alignment: Qt.AlignHCenter
                 width: 72; height: 72; radius: 36
                 color: Tema.surface2
@@ -761,8 +761,8 @@ Item {
             Rotulo {
                 Layout.alignment: Qt.AlignHCenter
                 titulo: true
-                font.pixelSize: 22
-                font.weight: Font.Bold
+                font.pixelSize: Tema.px(22)
+                font.weight: Tema.peso(Font.Bold)
                 text: pagina.dados.total === 0 ? "Sua biblioteca está vazia"
                      : (pagina.dados.filtered ? "Nenhum jogo com esses filtros"
                         : "Nenhum jogo em " + (pagina.nomesSituacao[pagina.aba] || "") + " ainda")

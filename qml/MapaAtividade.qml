@@ -20,7 +20,7 @@ Item {
             text: modelData.text
             color: Tema.muted
             font.family: Tema.fonte
-            font.pixelSize: 11
+            font.pixelSize: Tema.px(11)
         }
     }
     Repeater {
@@ -32,7 +32,7 @@ Item {
             text: modelData.t
             color: Tema.faint
             font.family: Tema.fonte
-            font.pixelSize: 10
+            font.pixelSize: Tema.px(10)
         }
     }
     Row {
@@ -52,7 +52,7 @@ Item {
                         required property var modelData
                         width: m.lado
                         height: m.lado
-                        radius: Math.max(2, m.lado / 4)
+                        radius: 0
                         visible: !modelData.future
                         color: Tema.corAtividade(modelData.level)
                         border.width: modelData.level === 0 ? 1 : 0

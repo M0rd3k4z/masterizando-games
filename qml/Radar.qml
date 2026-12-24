@@ -81,8 +81,8 @@ Item {
                 text: rot.modelData.label
                 color: Tema.text
                 font.family: Tema.fonte
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
+                font.pixelSize: Tema.px(12)
+                font.weight: Tema.peso(Font.DemiBold)
                 elide: Text.ElideRight
                 horizontalAlignment: rot.c > .3 ? Text.AlignLeft : (rot.c < -.3 ? Text.AlignRight : Text.AlignHCenter)
             }
@@ -92,7 +92,7 @@ Item {
                 text: rot.modelData.games + (rot.modelData.games === 1 ? " jogo" : " jogos")
                 color: Tema.muted
                 font.family: Tema.fonte
-                font.pixelSize: 11
+                font.pixelSize: Tema.px(11)
                 horizontalAlignment: nomeEixo.horizontalAlignment
             }
         }

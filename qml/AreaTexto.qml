@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 // Caixa de texto de várias linhas, com rolagem.
-Rectangle {
+Caixa {
     id: r
     property alias text: area.text
     property alias placeholderText: area.placeholderText

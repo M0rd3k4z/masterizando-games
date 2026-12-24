@@ -22,7 +22,7 @@ TextField {
     Keys.onPressed: function(event) {
         if (event.matches(StandardKey.Paste) && app.clipboardHasCover()) { event.accepted = true; Nav.pasteCover() }
     }
-    background: Rectangle {
+    background: Caixa {
         radius: 10
         color: c.enabled ? Tema.surface2 : Tema.surface
         border.width: c.activeFocus ? 2 : 1
