@@ -7,7 +7,7 @@ Item {
     id: pagina
     property var r: ({ hasData: false, firstYear: false, year: "", prevYear: "", finished: 0, finishedPrev: 0, finishedDelta: 0, started: 0,
                        timeYear: "", timeGames: "", replays: 0, avg: "", avgLabel: "", scored: 0, hundred: 0, months: [],
-                       busiestMonth: "", busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
+                       busiestMonth: "", busiestMonthCount: 0, busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
                        best: null, top: [], longest: null, first: null, last: null, memories: [], gamesWithReview: 0 })
     property string ano: Nav.params.ano || ""
     readonly property bool larga: coluna.width >= 760
@@ -84,7 +84,9 @@ Item {
                           sub: pagina.r.hundred > 0 ? pagina.plural(pagina.r.hundred, "jogo com 100%", "jogos com 100%") : "Nenhum 100% neste ano" }
                     ]
                     delegate: Painel {
+                        objectName: "numero"
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1      // todos com a mesma largura, seja qual for o texto
                         Layout.preferredHeight: 128
                         folga: 16
                         ColumnLayout {
@@ -112,7 +114,9 @@ Item {
                     fraco: true
                     font.pixelSize: 13
                     text: pagina.r.busiestMonth
-                          ? "Seu mês mais intenso foi " + pagina.r.busiestMonth + ", com " + pagina.plural(pagina.r.busiestMonthGames, "jogo zerado", "jogos zerados") + "."
+                          ? pagina.r.busiestMonthCount > 1
+                          ? "Seus meses mais intensos foram " + pagina.r.busiestMonth + ", com " + pagina.plural(pagina.r.busiestMonthGames, "jogo zerado", "jogos zerados") + " em cada."
+                          : "Seu mês mais intenso foi " + pagina.r.busiestMonth + ", com " + pagina.plural(pagina.r.busiestMonthGames, "jogo zerado", "jogos zerados") + "."
                           : "Nenhum jogo zerado neste ano ainda."
                 }
                 RowLayout {
@@ -122,7 +126,9 @@ Item {
                     Repeater {
                         model: pagina.r.months
                         delegate: ColumnLayout {
+                            objectName: "mes"
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             Layout.fillHeight: true
                             spacing: 4
                             Rotulo {

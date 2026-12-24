@@ -615,6 +615,11 @@ def plural(count, one, many) -> str:
     return f"{count} {one if count == 1 else many}"
 
 
+def join_words(words) -> str:
+    """janeiro; janeiro e maio; janeiro, março e maio."""
+    return " e ".join(p for p in (", ".join(words[:-1]), *words[-1:]) if p)
+
+
 def fmt_ago(days) -> str:
     """Há quanto tempo, em palavras: hoje, ontem, há 5 dias, há 3 semanas, há 4 meses, há 2 anos."""
     if days is None:

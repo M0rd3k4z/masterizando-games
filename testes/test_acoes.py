@@ -99,3 +99,16 @@ def test_renomear_pela_tela_avisa_que_junta_e_oferece_desfazer(janela, sem_aviso
     assert consulta(j.svc, "SELECT genre FROM games ORDER BY id") != antes
     j.clicar("Desfazer")
     assert consulta(j.svc, "SELECT genre FROM games ORDER BY id") == antes
+
+
+@pytest.mark.parametrize("largura, colunas", [(1320, 4), (980, 4), (900, 2)])
+def test_quadros_e_barras_da_retrospectiva_tem_a_mesma_largura(janela, sem_avisos, largura, colunas):
+    j = sem_avisos(janela)
+    j.janela.setProperty("minimumWidth", 700)
+    j.pedir("tamanho", {"w": largura, "h": 700})
+    j.pedir("ir", {"page": "retro", "params": {}})
+    j.esperar(250)
+    for nome, quantos in (("numero", 4), ("mes", 12)):
+        larguras = [i.width() for i in j.itens() if i.objectName() == nome]
+        assert len(larguras) == quantos and min(larguras) > 20
+        assert max(larguras) - min(larguras) <= 1, larguras
