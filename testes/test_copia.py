@@ -269,7 +269,6 @@ def test_disco_cheio_nao_culpa_a_copia(novo, tmp_path, monkeypatch):
     assert "danificado" not in str(erro.value)
 
 
-@bug(2)
 def test_copia_que_falha_nao_estraga_a_anterior(s, tmp_path, monkeypatch):
     """Pen drive (outro disco) que enche no meio da gravação, por cima de uma cópia boa."""
     jogo(s, "Aurora", capa=1)
@@ -297,6 +296,25 @@ def test_copia_que_falha_nao_estraga_a_anterior(s, tmp_path, monkeypatch):
         except OSError:
             pass
     assert zipfile.is_zipfile(destino)
+    assert [p.name for p in pendrive.iterdir()] == ["copia.zip"]        # nem sobra pela metade
+    assert not list(s.tmp_dir.iterdir())
+
+
+def test_copia_gravada_errado_nao_substitui_a_boa(s, tmp_path, monkeypatch):
+    """O disco diz que gravou, mas o arquivo chegou estragado."""
+    jogo(s, "Aurora", capa=1)
+    destino = tmp_path / "copia.zip"
+    s.make_backup(destino)
+    boa = destino.read_bytes()
+
+    def estragar(origem, alvo):
+        dados = bytearray(Path(origem).read_bytes())
+        dados[len(dados) // 2] ^= 255
+        Path(alvo).write_bytes(dados)
+    monkeypatch.setattr(shutil, "move", estragar)
+    with pytest.raises(ValueError, match="não foi gravada direito"):
+        s.make_backup(destino)
+    assert destino.read_bytes() == boa
 
 
 # --------------------------------------------------------- cópia automática
@@ -332,7 +350,6 @@ def test_automatica_respeita_a_semana_e_guarda_cinco(s, tmp_path):
     assert s.auto_backup_if_due()
 
 
-@bug(2)
 def test_copias_estragadas_nao_expulsam_as_boas(s, tmp_path):
     jogo(s, "Aurora")
     pasta = ligar_automatica(s, tmp_path / "hd")

@@ -11,6 +11,7 @@ import sqlite3
 import stat
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 
 import store
@@ -67,6 +68,19 @@ def make_zip(db_path, covers_dir, dest: Path) -> dict:
                     zf.write(path, f"{COVERS_IN_ZIP}/{name}", compress_type=zipfile.ZIP_STORED)
                     covers += 1
     return {"games": games, "covers": covers}
+
+
+def verify_zip(path) -> None:
+    """Garante que a cópia chegou inteira ao disco e pode ser lida de volta."""
+    with open(path, "rb+") as fh:
+        os.fsync(fh.fileno())
+    try:
+        with zipfile.ZipFile(path) as zf:
+            if zf.testzip() is None and DB_NAME in zf.namelist():
+                return
+    except (zipfile.BadZipFile, zlib.error, EOFError):
+        pass
+    raise BackupError("A cópia não foi gravada direito nesse lugar. Tente de novo ou escolha outra pasta.")
 
 
 # --------------------------------------------------------------------------

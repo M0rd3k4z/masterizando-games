@@ -4,6 +4,9 @@
 
 - **Restauração pela metade:** se o disco enchesse ou o aplicativo caísse no meio, entravam os jogos
   da cópia sem parte das capas. Agora, ou entra tudo, ou a sua biblioteca continua como estava.
+- **Cópia de segurança que falhava estragava a anterior:** com o disco cheio, o arquivo bom virava um
+  inválido, e os estragados empurravam os bons para fora dos 5 guardados. Agora a cópia nova só toma
+  o lugar da antiga depois de conferida.
 
 ## Consertos (o que estava errado na 6.0)
 
