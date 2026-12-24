@@ -1,5 +1,10 @@
 # Novidades do Backlog Local 7.0
 
+## Correções depois da primeira 7.0 (dezembro de 2026)
+
+- **Restauração pela metade:** se o disco enchesse ou o aplicativo caísse no meio, entravam os jogos
+  da cópia sem parte das capas. Agora, ou entra tudo, ou a sua biblioteca continua como estava.
+
 ## Consertos (o que estava errado na 6.0)
 
 - **Texto que se perdia:** a opinião digitada sumia se você trocasse de página pelo teclado

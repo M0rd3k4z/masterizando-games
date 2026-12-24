@@ -3,6 +3,7 @@
 Restaura cópias feitas por qualquer versão do Backlog Local: o banco da cópia é
 conferido e atualizado para a versão atual antes de entrar no lugar do banco em uso.
 """
+import errno
 import os
 import re
 import shutil
@@ -143,18 +144,34 @@ def unpack_zip(source, work_dir: Path) -> dict:
     return {"db": db_path, "covers": cover_dir}
 
 
-def restore(source_db: Path, source_covers, db_path: Path, covers_dir: Path) -> dict:
-    """Substitui a biblioteca atual pelo banco `source_db` e copia as imagens.
+def _put_cover(source: Path, dest: Path) -> None:
+    """Coloca uma imagem no lugar de uma vez só: nunca fica uma imagem cortada."""
+    try:
+        os.replace(source, dest)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        tmp = dest.with_name(f".restaurando-{dest.name}")     # veio de outro disco
+        try:
+            shutil.copyfile(source, tmp)
+            os.replace(tmp, dest)
+        finally:
+            tmp.unlink(missing_ok=True)
 
-    O banco novo é preparado num arquivo temporário (conferido e atualizado para a
-    versão atual) e só então trocado de uma vez. Quem chama guarda antes a biblioteca
-    em uso (servico.restore faz uma cópia .zip completa, para poder desfazer).
+
+def restore(source_db: Path, source_covers, db_path: Path, covers_dir: Path) -> dict:
+    """Substitui a biblioteca atual pelo banco `source_db` e traz as imagens de `source_covers` (que é esvaziada).
+
+    Ou entra tudo, ou nada muda: o banco novo é preparado num arquivo temporário (conferido e
+    atualizado para a versão atual), as imagens entram primeiro e a troca do banco, de uma vez só,
+    é o último passo. Se algo falhar antes dela, a biblioteca em uso continua como estava.
     """
     games = check_db(source_db)
-    db_path = Path(db_path)
+    db_path, covers_dir = Path(db_path), Path(covers_dir)
     fd, tmp_name = tempfile.mkstemp(prefix=".restaurando-", suffix=".db", dir=db_path.parent)
     os.close(fd)
     tmp = Path(tmp_name)
+    copied, added = 0, []
     try:
         src = store.connect_readonly(source_db)
         out = sqlite3.connect(tmp)
@@ -165,26 +182,33 @@ def restore(source_db: Path, source_covers, db_path: Path, covers_dir: Path) -> 
             src.close()
             out.close()
         store.init_db(tmp)
+        covers_dir.mkdir(parents=True, exist_ok=True)
+        if source_covers and Path(source_covers).is_dir():
+            for path in sorted(Path(source_covers).iterdir()):
+                if not (path.is_file() and SAFE_COVER.match(path.name)) or path.stat().st_size > MAX_COVER_BYTES:
+                    continue
+                with open(path, "rb") as fh:
+                    if not is_image(fh.read(16)):
+                        continue
+                dest = covers_dir / path.name
+                if not dest.exists():
+                    added.append(dest)
+                _put_cover(path, dest)
+                copied += 1
+        db = store.connect_readonly(tmp)
+        try:
+            used = [r[0] for r in db.execute("SELECT cover FROM games WHERE cover IS NOT NULL AND cover != ''")]
+        finally:
+            db.close()
+        missing = sum(1 for name in used if not (covers_dir / name).is_file())
         os.replace(tmp, db_path)
+    except BaseException:
+        for path in added:          # imagens que só a cópia usava
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
     finally:
         tmp.unlink(missing_ok=True)
-
-    copied = 0
-    covers_dir = Path(covers_dir)
-    covers_dir.mkdir(parents=True, exist_ok=True)
-    if source_covers and Path(source_covers).is_dir():
-        for path in Path(source_covers).iterdir():
-            if not (path.is_file() and SAFE_COVER.match(path.name)) or path.stat().st_size > MAX_COVER_BYTES:
-                continue
-            with open(path, "rb") as fh:
-                if not is_image(fh.read(16)):
-                    continue
-            shutil.copyfile(path, covers_dir / path.name)
-            copied += 1
-    db = store.connect(db_path)
-    try:
-        used = [r[0] for r in db.execute("SELECT cover FROM games WHERE cover IS NOT NULL AND cover != ''")]
-    finally:
-        db.close()
-    missing = sum(1 for name in used if not (covers_dir / name).is_file())
     return {"games": games, "covers": copied, "missing_covers": missing}
