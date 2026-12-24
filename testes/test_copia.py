@@ -3,6 +3,8 @@ import errno
 import os
 import shutil
 import sqlite3
+import subprocess
+import sys
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -160,44 +162,86 @@ def test_zip_malicioso_nao_escreve_fora_da_pasta(novo, tmp_path):
 
 
 # ------------------------------------------------------------- interrupções
-@pytest.fixture
-def interrompida(novo, tmp_path, monkeypatch):
-    """Restauração em que o disco enche depois da primeira capa. Vale a regra: ou tudo, ou nada."""
+class DiscoCheio:
+    """Deixa passar as primeiras gravações na pasta de dados e falha dali em diante."""
+
+    def __init__(self, m, pasta, depois_de):
+        self.falhou, vezes = False, []
+
+        def vigiar(original):
+            def funcao(origem, destino, **kwargs):
+                if pasta in Path(destino).parents and ("capas" in Path(destino).parts or Path(destino).name == "backlog.db"):
+                    vezes.append(1)
+                    if len(vezes) > depois_de:
+                        self.falhou = True
+                        sem_espaco()
+                return original(origem, destino, **kwargs)
+            return funcao
+        m.setattr(shutil, "copyfile", vigiar(shutil.copyfile))
+        m.setattr(os, "replace", vigiar(os.replace))
+
+
+@pytest.mark.parametrize("depois_de", range(6))
+def test_interrompida_e_tudo_ou_nada(novo, tmp_path, monkeypatch, depois_de):
+    """O disco enche em cada ponto possível. A biblioteca fica inteira: a nova ou a de antes."""
     origem, minha = novo("origem"), novo("minha")
     for n in range(4):
         jogo(origem, f"Novo {n}", "played", capa=n)
     origem.make_backup(tmp_path / "copia.zip")
-    jogo(minha, "Antigo", "played", capa=9)
-    copiar, vezes = shutil.copyfile, []
-
-    def copia_que_falha(origem_, destino_, **kwargs):
-        if minha.covers_dir in Path(destino_).parents:
-            vezes.append(1)
-            if len(vezes) > 1:
-                sem_espaco()
-        return copiar(origem_, destino_, **kwargs)
-
+    biblioteca_completa(minha)
+    antes, arquivos = retrato(minha), sorted(minha.covers_dir.iterdir())
     with monkeypatch.context() as m:
-        m.setattr(shutil, "copyfile", copia_que_falha)
-        try:
+        disco = DiscoCheio(m, minha.data_dir, depois_de)
+        if depois_de < 5:                                      # 4 capas e o banco
+            with pytest.raises(ValueError, match="acabou o espaço no disco.*continua como estava"):
+                minha.restore(tmp_path / "copia.zip")
+        else:
             minha.restore(tmp_path / "copia.zip")
-        except Exception:  # noqa: BLE001 - o que importa é como os dados ficaram
-            pass
-    return minha
+    assert disco.falhou == (depois_de < 5)
+    if disco.falhou:
+        assert retrato(minha) == antes and sorted(minha.covers_dir.iterdir()) == arquivos
+    else:
+        assert nomes(minha) == [f"Novo {n}" for n in range(4)] and capas_que_faltam(minha) == 0
+    assert not list(minha.data_dir.rglob(".restaurando-*"))
 
 
-def test_interrompida_deixa_a_biblioteca_anterior_guardada(interrompida):
-    guardada = next(interrompida.backups_dir.glob("backlog-antes-de-restaurar-*.zip"))
-    interrompida.restore(guardada)
-    assert nomes(interrompida) == ["Antigo"]
-    assert capas_que_faltam(interrompida) == 0
+def test_app_encerrado_a_forca_no_meio_da_restauracao(novo, tmp_path):
+    """O processo morre sem chance de limpar nada (queda de energia, por exemplo)."""
+    origem, minha = novo("origem"), novo("minha")
+    for n in range(4):
+        jogo(origem, f"Novo {n}", capa=n)
+    origem.make_backup(tmp_path / "copia.zip")
+    biblioteca_completa(minha)
+    antes = retrato(minha)
+    codigo = ("import os, sys, shutil; sys.path[:0] = [sys.argv[1], sys.argv[1] + '/vendor']\n"
+              "import servico; vezes = []\n"
+              "def morrer(original):\n"
+              "    def f(a, b, **k):\n"
+              "        vezes.append(1) if '/capas/' in str(b) else None\n"
+              "        os._exit(9) if len(vezes) > 2 else None\n"
+              "        return original(a, b, **k)\n"
+              "    return f\n"
+              "os.replace, shutil.copyfile = morrer(os.replace), morrer(shutil.copyfile)\n"
+              "servico.Servico(sys.argv[2]).restore(sys.argv[3])")
+    fim = subprocess.run([sys.executable, "-B", "-c", codigo, str(Path(servico.__file__).parent), str(minha.data_dir),
+                          str(tmp_path / "copia.zip")], timeout=30)
+    assert fim.returncode == 9
+    assert retrato(minha) == antes
 
 
-@bug(1)
-def test_interrompida_nao_fica_pela_metade(interrompida):
-    completa = nomes(interrompida) == [f"Novo {n}" for n in range(4)]
-    intacta = nomes(interrompida) == ["Antigo"]
-    assert (completa or intacta) and capas_que_faltam(interrompida) == 0
+def test_capas_em_outro_disco(novo, tmp_path, monkeypatch):
+    origem, minha = novo("origem"), novo("minha")
+    jogo(origem, "Aurora", capa=1)
+    origem.make_backup(tmp_path / "copia.zip")
+    trocar = os.replace
+
+    def outro_disco(de, para):
+        if Path(de).parent != Path(para).parent:
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+        trocar(de, para)
+    monkeypatch.setattr(os, "replace", outro_disco)
+    minha.restore(tmp_path / "copia.zip")
+    assert nomes(minha) == ["Aurora"] and capas_que_faltam(minha) == 0
 
 
 def test_falha_ao_preparar_o_banco_nao_muda_nada(novo, tmp_path, monkeypatch):
@@ -208,7 +252,7 @@ def test_falha_ao_preparar_o_banco_nao_muda_nada(novo, tmp_path, monkeypatch):
     antes = retrato(minha)
     with monkeypatch.context() as m:
         m.setattr(backup.store, "init_db", sem_espaco)
-        with pytest.raises(OSError):
+        with pytest.raises(ValueError, match="continua como estava"):
             minha.restore(tmp_path / "copia.zip")
     assert retrato(minha) == antes
 

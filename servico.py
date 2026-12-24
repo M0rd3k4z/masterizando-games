@@ -4,11 +4,13 @@ As telas (QML) só falam com este módulo pela ponte (ponte.py). Tudo aqui devol
 dicionários e listas simples, prontos para a tela, e levanta ValueError com a
 mensagem que a pessoa deve ler quando algo não pode ser feito.
 """
+import logging
 import os
 import random
 import re
 import secrets
 import shutil
+import sqlite3
 import tempfile
 import time
 import uuid
@@ -20,11 +22,13 @@ from pathlib import Path
 import backup
 import catalog
 import desktop
+import erros
 import library
 import resumos
 import spreadsheet
 import store
 
+log = logging.getLogger("backlog")
 VERSION = "7.0"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
@@ -1692,6 +1696,11 @@ class Servico:
                 result = backup.restore(found["db"], found["covers"], self.db_path, self.covers_dir)
             except backup.BackupError as exc:
                 raise ValueError(str(exc)) from None
+            except (OSError, sqlite3.Error) as exc:
+                log.exception("A restauração não terminou")
+                reason = erros.explicar(exc)
+                raise ValueError("Não consegui restaurar a cópia" + (f": {reason}" if reason else "")
+                                 + ". A sua biblioteca continua como estava.") from exc
         store.prune_safety_copies(self.backups_dir)
         message = f"Cópia restaurada: {result['games']} jogo(s) e {result['covers']} capa(s)."
         if result["missing_covers"]:
