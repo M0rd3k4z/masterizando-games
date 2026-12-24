@@ -13,7 +13,7 @@ Janela {
     readonly property bool comDia: !total
     largura: 480
     fechaFora: false
-    titulo: modo === "corrigir" ? "Corrigir esta vez" : "Quanto você jogou?"
+    titulo: modo === "corrigir" ? "Corrigir a jogatina" : (modo === "cronometro" ? "Concluir a jogatina" : "Quanto você jogou?")
 
     function anotar(id) {
         var r = app.game(id)
@@ -76,7 +76,7 @@ Janela {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap; elide: Text.ElideNone
         fraco: true; font.pixelSize: 13
-        text: "Troca o total do jogo por este tempo. As vezes que você já anotou continuam na lista e no diário."
+        text: "Troca o total do jogo por este tempo. As jogatinas já guardadas continuam no histórico e no diário."
     }
     ColumnLayout {
         visible: q.comDia
@@ -91,7 +91,7 @@ Janela {
         Botao { visible: q.modo === "cronometro"; text: "Descartar"; tipo: "perigo"; icone: "trash-2"; onClicked: q.pergunta.open() }
         Item { Layout.fillWidth: true }
         Botao { text: q.modo === "cronometro" ? "Agora não" : "Cancelar"; tipo: "fantasma"; onClicked: q.close() }
-        Botao { text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: q.salvar() }
+        Botao { text: q.modo === "cronometro" ? "Guardar no histórico" : "Guardar"; icone: "check"; tipo: "primario"; onClicked: q.salvar() }
     }
     property Confirmar pergunta: Confirmar {
         titulo: "Descartar este tempo?"

@@ -22,7 +22,7 @@ Trocar a versão não copia nem apaga nada. Na primeira vez que a 7.1 abre dados
 versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de atualizar.
 
 - **Cópia de segurança (.zip):** Ajustes › Seus dados. Leva jogos, notas, opiniões, favoritos,
-  próximos, rejogadas, vezes que jogou, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
+  próximos, rejogadas, jogatinas, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
 - **Cópia automática toda semana:** escolha uma pasta (outro HD, pen drive, pasta sincronizada)
   e o aplicativo guarda lá um .zip completo a cada 7 dias (ficam os últimos 5). Se a cópia não puder
   ser feita, um aviso diz o motivo.
@@ -32,7 +32,7 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
   todos os jogos.
 - **Removidos recentemente:** jogos removidos ficam 30 dias e dá para devolver à biblioteca.
 - **Planilha:** exportar em Ajustes › Seus dados; importar (com prévia) em Avançado.
-  A lista "Vezes que joguei" não vai na planilha (o tempo total vai); ela está na cópia .zip.
+  O "Histórico de jogatinas" não vai na planilha (o tempo total vai); ele está na cópia .zip.
 
 ## O que tem
 
@@ -47,9 +47,9 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
   Para jogos na fila: duração estimada, vontade de jogar e lugar nos Próximos. Rejogadas e
   histórico do jogo ficam ali também.
 - **Cronômetro e tempo exato:** em "Jogando agora" e na página do jogo, "Iniciar" liga o cronômetro
-  (um de cada vez), que aparece no topo em qualquer tela. "Parar e guardar" mostra as horas, os minutos
-  e os segundos para conferir antes de somar. "Anotar tempo" (o relógio) serve para digitar. Cada vez
-  fica em "Vezes que joguei", na página do jogo e no diário, e pode ser corrigida ou apagada. O tempo é
+  (um de cada vez), que aparece no topo em qualquer tela. "Concluir" mostra as horas, os minutos
+  e os segundos para conferir antes de somar. "Anotar tempo" (o relógio) serve para digitar. Cada
+  jogatina fica no histórico da página do jogo e no diário, soma no total e pode ser corrigida ou apagada. O tempo é
   gravado a cada 10 segundos; se o aplicativo fechar no meio, ele pergunta na próxima abertura. O tempo
   com o computador suspenso não conta.
 - **O que jogar agora** (o dado no topo, ou Ctrl+J): sorteia entre a fila, o que você está jogando
@@ -82,8 +82,8 @@ versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de 
 - O registro do aplicativo fica em `~/.local/share/backlog-local/backlog.log`.
 - Se a janela piscar ou ficar em branco: Ajustes › O aplicativo › "Usar o modo compatível"
   (o aplicativo também liga esse modo sozinho quando a placa de vídeo falha).
-- Para voltar à versão 7.0: é só abrir o AppImage antigo. Os jogos e o tempo total continuam lá; só a lista
-  "Vezes que joguei" não aparece (e se perde a de um jogo que for removido por ele).
+- Para voltar à versão 7.0: é só abrir o AppImage antigo. Os jogos e o tempo total continuam lá; só o
+  "Histórico de jogatinas" não aparece (e se perde o de um jogo que for removido por ele).
 - Para voltar à versão 6.0: abra o AppImage antigo e, nele, vá em Ajustes › Seus dados ›
   Restaurar cópia de segurança e escolha, na pasta `backups`, o arquivo `backlog-antes-da-versao-7.0-*.db`
   (ou `7.1`, se você passou da 6.0 direto para ela), guardado antes de atualizar os dados.

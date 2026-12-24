@@ -250,7 +250,7 @@ ApplicationWindow {
                             if (r.error) janela.aviso("error", r.error)
                         }
                     }
-                    Botao { id: paraRelogio; compacto: true; tipo: "fantasma"; icone: "square"; dica: "Parar e guardar"; onClicked: Nav.askStop() }
+                    Botao { id: paraRelogio; compacto: true; tipo: "fantasma"; icone: "check"; dica: "Concluir a jogatina"; onClicked: Nav.askStop() }
                 }
             }
             Campo {

@@ -472,7 +472,7 @@ Item {
                             readonly property int poucas: 6
                             visible: !pagina.naFila || pagina.jogo.sessions.length > 0
                             Layout.fillWidth: true
-                            titulo: "Vezes que joguei"
+                            titulo: "Histórico de jogatinas"
                             icone: "timer"
                             Rotulo {
                                 Layout.fillWidth: true
@@ -481,8 +481,8 @@ Item {
                                 fraco: true
                                 font.pixelSize: 14
                                 text: pagina.jogo.sessions.length === 0
-                                      ? "O tempo do cronômetro e o que você anotar aparecem aqui, com o dia e o tempo exato."
-                                      : (pagina.jogo.sessions.length === 1 ? "1 vez, " : pagina.jogo.sessions.length + " vezes, ") + pagina.jogo.sessionsTime + " ao todo. Já está somado no tempo jogado."
+                                      ? "Cada jogatina que você concluir no cronômetro ou anotar aparece aqui, com o dia e o tempo exato."
+                                      : (pagina.jogo.sessions.length === 1 ? "1 jogatina, " : pagina.jogo.sessions.length + " jogatinas, ") + pagina.jogo.sessionsTime + " ao todo. Já está somado no tempo jogado."
                             }
                             Repeater {
                                 model: vezes.todas ? pagina.jogo.sessions : pagina.jogo.sessions.slice(0, vezes.poucas)
@@ -494,7 +494,7 @@ Item {
                                     Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: 14; Layout.preferredWidth: 90 }
                                     Rotulo { text: vez.modelData.time; font.weight: Font.Bold; Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
                                     Botao { compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
-                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta vez"
+                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta jogatina"
                                             onClicked: { apagarVez.alvo = vez.modelData; apagarVez.open() } }
                                 }
                             }
@@ -641,7 +641,7 @@ Item {
     Confirmar {
         id: apagarVez
         property var alvo: ({})
-        titulo: "Apagar esta vez?"
+        titulo: "Apagar esta jogatina?"
         texto: "O tempo dela (" + (alvo.time || "") + ", em " + (alvo.day || "") + ") sai do total do jogo e do diário."
         sim: "Apagar"
         perigo: true

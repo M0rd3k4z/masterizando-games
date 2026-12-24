@@ -17,7 +17,7 @@ QUEUE = catalog.QUEUE_STATUSES
 KIND_LABELS = {"finished": "Zerou", "started": "Começou", "dropped": "Abandonou",
                "hundred": "Fez 100%", "replay": "Rejogou", "session": "Jogou"}
 KIND_FILTERS = {"": "Tudo", "finished": "Zerados", "started": "Começados", "dropped": "Abandonados",
-                "hundred": "100%", "replay": "Rejogadas", "session": "Vezes que joguei"}
+                "hundred": "100%", "replay": "Rejogadas", "session": "Jogatinas"}
 _KIND_ORDER = {"finished": 0, "hundred": 1, "replay": 2, "dropped": 3, "session": 4, "started": 5}
 
 

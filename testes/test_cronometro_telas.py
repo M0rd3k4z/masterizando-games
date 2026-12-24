@@ -76,15 +76,15 @@ def test_iniciar_pausar_parar_corrigir_e_guardar(janela, sem_avisos):
     r.andar(500)
     j.clicar("Continuar")
     r.andar(5)
-    j.clicar("Parar e guardar")
-    assert janela_aberta(j, "Quanto você jogou?")
+    j.clicar("Concluir")
+    assert janela_aberta(j, "Concluir a jogatina")
     assert [c.property("text") for c in visiveis(j, "Campo_QML") if c.property("font").pixelSize() == 26] == ["1", "02", "10"]
     tecla(j, Qt.Key.Key_Tab)
     digitar(j, "3")                                                     # 2 minutos viram 3
     j.clicar("Guardar")
     assert total(j, alvo) == 36000 + 3600 + 180 + 10
     assert consulta(j.svc, "SELECT game_id, seconds FROM sessions") == [(alvo, 3790)]
-    assert not relogio.isVisible() and not janela_aberta(j, "Quanto você jogou?")
+    assert not relogio.isVisible() and not janela_aberta(j, "Concluir a jogatina")
 
 
 def test_fechar_a_janela_sem_guardar_deixa_pausado(janela, sem_avisos):
@@ -92,12 +92,12 @@ def test_fechar_a_janela_sem_guardar_deixa_pausado(janela, sem_avisos):
     alvo, r = so_um_jogando(j), Relogio(j)
     j.clicar("Iniciar")
     r.andar(100)
-    j.clicar("Parar e guardar")
+    j.clicar("Concluir")
     tecla(j, Qt.Key.Key_Escape)
-    assert not janela_aberta(j, "Quanto você jogou?")
+    assert not janela_aberta(j, "Concluir a jogatina")
     r.andar(100)
     assert j.svc.stopwatch_seconds() == 100 and total(j, alvo) == 36000
-    j.clicar("Parar e guardar")
+    j.clicar("Concluir")
     j.clicar("Descartar")
     assert janela_aberta(j, "Descartar este tempo?") and j.svc.stopwatch_seconds() == 100
 
@@ -128,7 +128,7 @@ def test_zerei_com_o_cronometro_ligado_guarda_o_tempo_antes(janela, sem_avisos):
     j.pedir("ir", {"page": "game", "params": {"id": alvo}})
     j.esperar(400)
     j.clicar("Zerei este jogo")
-    assert janela_aberta(j, "Quanto você jogou?") and not janela_aberta(j, "Você zerou")
+    assert janela_aberta(j, "Concluir a jogatina") and not janela_aberta(j, "Você zerou")
     j.clicar("Guardar")
     assert janela_aberta(j, "Você zerou")
     j.clicar("Marcar como zerado")
@@ -162,7 +162,7 @@ def test_corrigir_e_apagar_uma_vez_pela_pagina(janela, sem_avisos):
     digitar(j, "0:30")
     j.clicar("Guardar")
     assert total(j, alvo) == 36000 + 1800 and "0:30:00" in textos(j)
-    {str(b.property("dica")): b for b in visiveis(j, "Botao_QML")}["Apagar esta vez"].clicked.emit()
+    {str(b.property("dica")): b for b in visiveis(j, "Botao_QML")}["Apagar esta jogatina"].clicked.emit()
     j.esperar(200)
     j.clicar("Apagar")
     assert total(j, alvo) == 36000 and "0:30:00" not in textos(j)
@@ -197,7 +197,7 @@ def test_ao_abrir_pergunta_sobre_o_tempo_que_sobrou(tmp_path):
         j.esperar(300)
         assert janela_aberta(j, "Sobrou um tempo no cronômetro") and "1:01:01" in textos(j)
         j.clicar("Guardar")
-        assert janela_aberta(j, "Quanto você jogou?")
+        assert janela_aberta(j, "Concluir a jogatina")
         j.clicar("Guardar")
         assert consulta(j.svc, "SELECT game_id, day, seconds FROM sessions") == [(alvo, "2026-01-02", 3661)]
     finally:

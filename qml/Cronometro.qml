@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Os botões do cronômetro de um jogo: Iniciar, Pausar ou Continuar, Parar e guardar, Anotar tempo.
+// Os botões do cronômetro de um jogo: Iniciar, Pausar ou Continuar, Concluir, Anotar tempo.
 RowLayout {
     id: c
     property int jogoId: 0
@@ -18,7 +18,8 @@ RowLayout {
         dica: c.meu ? "" : "Ligar o cronômetro"
         onClicked: c.feito(c.contando ? app.pauseStopwatch() : app.startStopwatch(c.jogoId))
     }
-    Botao { visible: c.meu; compacto: c.compacto; tipo: "contorno"; icone: "square"; text: "Parar e guardar"; onClicked: Nav.askStop() }
+    Botao { visible: c.meu; compacto: c.compacto; tipo: "contorno"; icone: "check"; text: c.compacto ? "Concluir" : "Concluir jogatina"
+            dica: c.compacto ? "Concluir a jogatina e guardar no histórico" : ""; onClicked: Nav.askStop() }
     Botao {
         visible: !c.meu
         compacto: c.compacto

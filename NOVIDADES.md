@@ -1,11 +1,11 @@
 # Novidades do Backlog Local 7.1
 
-- **Cronômetro:** ligue em "Jogando agora" ou na página do jogo, pause, continue e, ao parar, confira o
-  tempo antes de guardar. Aparece no topo em qualquer tela. O tempo é gravado a cada 10 segundos; se o
+- **Cronômetro:** ligue em "Jogando agora" ou na página do jogo, pause, continue e, ao concluir a
+  jogatina, confira o tempo antes de guardar. Aparece no topo em qualquer tela. O tempo é gravado a cada 10 segundos; se o
   aplicativo fechar ou o computador desligar no meio, ele pergunta o que fazer quando abrir de novo.
 - **Tempo exato:** horas, minutos e segundos em três campos, em vez de escrever "2h". Dá para somar ao
   total ou dizer que aquele é o total certo.
-- **Vezes que joguei:** cada vez fica guardada com o dia e o tempo, na página do jogo e no diário. Dá para
+- **Histórico de jogatinas:** cada uma fica guardada com o dia e o tempo, na página do jogo e no diário. Dá para
   corrigir ou apagar, e o total acompanha.
 - Os jogos e os totais de antes continuam iguais, e as cópias antigas continuam abrindo.
 

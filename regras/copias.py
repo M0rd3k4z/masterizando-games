@@ -104,7 +104,7 @@ class Copias:
             raise ValueError("Não encontrei esse arquivo.")
         if self._watch is not None and not undoing:
             raise ValueError(f"O cronômetro está em “{self.stopwatch()['name']}”. "
-                             "Pare e guarde o tempo dele antes de restaurar uma cópia.")
+                             "Conclua essa jogatina antes de restaurar uma cópia.")
         self.save_stopwatch()
         with self.db() as db:
             had_games = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]

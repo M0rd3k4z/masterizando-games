@@ -85,7 +85,7 @@ class Cronometro:
     def _session_row(self, db, session_id):
         row = db.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
         if row is None:
-            raise ValueError("Esse registro não existe mais.")
+            raise ValueError("Essa jogatina não existe mais.")
         return row
 
     def update_session(self, session_id, raw: dict) -> dict:
@@ -155,7 +155,7 @@ class Cronometro:
             row = self._row(db, game_id)
         if self._watch is not None and self._watch["game_id"] != game_id:
             raise ValueError(f"O cronômetro está em “{self.stopwatch()['name']}”. "
-                             "Pare e guarde o tempo dele antes de começar outro.")
+                             "Conclua essa jogatina antes de começar outra.")
         if self._watch is None:
             if row["status"] != "playing":
                 raise ValueError("O cronômetro é para os jogos que estão em Jogando.")
