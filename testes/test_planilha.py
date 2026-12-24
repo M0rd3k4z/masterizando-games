@@ -201,7 +201,7 @@ def test_texto_que_comeca_com_igual(novo, planilha):
 def test_caractere_invisivel_nao_impede_exportar(novo, planilha):
     origem, destino = novo("origem"), novo("destino")
     jogo(origem, "Aurora", "played", review="texto\x0b colado\x00")
-    origem.add_achievement("mar\x1fco", "01/01/2026")
+    origem.add_achievement("mar\x08co", "01/01/2026")
     origem.save_profile("Pessoa Inventada", "reca\x08do")
     importar(destino, planilha(origem))
     assert consulta(destino, "SELECT name, review FROM games") == [("Aurora", "texto colado")]
