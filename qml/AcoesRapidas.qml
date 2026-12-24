@@ -1,0 +1,103 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// Ações rápidas de um jogo (botão ⋯ ou botão direito): situação, nota, 100%, Próximos e vontade de jogar.
+Popup {
+    id: rapido
+    property var jogo: null
+    property var constantes: app.constants()
+    readonly property bool naFila: !!jogo && (jogo.status === "backlog" || jogo.status === "wishlist")
+    width: 404
+    padding: 18
+    modal: false
+    focus: true
+    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    background: Rectangle { color: Tema.surface; radius: 16; border.width: 1; border.color: Tema.line2 }
+
+    function abrir(novoJogo, item) {
+        jogo = novoJogo
+        var p = item.mapToItem(parent, 0, 0)
+        x = Math.round(Math.min(Math.max(10, p.x), parent.width - width - 10))
+        y = Math.round(Math.max(10, Math.min(p.y + item.height + 6, parent.height - implicitHeight - 10)))
+        open()
+    }
+    function atualizar(campos) {
+        var r = app.updateGame(jogo.id, campos)
+        if (r.error) { Nav.toast("error", r.error); return }
+        jogo = r.game
+        if (r.auto && r.auto.length) Nav.toast("info", "Data de " + r.auto.join(" e ") + " preenchida com hoje.")
+    }
+    function recarregar() { var r = app.game(jogo.id); if (!r.error) jogo = r }
+
+    contentItem: ColumnLayout {
+        spacing: 12
+        Rotulo { text: rapido.jogo ? rapido.jogo.name : ""; font.weight: Font.Bold; font.pixelSize: 16; Layout.fillWidth: true }
+        Rotulo { text: "Situação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Situacoes {
+            Layout.fillWidth: true
+            lista: rapido.constantes.statuses
+            atual: rapido.jogo ? rapido.jogo.status : ""
+            onEscolhida: function(k) { if (k !== rapido.jogo.status) rapido.atualizar({ status: k }) }
+        }
+        Rotulo { visible: nota.visible; text: "Nota"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Estrelas {
+            id: nota
+            visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.status === "dropped" || rapido.jogo.score > 0)
+            tamanho: 22
+            mostrarJogoDaVida: false
+            nota: rapido.jogo ? rapido.jogo.score : 0
+            onEscolhida: function(n) { rapido.atualizar({ score: n }) }
+        }
+        Interruptor {
+            visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.hundred)
+            dourado: true
+            text: "Fiz 100%"
+            checked: rapido.jogo ? rapido.jogo.hundred : false
+            onToggled: rapido.atualizar({ hundred: checked ? 1 : 0 })
+        }
+        Rotulo { visible: rapido.naFila; text: "Vontade de jogar"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Segmentos {
+            visible: rapido.naFila
+            compacto: true
+            atual: rapido.jogo ? (rapido.jogo.interest || "") : ""
+            opcoes: [{ key: "high", label: "Quero muito", icon: "flame" }, { key: "", label: "Quero jogar" },
+                     { key: "someday", label: "Talvez um dia", icon: "snowflake" }]
+            onEscolhido: function(k) { rapido.atualizar({ interest: k }) }
+        }
+        RowLayout {
+            visible: rapido.naFila
+            Layout.fillWidth: true
+            spacing: 8
+            Botao {
+                Layout.fillWidth: true
+                icone: rapido.jogo && rapido.jogo.queuePos > 0 ? "list-x" : "list-plus"
+                text: rapido.jogo && rapido.jogo.queuePos > 0 ? "Tirar dos próximos (" + rapido.jogo.queuePos + "º)" : "Colocar nos próximos"
+                onClicked: {
+                    var r = rapido.jogo.queuePos > 0 ? app.queueRemove(rapido.jogo.id) : app.queueAdd(rapido.jogo.id)
+                    if (r.error) Nav.toast("error", r.error); else rapido.recarregar()
+                }
+            }
+            Botao {
+                icone: "play"
+                text: "Começar"
+                tipo: "primario"
+                onClicked: { var id = rapido.jogo.id; rapido.close(); var r = app.quickStatus(id, "playing"); if (r.error) Nav.toast("error", r.error) }
+            }
+        }
+        Botao {
+            visible: !!rapido.jogo && rapido.jogo.status === "playing"
+            Layout.fillWidth: true
+            icone: "circle-check"
+            text: "Zerei este jogo"
+            tipo: "primario"
+            onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askFinish(id) }
+        }
+        Botao {
+            Layout.fillWidth: true
+            text: "Abrir a página do jogo"
+            icone: "external-link"
+            onClicked: { rapido.close(); Nav.openGame(rapido.jogo.id) }
+        }
+    }
+}

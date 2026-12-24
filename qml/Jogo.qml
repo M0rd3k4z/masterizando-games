@@ -1,0 +1,643 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// Página de um jogo: tudo se salva sozinho (ao sair de cada campo, depois de uma pausa na
+// digitação e, por garantia, antes de trocar de tela ou fechar a janela).
+Item {
+    id: pagina
+    // Fixado ao abrir. Não pode acompanhar Nav.params: ao navegar, os parâmetros mudam antes de esta tela
+    // sair, e o texto que ainda não foi salvo seria gravado no jogo errado (ou em nenhum).
+    property int jogoId: 0
+    property var jogo: ({ replays: [], history: [] })
+    property var nav: ({})
+    property var listas: ({ consoles: [], genres: [], types: {}, completions: [] })
+    property var constantes: app.constants()
+    property bool salvo: false
+    property bool salvando: false
+    readonly property bool naFila: jogo.status === "backlog" || jogo.status === "wishlist"
+    readonly property bool larga: conteudo.width >= 980
+    focus: true
+
+    function carregar() {
+        var r = app.game(jogoId)
+        if (r.error) { Nav.toast("error", r.error); Nav.replace(Nav.inicio, {}); return }
+        jogo = r
+        nav = app.neighbors(Nav.libraryArgs, jogoId)
+        listas = app.taxonomy()
+        preencher()
+    }
+    // outra tela (ou uma janela) mexeu neste jogo: mostra os dados novos sem perder o que está sendo digitado
+    function atualizar() {
+        var r = app.game(jogoId)
+        if (r.error) return
+        jogo = r
+        preencher()
+    }
+    function preencher() {
+        if (!titulo.activeFocus) titulo.text = jogo.name || ""
+        if (!opiniao.area.activeFocus) opiniao.text = jogo.review || ""
+        if (!dataCem.campo.activeFocus) dataCem.text = jogo.hundredOn || ""
+        campos.preencher()
+    }
+    function aparece(campo, valor) {
+        var lista = constantes.fieldStatuses[campo] || []
+        return lista.indexOf(jogo.status) >= 0 || (valor !== undefined && valor !== "" && valor !== 0 && valor !== false)
+    }
+    function salvar(novos) {
+        if (!jogo || !jogo.id) return false
+        salvando = true
+        var r = app.updateGame(jogoId, novos)
+        salvando = false
+        if (r.error) { Nav.toast("error", r.error); atualizar(); return false }
+        jogo = r.game
+        if (r.created && r.created.length) listas = app.taxonomy()
+        preencher()
+        if (r.auto && r.auto.length) Nav.toast("info", "Data de " + r.auto.join(" e ") + " preenchida com hoje.")
+        salvo = true
+        avisoSalvo.restart()
+        return true
+    }
+    function salvarSeMudou(campo, valor, atual) {
+        if ((valor || "") !== (atual || "")) { var o = {}; o[campo] = valor; salvar(o) }
+    }
+    function nomeDigitado() { return titulo.text.replace(/\s+/g, " ").trim() }
+    // Chamado pela janela antes de trocar de tela e ao fechar: grava o que foi digitado e ainda não foi salvo.
+    function descarregar() {
+        if (!jogo || !jogo.id) return
+        var p = campos.pendentes()
+        var nome = nomeDigitado()
+        if (nome !== "" && nome !== jogo.name) p.name = nome
+        if (opiniao.text.trim() !== (jogo.review || "")) p.review = opiniao.text.trim()
+        if (jogo.hundred && dataCem.text.trim() !== (jogo.hundredOn || "")) p.hundred_on = dataCem.text.trim()
+        salvando = true
+        for (var c in p) {
+            var o = {}
+            o[c] = p[c]
+            var r = app.updateGame(jogoId, o)
+            if (r.error) Nav.toast("error", r.error); else jogo = r.game
+        }
+        salvando = false
+    }
+    function trocarCapa(fonte) {
+        salvando = true
+        var r = app.setCover(jogoId, fonte)
+        salvando = false
+        if (r && r.error) Nav.toast("error", r.error)
+        else if (r && r.url) atualizar()
+    }
+    function fila(colocar) {
+        salvando = true
+        var r = colocar ? app.queueAdd(jogoId) : app.queueRemove(jogoId)
+        salvando = false
+        if (r.error) Nav.toast("error", r.error)
+        atualizar()
+    }
+    function ir(id) { if (id) Nav.replace("game", { id: id }) }
+    function digitando() {
+        var w = pagina.Window.window
+        return !!w && !!w.activeFocusItem && w.activeFocusItem.hasOwnProperty("cursorPosition")
+    }
+    function periodo(r) {
+        var datas = r.startedOn && r.finishedOn && r.startedOn !== r.finishedOn ? r.startedOn + " a " + r.finishedOn
+                    : (r.finishedOn || r.startedOn || "Sem data")
+        var extras = [r.playtime, r.console].filter(function(x) { return !!x })
+        return datas + (extras.length ? ", " + extras.join(", ") : "")
+    }
+
+    Component.onCompleted: { jogoId = Nav.params.id || 0; carregar() }
+    Connections { target: app; function onDataChanged() { if (!pagina.salvando) pagina.atualizar() } }
+    Timer { id: avisoSalvo; interval: 2200; onTriggered: pagina.salvo = false }
+
+    Keys.onLeftPressed: pagina.ir(pagina.nav.prev)
+    Keys.onRightPressed: pagina.ir(pagina.nav.next)
+    Keys.onEscapePressed: { if (pagina.digitando()) pagina.forceActiveFocus(); else Nav.back() }
+    Keys.onPressed: function(event) {
+        if (event.matches(StandardKey.Paste)) { pagina.trocarCapa("colar"); event.accepted = true }
+    }
+    function contem(item) {
+        while (item) { if (item === pagina) return true; item = item.parent }
+        return false
+    }
+    Connections {
+        target: Nav
+        function onPasteCover() { if (pagina.contem(pagina.Window.activeFocusItem)) pagina.trocarCapa("colar") }
+    }
+
+    ScrollView {
+        id: rolagem
+        anchors.fill: parent
+        contentWidth: availableWidth
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+        Item {
+            width: rolagem.availableWidth
+            implicitHeight: conteudo.implicitHeight + 60
+
+            // Fundo com a capa desfocada
+            Item {
+                width: parent.width
+                height: 460
+                clip: true
+                Capa {
+                    anchors.fill: parent
+                    raio: 0
+                    desfoque: 30
+                    url: pagina.jogo.cover || ""
+                    nome: ""
+                    corBase: pagina.jogo.consoleColor || Tema.surface3
+                    opacity: Tema.claro ? .3 : .42
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Tema.alfa(Tema.bg, .5) }
+                        GradientStop { position: .75; color: Tema.alfa(Tema.bg, .92) }
+                        GradientStop { position: 1; color: Tema.bg }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: conteudo
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width - Tema.margem * 2, Tema.larguraMax)
+                y: 18
+                spacing: 22
+
+                // Voltar e Anterior/Próximo
+                RowLayout {
+                    Layout.fillWidth: true
+                    Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                    Item { Layout.fillWidth: true }
+                    Botao { text: "Anterior"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
+                            dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
+                    Rotulo { visible: pagina.nav.total > 0; fraco: true; font.pixelSize: 13; text: pagina.nav.position + " de " + pagina.nav.total }
+                    Botao { text: "Próximo"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
+                            dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
+                }
+
+                // ---------------- Capa e dados principais ----------------
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 32
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignTop
+                        Layout.preferredWidth: 240
+                        Layout.maximumWidth: 240
+                        spacing: 10
+                        Capa {
+                            id: capaGrande
+                            Layout.preferredWidth: 240
+                            Layout.preferredHeight: 360
+                            url: pagina.jogo.cover || ""
+                            nome: pagina.jogo.name || ""
+                            detalhe: pagina.jogo.console || ""
+                            corBase: pagina.jogo.consoleColor || Tema.surface3
+                            cem: !!pagina.jogo.hundred
+                            seloGrande: true
+                            raio: 14
+                            DropArea {
+                                id: soltar
+                                anchors.fill: parent
+                                onDropped: function(drop) { if (drop.hasUrls) pagina.trocarCapa(drop.urls[0].toString()) }
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 14
+                                visible: soltar.containsDrag
+                                color: Tema.alfa(Tema.accent, .25)
+                                border.width: 3
+                                border.color: Tema.accent
+                                Rotulo { anchors.centerIn: parent; text: "Solte a imagem aqui"; font.weight: Font.Bold }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Botao { Layout.fillWidth: true; compacto: true; icone: "image-plus"; text: pagina.jogo.cover ? "Trocar capa" : "Escolher capa"
+                                    dica: "Também dá para arrastar uma imagem para a capa ou colar com Ctrl+V"; onClicked: pagina.trocarCapa("arquivo") }
+                            Botao { compacto: true; icone: "trash-2"; tipo: "fantasma"; dica: "Remover a capa"; visible: !!pagina.jogo.cover
+                                    onClicked: { pagina.salvando = true; app.removeCover(pagina.jogoId); pagina.salvando = false; pagina.atualizar() } }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 14
+                        // Nome do jogo: clique para renomear (quebra em várias linhas quando é comprido)
+                        TextArea {
+                            id: titulo
+                            Layout.fillWidth: true
+                            Layout.leftMargin: -8
+                            font.family: Tema.fonteTitulo
+                            font.pixelSize: 34
+                            font.weight: Font.ExtraBold
+                            color: Tema.text
+                            selectionColor: Tema.accent
+                            selectedTextColor: Tema.accentInk
+                            wrapMode: TextArea.Wrap
+                            leftPadding: 8
+                            rightPadding: 8
+                            topPadding: 2
+                            bottomPadding: 2
+                            hoverEnabled: true
+                            selectByMouse: true
+                            background: Rectangle {
+                                radius: 10
+                                color: titulo.activeFocus ? Tema.surface2 : "transparent"
+                                border.width: titulo.activeFocus ? 2 : (titulo.hovered ? 1 : 0)
+                                border.color: titulo.activeFocus ? Tema.accent : Tema.line2
+                            }
+                            function confirmar() {
+                                var v = pagina.nomeDigitado()
+                                if (!v) { text = pagina.jogo.name || ""; return }
+                                if (v !== text) text = v
+                                pagina.salvarSeMudou("name", v, pagina.jogo.name)
+                            }
+                            onActiveFocusChanged: if (!activeFocus) confirmar()
+                            Keys.onReturnPressed: pagina.forceActiveFocus()
+                            Keys.onEnterPressed: pagina.forceActiveFocus()
+                            Keys.onEscapePressed: { text = pagina.jogo.name || ""; pagina.forceActiveFocus() }
+                            Keys.onPressed: function(event) {
+                                if (event.matches(StandardKey.Paste) && app.clipboardHasCover()) { event.accepted = true; pagina.trocarCapa("colar") }
+                            }
+                            Loader {
+                                active: titulo.hovered && !titulo.activeFocus
+                                sourceComponent: Component { Dica { parent: titulo; visible: true; delay: 700; text: "Clique para mudar o nome" } }
+                            }
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Etiqueta2 { texto: pagina.jogo.console || ""; fundo: pagina.jogo.consoleColor || Tema.surface3; tinta: app.inkOn(pagina.jogo.consoleColor || "") }
+                            Rotulo {
+                                visible: !!pagina.jogo.genre
+                                text: (pagina.jogo.genre || "") + (pagina.jogo.subgenre ? " › " + pagina.jogo.subgenre : "")
+                                color: Tema.text2; font.pixelSize: 14; height: 24; verticalAlignment: Text.AlignVCenter
+                            }
+                            Etiqueta2 { texto: pagina.jogo.difficultyLabel || ""; fundo: pagina.jogo.difficultyColor || Tema.surface3; tinta: app.inkOn(pagina.jogo.difficultyColor || "") }
+                            Row {
+                                visible: !!pagina.jogo.playtime
+                                height: 24
+                                spacing: 5
+                                Icone { nome: "clock"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: (pagina.jogo.playtime || "") + (pagina.jogo.replayTime ? " + " + pagina.jogo.replayTime + " rejogando" : "")
+                                         color: Tema.text2; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            Row {
+                                visible: !!pagina.jogo.estimate && pagina.jogo.status !== "played" && pagina.jogo.status !== "dropped"
+                                height: 24
+                                spacing: 5
+                                Icone { nome: "hourglass"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: (pagina.jogo.estimate || "") + " estimadas"; color: Tema.text2; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            Rectangle {
+                                visible: pagina.jogo.topPosition > 0
+                                height: 24; radius: 7; width: favTxt.implicitWidth + 16
+                                color: Tema.alfa(Tema.gold, .16); border.width: 1; border.color: Tema.alfa(Tema.gold, .5)
+                                Text { id: favTxt; anchors.centerIn: parent; text: pagina.jogo.topPosition + "º nos favoritos"; color: Tema.goldText; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.go("favorites", {}) }
+                            }
+                            Rectangle {
+                                visible: pagina.jogo.queuePos > 0
+                                height: 24; radius: 7; width: filaTxt.implicitWidth + 16
+                                color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
+                                Text { id: filaTxt; anchors.centerIn: parent; text: pagina.jogo.queuePos + "º dos próximos"; color: Tema.accent; font.family: Tema.fonte; font.pixelSize: 12; font.weight: Font.Bold }
+                            }
+                            Row {
+                                visible: !!pagina.jogo.idle
+                                height: 24
+                                spacing: 5
+                                Icone { nome: "circle-pause"; cor: Tema.warn; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: pagina.jogo.idle || ""; color: Tema.warn; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                        }
+                        Situacoes {
+                            Layout.fillWidth: true
+                            lista: pagina.constantes.statuses
+                            atual: pagina.jogo.status || ""
+                            onEscolhida: function(k) { if (k !== pagina.jogo.status) pagina.salvar({ status: k }) }
+                        }
+
+                        // ---- Jogando: progresso e "Zerei" ----
+                        RowLayout {
+                            visible: pagina.jogo.status === "playing"
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 18
+                            Botao { text: "Zerei este jogo"; icone: "flag"; tipo: "contorno"; onClicked: { pagina.descarregar(); Nav.askFinish(pagina.jogoId) } }
+                            ColumnLayout {
+                                visible: pagina.jogo.progress >= 0 || !!pagina.jogo.remaining
+                                Layout.fillWidth: true
+                                Layout.maximumWidth: 380
+                                spacing: 5
+                                Rectangle {
+                                    visible: pagina.jogo.progress >= 0
+                                    Layout.fillWidth: true
+                                    height: 6
+                                    radius: 3
+                                    color: Tema.surface3
+                                    Rectangle { width: parent.width * Math.min(100, pagina.jogo.progress || 0) / 100; height: parent.height; radius: 3; color: Tema.accent }
+                                }
+                                Rotulo {
+                                    Layout.fillWidth: true
+                                    fraco: true
+                                    font.pixelSize: 13
+                                    text: pagina.jogo.progress >= 0 ? (pagina.jogo.progress + "% da estimativa, " + pagina.jogo.remaining) : (pagina.jogo.remaining || "")
+                                }
+                            }
+                        }
+
+                        // ---- Na fila: começar e Próximos ----
+                        ColumnLayout {
+                            visible: pagina.naFila
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 8
+                            RowLayout {
+                                spacing: 10
+                                Botao { text: "Começar a jogar"; icone: "play"; tipo: "primario"; onClicked: pagina.salvar({ status: "playing" }) }
+                                Botao {
+                                    visible: pagina.jogo.queuePos > 0 || !pagina.jogo.queueFull
+                                    text: pagina.jogo.queuePos > 0 ? "Tirar dos próximos" : "Colocar nos próximos"
+                                    icone: pagina.jogo.queuePos > 0 ? "list-x" : "list-plus"
+                                    onClicked: pagina.fila(!(pagina.jogo.queuePos > 0))
+                                }
+                            }
+                            Rotulo {
+                                visible: text !== ""
+                                Layout.fillWidth: true
+                                fraco: true
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                text: pagina.jogo.queuePos > 0 ? ""
+                                      : (pagina.jogo.queueFull ? "Os " + pagina.constantes.queueMax + " lugares dos próximos estão ocupados. Tire um jogo de lá para colocar este."
+                                                               : "Os próximos são os jogos que você decidiu jogar em seguida, em ordem.")
+                            }
+                        }
+
+                        // ---- Zerado ou abandonado: nota e 100% ----
+                        Estrelas {
+                            visible: pagina.aparece("score", pagina.jogo.score)
+                            Layout.topMargin: 4
+                            nota: pagina.jogo.score || 0
+                            onEscolhida: function(n) { pagina.salvar({ score: n }) }
+                        }
+                        RowLayout {
+                            visible: pagina.aparece("hundred", pagina.jogo.hundred)
+                            spacing: 14
+                            Interruptor {
+                                dourado: true
+                                text: pagina.jogo.hundred ? "Fiz 100%" : "Marcar 100%"
+                                checked: !!pagina.jogo.hundred
+                                onToggled: pagina.salvar({ hundred: checked ? 1 : 0 })
+                            }
+                            Rotulo { visible: !!pagina.jogo.hundred; text: "em"; fraco: true }
+                            CampoData {
+                                id: dataCem
+                                visible: !!pagina.jogo.hundred
+                                Layout.preferredWidth: 290
+                                Layout.maximumWidth: 290
+                                onConfirmado: function(v) { pagina.salvarSeMudou("hundred_on", v, pagina.jogo.hundredOn) }
+                            }
+                        }
+                        RowLayout {
+                            spacing: 8
+                            opacity: pagina.salvo ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Icone { nome: "circle-check"; cor: Tema.ok; tamanho: 16 }
+                            Rotulo { text: "Salvo"; color: Tema.ok; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        }
+                    }
+                }
+
+                // ---------------- Campos e lateral ----------------
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: pagina.larga ? 2 : 1
+                    columnSpacing: 22
+                    rowSpacing: 22
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 22
+
+                        CamposJogo {
+                            id: campos
+                            Layout.fillWidth: true
+                            situacao: pagina.jogo.status || "backlog"
+                            jogo: pagina.jogo
+                            listas: pagina.listas
+                            constantes: pagina.constantes
+                            onMudou: function(campo, valor) { var o = {}; o[campo] = valor; pagina.salvar(o) }
+                        }
+
+                        Painel {
+                            Layout.fillWidth: true
+                            titulo: pagina.naFila ? "Anotações" : "Minha opinião"
+                            icone: "pencil"
+                            AreaTexto {
+                                id: opiniao
+                                Layout.fillWidth: true
+                                alturaMinima: 150
+                                placeholderText: pagina.naFila ? "Por que você quer jogar, quem indicou…" : "O que você achou do jogo?"
+                                onEditado: pagina.salvarSeMudou("review", text.trim(), pagina.jogo.review)
+                            }
+                            Rotulo { fraco: true; font.pixelSize: 12; text: "Salva sozinho enquanto você escreve." }
+                        }
+
+                        Painel {
+                            visible: pagina.jogo.status === "played" || pagina.jogo.status === "dropped" || pagina.jogo.replays.length > 0
+                            Layout.fillWidth: true
+                            titulo: "Rejogadas"
+                            icone: "repeat"
+                            Rotulo {
+                                visible: pagina.jogo.replays.length === 0
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                fraco: true
+                                font.pixelSize: 14
+                                text: "Jogou de novo? Registre aqui. A data e o tempo entram no diário e no total de horas, sem mexer na primeira vez."
+                            }
+                            Repeater {
+                                model: pagina.jogo.replays
+                                RowLayout {
+                                    id: rj
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    Icone { nome: "repeat"; cor: Tema.muted; tamanho: 17; Layout.alignment: Qt.AlignTop; Layout.topMargin: 3 }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Rotulo { text: pagina.periodo(rj.modelData); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                        Rotulo { visible: rj.modelData.note !== ""; text: rj.modelData.note; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                                 elide: Text.ElideNone; color: Tema.text2; font.pixelSize: 14 }
+                                    }
+                                    Botao { compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: rejogada.abrir(rj.modelData) }
+                                    Botao { compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta rejogada"
+                                            onClicked: { apagarRejogada.alvo = rj.modelData.id; apagarRejogada.open() } }
+                                }
+                            }
+                            Botao { text: "Registrar rejogada"; icone: "plus"; onClicked: rejogada.abrir(null) }
+                        }
+                    }
+
+                    // Lateral
+                    ColumnLayout {
+                        Layout.preferredWidth: pagina.larga ? 300 : -1
+                        Layout.maximumWidth: pagina.larga ? 300 : 100000
+                        Layout.fillWidth: !pagina.larga
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 22
+                        Painel {
+                            Layout.fillWidth: true
+                            titulo: "Favoritos"
+                            icone: "heart"
+                            Rotulo {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                fraco: true
+                                font.pixelSize: 14
+                                text: pagina.jogo.topPosition > 0 ? "Está em " + pagina.jogo.topPosition + "º nos seus 10 favoritos."
+                                      : (pagina.jogo.topFull ? "Os 10 favoritos estão completos." : "Ainda não está nos seus 10 favoritos.")
+                            }
+                            Botao {
+                                Layout.fillWidth: true
+                                text: pagina.jogo.topPosition > 0 || pagina.jogo.topFull ? "Organizar os favoritos" : "Colocar nos favoritos"
+                                icone: pagina.jogo.topPosition > 0 || pagina.jogo.topFull ? "heart" : "plus"
+                                onClicked: {
+                                    if (pagina.jogo.topPosition > 0 || pagina.jogo.topFull) { Nav.go("favorites", {}); return }
+                                    pagina.salvando = true
+                                    var r = app.addFavorite(pagina.jogoId)
+                                    pagina.salvando = false
+                                    if (r.error) Nav.toast("error", r.error); else pagina.atualizar()
+                                }
+                            }
+                        }
+                        Painel {
+                            visible: pagina.jogo.history.length > 0
+                            Layout.fillWidth: true
+                            titulo: "Histórico"
+                            icone: "history"
+                            Repeater {
+                                model: pagina.jogo.history
+                                RowLayout {
+                                    id: hist
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Icone { nome: hist.modelData.icon; cor: Tema.muted; tamanho: 16; Layout.alignment: Qt.AlignTop; Layout.topMargin: 2 }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Rotulo { text: hist.modelData.text; font.pixelSize: 14; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                                        Rotulo { text: hist.modelData.date; fraco: true; font.pixelSize: 12 }
+                                    }
+                                }
+                            }
+                        }
+                        Painel {
+                            Layout.fillWidth: true
+                            titulo: "Remover"
+                            icone: "trash-2"
+                            Rotulo {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                fraco: true
+                                font.pixelSize: 14
+                                text: "O jogo sai da biblioteca, mas fica " + pagina.constantes.trashDays + " dias em Ajustes › Removidos recentemente. Dá para desfazer."
+                            }
+                            Botao {
+                                Layout.fillWidth: true
+                                tipo: "perigo"
+                                icone: "trash-2"
+                                text: "Remover da biblioteca"
+                                onClicked: {
+                                    pagina.salvando = true
+                                    var r = app.deleteGame(pagina.jogoId)
+                                    pagina.salvando = false
+                                    if (r.error) { Nav.toast("error", r.error); return }
+                                    pagina.jogo = ({ replays: [], history: [] })      // nada mais para gravar ao sair
+                                    Nav.back()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- Registrar ou corrigir uma rejogada ----------------
+    Janela {
+        id: rejogada
+        fechaFora: false
+        property var atual: null
+        largura: 560
+        titulo: atual ? "Corrigir a rejogada" : "Registrar rejogada"
+        subtitulo: "De " + (pagina.jogo.name || "") + ". Preencha o que você lembrar."
+        function abrir(r) {
+            atual = r
+            rjInicio.text = r ? r.startedOn : ""
+            rjFim.text = r ? r.finishedOn : app.today()
+            rjTempo.text = r ? r.playtimeEdit : ""
+            rjConsole.text = r ? r.console : (pagina.jogo.console || "")
+            rjNota.text = r ? r.note : ""
+            open()
+        }
+        function salvar() {
+            var dados = { started_on: rjInicio.text, finished_on: rjFim.text, playtime: rjTempo.text, console: rjConsole.text.trim(), note: rjNota.text }
+            pagina.salvando = true
+            var r = atual ? app.updateReplay(atual.id, dados) : app.addReplay(pagina.jogoId, dados)
+            pagina.salvando = false
+            if (r.error) { Nav.toast("error", r.error); return }
+            pagina.jogo = r.game
+            close()
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: 16
+            rowSpacing: 6
+            Rotulo { text: "Começou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Rotulo { text: "Terminou em"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+            CampoData { id: rjInicio; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
+            CampoData { id: rjFim; Layout.fillWidth: true; Layout.preferredWidth: 1; comHoje: false }
+            Rotulo { text: "Tempo desta vez"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Rotulo { text: "Onde jogou"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+            Campo { id: rjTempo; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Ex.: 12h34 ou 45min" }
+            CampoLista { id: rjConsole; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: "Console"; opcoes: pagina.listas.consoles || [] }
+        }
+        Rotulo { text: "Anotação"; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+        AreaTexto { id: rjNota; Layout.fillWidth: true; alturaMinima: 70; placeholderText: "O que mudou desta vez? (opcional)" }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            Item { Layout.fillWidth: true }
+            Botao { text: "Cancelar"; tipo: "fantasma"; onClicked: rejogada.close() }
+            Botao { text: rejogada.atual ? "Salvar" : "Registrar rejogada"; tipo: "primario"; onClicked: rejogada.salvar() }
+        }
+    }
+    Confirmar {
+        id: apagarRejogada
+        property int alvo: 0
+        titulo: "Apagar esta rejogada?"
+        texto: "O tempo dela sai do total de horas e ela some do diário. A primeira vez que você jogou continua como está."
+        sim: "Apagar"
+        perigo: true
+        onConfirmado: {
+            pagina.salvando = true
+            var r = app.deleteReplay(alvo)
+            pagina.salvando = false
+            if (r.error) Nav.toast("error", r.error); else pagina.jogo = r.game
+        }
+    }
+}

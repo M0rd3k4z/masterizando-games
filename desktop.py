@@ -1,0 +1,209 @@
+"""Integração com o computador: pasta de dados, atalho no menu e abrir pastas.
+
+Nada aqui usa a internet. No Linux segue as pastas padrão (XDG).
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+APP_ID = "backlog-local"
+APP_NAME = "Backlog Local"
+WM_CLASS = "BacklogLocal"
+
+
+def default_data_dir() -> Path:
+    if sys.platform.startswith("win"):
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        return base / "BacklogLocal"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "BacklogLocal"
+    base = os.environ.get("XDG_DATA_HOME") or ""
+    return (Path(base) if base.startswith("/") else Path.home() / ".local" / "share") / APP_ID
+
+
+def appimage_path():
+    """Caminho do arquivo .AppImage quando o app roda a partir dele."""
+    path = os.environ.get("APPIMAGE")
+    return Path(path) if path and Path(path).is_file() else None
+
+
+def can_integrate() -> bool:
+    return sys.platform.startswith("linux") and appimage_path() is not None
+
+
+# --------------------------------------------------------------------------
+# Atalho no menu de aplicativos (arquivo .desktop do usuário)
+# --------------------------------------------------------------------------
+def _xdg_data_home() -> Path:
+    base = os.environ.get("XDG_DATA_HOME") or ""
+    return Path(base) if base.startswith("/") else Path.home() / ".local" / "share"
+
+
+def desktop_file() -> Path:
+    return _xdg_data_home() / "applications" / f"{APP_ID}.desktop"
+
+
+def icon_file() -> Path:
+    return _xdg_data_home() / "icons" / "hicolor" / "256x256" / "apps" / f"{APP_ID}.png"
+
+
+def _quote_exec(path) -> str:
+    """Aspas no formato da especificação .desktop (espaços, $, `, \\ e aspas)."""
+    text = str(path)
+    for char in ("\\", '"', "`", "$"):
+        text = text.replace(char, "\\" + char)
+    return f'"{text}"'
+
+
+def menu_entry_installed() -> bool:
+    return desktop_file().is_file() and f"X-{WM_CLASS}=1" in desktop_file().read_text("utf-8", "replace")
+
+
+def install_menu_entry(icon_source: Path) -> Path:
+    target = appimage_path()
+    if target is None:
+        raise RuntimeError("O atalho só pode ser criado quando o app é aberto pelo arquivo .AppImage.")
+    icon = icon_file()
+    icon.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(icon_source, icon)
+    entry = desktop_file()
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text("\n".join([
+        "[Desktop Entry]",
+        "Type=Application",
+        f"Name={APP_NAME}",
+        "GenericName=Diário de jogos",
+        "Comment=Seu diário de jogos, sem internet",
+        f"Exec={_quote_exec(target)}",
+        f"Icon={icon}",
+        "Terminal=false",
+        "Categories=Game;",
+        "Keywords=jogos;backlog;zerados;games;",
+        "StartupNotify=true",
+        f"StartupWMClass={WM_CLASS}",
+        f"X-{WM_CLASS}=1",
+        "",
+    ]), encoding="utf-8")
+    entry.chmod(0o755)
+    _refresh_menus(entry.parent)
+    return entry
+
+
+def remove_menu_entry() -> None:
+    if menu_entry_installed():
+        desktop_file().unlink(missing_ok=True)
+        icon_file().unlink(missing_ok=True)
+        _refresh_menus(desktop_file().parent)
+
+
+def refresh_menu_entry() -> None:
+    """Se o .AppImage mudou de lugar, o atalho passa a apontar para o lugar novo."""
+    target = appimage_path()
+    if target is None or not menu_entry_installed():
+        return
+    text = desktop_file().read_text("utf-8", "replace")
+    wanted = f"Exec={_quote_exec(target)}"
+    if wanted not in text.splitlines():
+        lines = [wanted if line.startswith("Exec=") else line for line in text.splitlines()]
+        desktop_file().write_text("\n".join(lines) + "\n", encoding="utf-8")
+        _refresh_menus(desktop_file().parent)
+
+
+def _refresh_menus(folder: Path) -> None:
+    tool = shutil.which("update-desktop-database")
+    if tool:
+        subprocess.run([tool, str(folder)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=10, check=False)
+
+
+# --------------------------------------------------------------------------
+# Abrir coisas (janela do app, pasta de dados) e avisos sem terminal
+# --------------------------------------------------------------------------
+# O que o próprio app liga para si (no AppRun e no nativo.py) e que não deve valer para os programas que ele abre.
+OWN_QT_VARS = {"QT_QUICK_CONTROLS_STYLE": "Basic", "QML_DISABLE_DISK_CACHE": "1", "QT_QPA_PLATFORM": "wayland;xcb"}
+
+
+def clean_env() -> dict:
+    """Ambiente para programas externos, sem as variáveis do AppImage, do Python embutido e do Qt deste app."""
+    env = dict(os.environ)
+    for name in ("PYTHONHOME", "PYTHONPATH", "LD_LIBRARY_PATH", "LD_PRELOAD", "APPDIR", "APPIMAGE",
+                 "ARGV0", "OWD", "BACKLOG_DATA_DIR", "BACKLOG_INSTANCE_ID", "BACKLOG_MODE",
+                 "BACKLOG_ESCALA_CONFERIDA", "BACKLOG_ESCALA_REDUZIDA", "BACKLOG_RENDER"):
+        env.pop(name, None)
+    for name, value in OWN_QT_VARS.items():
+        if env.get(name) == value:
+            env.pop(name)
+    # O tamanho da interface escolhido em Ajustes é só deste app: o gerenciador de arquivos não herda.
+    own_scale = env.pop("BACKLOG_ESCALA", None)
+    if own_scale and env.get("QT_SCALE_FACTOR") == own_scale:
+        env.pop("QT_SCALE_FACTOR")
+    return env
+
+
+# --------------------------------------------------------------------------
+# Tamanho da interface (Ajustes › Personalizar): só vale se a janela mínima couber na tela
+# --------------------------------------------------------------------------
+MIN_WINDOW = (980, 620)                     # o mesmo mínimo da janela em qml/Main.qml
+TITLE_BAR = 40                              # folga para a moldura da janela
+UI_SCALES = ("1.5", "1.25", "1.1", "1")     # do maior para o menor
+
+
+def scale_fits(screens, option) -> bool:
+    """A janela mínima cabe em alguma tela com a interface nesse tamanho?
+
+    screens: [(largura, altura)] da área livre de cada tela, medida com a interface em 100%.
+    """
+    factor = float(option)
+    return any(w / factor >= MIN_WINDOW[0] and h / factor >= MIN_WINDOW[1] + TITLE_BAR for w, h in screens)
+
+
+def best_scale(screens, wanted) -> str:
+    """O tamanho pedido, ou o maior abaixo dele que cabe na tela. Sem telas para medir, fica o pedido."""
+    wanted = wanted if wanted in UI_SCALES else "1"
+    if not screens:
+        return wanted
+    for option in UI_SCALES:
+        if float(option) <= float(wanted) and scale_fits(screens, option):
+            return option
+    return "1"
+
+
+def _spawn(cmd, **kwargs):
+    return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=clean_env(), start_new_session=True, **kwargs)
+
+
+def open_path(path) -> bool:
+    """Abre uma pasta no gerenciador de arquivos."""
+    path = str(path)
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(path)  # noqa: S606 - só pastas do próprio app
+        elif sys.platform == "darwin":
+            _spawn(["open", path])
+        else:
+            opener = shutil.which("xdg-open") or shutil.which("gio")
+            if not opener:
+                return False
+            _spawn([opener, path] if opener.endswith("xdg-open") else [opener, "open", path])
+        return True
+    except OSError:
+        return False
+
+
+def show_error(title: str, message: str) -> None:
+    """Mostra um aviso na tela (o app não tem terminal)."""
+    print(f"{title}: {message}", file=sys.stderr)
+    for cmd in (["zenity", "--error", "--no-wrap", f"--title={title}", f"--text={message}"],
+                ["kdialog", "--title", title, "--error", message],
+                ["notify-send", "-u", "critical", "-a", APP_NAME, title, message],
+                ["xmessage", "-center", f"{title}\n\n{message}"]):
+        if shutil.which(cmd[0]):
+            try:
+                subprocess.run(cmd, env=clean_env(), timeout=600, check=False,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+            except (OSError, subprocess.SubprocessError):
+                continue

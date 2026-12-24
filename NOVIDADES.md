@@ -1,0 +1,68 @@
+# Novidades do Backlog Local 7.0
+
+## Consertos (o que estava errado na 6.0)
+
+- **Texto que se perdia:** a opinião digitada sumia se você trocasse de página pelo teclado
+  (Ctrl+1 a Ctrl+4) ou fechasse a janela antes de clicar fora do campo. Agora o texto é gravado
+  enquanto você digita, ao trocar de página e ao fechar.
+- **Não abria em sistemas um pouco mais antigos:** uma biblioteca embutida exigia um sistema de 2023
+  em diante (Ubuntu 22.04, Debian 12 e Mint 21 ficavam de fora em sessão X11). Trocada por uma
+  compatível, e outras cinco que faltam em instalações enxutas passaram a vir junto.
+- **Lixo no disco:** cada abertura deixava arquivos novos em `~/.cache`. Não deixa mais, e a pasta
+  antiga é limpa sozinha.
+- **Restaurar cópia guardava a biblioteca anterior sem as capas.** Agora guarda tudo e tem "Desfazer".
+- **Trava de "uma janela só":** se ficasse presa depois de uma queda, o aplicativo não abria e não
+  avisava. Agora ele percebe a trava velha e abre.
+- Tirar a etiqueta "Busca" não limpava a caixa de busca do topo.
+- Voltar de um jogo jogava a Biblioteca para o começo da lista; agora volta no mesmo lugar.
+- Depois de usar a busca, Esc e as setas ← → não funcionavam na página do jogo.
+- Arrastar o mouse "jogava" a lista como se fosse tela de toque.
+- Dicas (ao parar o mouse) apareciam brancas no tema escuro.
+- Nomes longos eram cortados no título do jogo.
+- Janelas de abrir e salvar arquivo podiam aparecer atrás do aplicativo, e sempre começavam na
+  pasta pessoal. Agora abrem na frente e lembram a última pasta usada.
+- O tamanho e o lugar da janela não eram lembrados.
+- Na janela pequena, a barra do topo estourava e escondia o botão "Adicionar jogo".
+- Erros inesperados não iam para o `backlog.log`.
+- O botão "Zerei" parecia já estar clicado. Agora é vazado e só se preenche quando o mouse passa.
+- Na planilha, dois jogos com o mesmo nome (um zerado e outro na fila, por exemplo) podiam se
+  misturar ao importar. Agora cada um volta para o lugar certo.
+- Trocar o gênero de um jogo deixava o subgênero antigo, que não era desse gênero.
+- Colar uma capa com Ctrl+V não funcionava quando o cursor estava num campo de texto.
+- Na escolha por teclado, a primeira seta ↓ pulava a primeira sugestão.
+- Clicar fora das janelas "Zerei", "Rejogada" e "Seu perfil" fechava e perdia o que foi digitado.
+- O tamanho de tudo em 125% ou 150% podia deixar a janela maior que uma tela pequena. Agora o
+  aplicativo usa o maior tamanho que cabe e avisa.
+- Abrir a 7.0 com a versão antiga ainda aberta só mostrava a janela antiga. Agora avisa para fechar
+  a antiga primeiro.
+
+## Novo
+
+- **Início**, com perfil, Jogando agora, Próximos, Parados, favoritos, últimos zerados, vitrine do
+  100%, últimas opiniões, o ano e a meta, notas, gêneros, medalhas e mapa de atividade.
+- **Próximos:** uma fila de até 5 jogos, em ordem, para decidir de antemão o que vem depois.
+- **Duração estimada** e **vontade de jogar** (quero muito, quero jogar, talvez um dia) para os
+  jogos da fila e da lista de desejos.
+- **O que jogar agora:** sorteio guiado pelo tempo que você tem e pelo gênero.
+- **Jogos parados:** o que está em "Jogando" há mais de dois meses sem novidade, com as saídas
+  "Ainda estou jogando", "Voltar para a fila" e "Abandonar".
+- **Botão "Zerei":** nota, tempo, data e 100% numa janela só.
+- **Meta do ano**, opcional.
+- **Rejogadas:** cada vez que você zera de novo fica registrada e conta no tempo total.
+- **Diário:** mês a mês, resumo do ano (salva como imagem) e conquistas.
+- **Medalhas:** 12, em bronze, prata e ouro, que sobem sozinhas.
+- **Saldo da fila:** quantos jogos entraram e quantos saíram em cada mês.
+- **Personalização:** cor de destaque, fundo, tamanho das capas, tamanho de tudo, tela inicial e
+  o que aparece no Início.
+- **Cópia .zip automática** toda semana numa pasta que você escolhe.
+- **Renomear em todos os jogos:** troca o nome de um console, gênero ou subgênero de uma vez.
+- **Favoritos** com busca para escolher o jogo (antes era uma lista com todos os jogos).
+- Calendário com salto de ano.
+- Gêneros e subgêneros em português: Quebra-cabeça, Festa e casual, Romance visual, Briga de rua,
+  Terror de sobrevivência, Defesa de torres e outros. Os seus jogos foram convertidos sozinhos, e
+  planilhas e cópias antigas continuam sendo entendidas.
+
+## O que continua igual
+
+- Seus dados na mesma pasta, a cópia .zip, a planilha, as capas e os favoritos.
+- Funciona sem internet. Nada sai do seu computador.

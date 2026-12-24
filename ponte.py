@@ -1,0 +1,995 @@
+"""Ponte entre as telas (QML) e as regras do app (servico.py).
+
+Cada método marcado com @Slot pode ser chamado do QML como `app.metodo(...)`.
+Os resultados são dicionários e listas simples. Quando algo dá errado, o método
+devolve {"error": "mensagem"} em vez de levantar exceção, para a tela mostrar o aviso.
+"""
+import json
+import logging
+import os
+import re
+import threading
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QRectF, QSize, Qt, QUrl, Signal, Slot, Property
+from PySide6.QtGui import QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
+from PySide6.QtQuick import QQuickImageProvider
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import QDialog, QFileDialog
+
+import catalog
+import desktop
+import library
+import resumos
+import servico
+import store
+
+log = logging.getLogger("backlog")
+BASE_DIR = Path(__file__).resolve().parent
+RESOURCES = BASE_DIR / "recursos"
+COVER_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+IMAGE_FILTER = "Imagens (*.jpg *.jpeg *.png *.webp *.gif)"
+
+
+def _safe(fn):
+    """Transforma ValueError em {"error": ...} e registra erros inesperados no log."""
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except ValueError as exc:
+            return {"error": str(exc)}
+        except Exception as exc:  # noqa: BLE001 - a tela precisa de uma resposta, não de um travamento
+            log.exception("Erro em %s", fn.__name__)
+            return {"error": f"Algo deu errado: {exc}"}
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+def _plain(value):
+    """Converte valores do QML (QJSValue, QVariantMap) em tipos Python."""
+    if hasattr(value, "toVariant"):
+        value = value.toVariant()
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    return value
+
+
+def _local_path(url_or_path) -> str:
+    text = str(url_or_path or "")
+    if text.startswith("file:"):
+        return QUrl(text).toLocalFile()
+    return text
+
+
+# --------------------------------------------------------------------------
+# Imagens: ícones (SVG do Lucide na cor pedida) e capas com cantos arredondados
+# --------------------------------------------------------------------------
+class IconProvider(QQuickImageProvider):
+    """image://icone/<nome>/<cor> -> ícone do Lucide desenhado na cor pedida."""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+        sprite = (RESOURCES / "icons.svg").read_text(encoding="utf-8")
+        self.symbols = {m.group(1): m.group(2) for m in re.finditer(
+            r'<symbol id="i-([a-z0-9-]+)" viewBox="0 0 24 24">(.*?)</symbol>', sprite, re.S)}
+
+    def requestImage(self, ident, size, requested):
+        name, _, color = ident.partition("/")
+        color = color.lstrip("#") or "ffffff"
+        opacity = 1.0
+        if len(color) == 8:            # #aarrggbb (cor com transparência vinda do QML)
+            opacity = int(color[:2], 16) / 255
+            color = color[2:]
+        color = "#" + color
+        fill = "none"
+        if name.endswith("@fill"):
+            name, fill = name[:-5], color
+        body = self.symbols.get(name)
+        if body is None:
+            log.warning("Ícone desconhecido: %s", name)
+            body = self.symbols.get("circle-help", "")
+        width = requested.width() if requested.width() > 0 else 24
+        height = requested.height() if requested.height() > 0 else width
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="{fill}" stroke="{color}" '
+               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="{opacity:.3f}">{body}</svg>')
+        image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painter, QRectF(0, 0, width, height))
+        painter.end()
+        if size is not None:
+            size.setWidth(width)
+            size.setHeight(height)
+        return image
+
+
+class CoverProvider(QQuickImageProvider):
+    """image://capa/<raio>/<desfoque>/<arquivo> -> capa recortada no tamanho pedido, com cantos redondos.
+
+    Fazer isso aqui (e não com efeitos do QML) funciona em qualquer placa de vídeo,
+    inclusive no modo de desenho por software. Raio 999 recorta em círculo (foto do perfil).
+    """
+
+    def __init__(self, covers_dir: Path):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+        self.covers_dir = covers_dir
+
+    def requestImage(self, ident, size, requested):
+        parts = ident.split("/", 2)
+        if len(parts) != 3:
+            return QImage()
+        try:
+            radius, blur, name = float(parts[0] or 0), int(parts[1] or 0), parts[2].split("?")[0]
+        except ValueError:
+            return QImage()
+        path = (self.covers_dir / name).resolve()
+        if path.parent != self.covers_dir.resolve() or not path.is_file():
+            return QImage()
+        reader = QImageReader(str(path))
+        reader.setAutoTransform(True)
+        source = reader.size()
+        width = requested.width() if requested.width() > 0 else 300
+        height = requested.height() if requested.height() > 0 else round(width * 1.5)
+        if source.isValid() and source.width() > 0:
+            # lê já reduzido (economiza memória com capas grandes) mantendo a proporção para o recorte
+            scale = max(width / source.width(), height / source.height())
+            if scale < 1:
+                reader.setScaledSize(QSize(max(1, round(source.width() * scale)),
+                                           max(1, round(source.height() * scale))))
+        image = reader.read()
+        if image.isNull():
+            return QImage()
+        image = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                             Qt.TransformationMode.SmoothTransformation)
+        x = (image.width() - width) // 2
+        y = (image.height() - height) // 2
+        image = image.copy(x, y, width, height)
+        if blur:
+            # Desfoque barato (sem placa de vídeo): encolhe e estica duas vezes, em grades diferentes.
+            for factor in (blur, max(2, blur // 3)):
+                small = image.scaled(max(2, width // factor), max(2, height // factor),
+                                     Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                image = small.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)
+        out = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+        out.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(out)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        if radius > 0:
+            radius = min(radius, width / 2, height / 2)
+            clip = QPainterPath()
+            clip.addRoundedRect(QRectF(0, 0, width, height), radius, radius)
+            painter.setClipPath(clip)
+        painter.drawImage(0, 0, image)
+        painter.end()
+        if size is not None:
+            size.setWidth(width)
+            size.setHeight(height)
+        return out
+
+
+# --------------------------------------------------------------------------
+# A ponte
+# --------------------------------------------------------------------------
+class Ponte(QObject):
+    dataChanged = Signal()                       # algo mudou nos dados: telas abertas recarregam
+    notice = Signal(str, str, str, str)          # tipo (ok/error/info/undo/medal), texto, rótulo da ação, ação
+    uiChanged = Signal()                         # tema, cor de destaque, tamanho das capas...
+    openGame = Signal(int)                       # pedido para abrir um jogo (ex.: depois de desfazer)
+    noticesGone = Signal(str)                    # avisos cuja ação deixou de valer ("*" = todos os que têm ação)
+
+    def __init__(self, svc: servico.Servico, parent=None):
+        super().__init__(parent)
+        self.svc = svc
+        self.window = None                       # janela principal (nativo.py preenche): mãe das janelas de arquivo
+        self.dialog_override = None              # testes: função que responde no lugar da janela de arquivo
+        self._ui = svc.ui()
+        self._undo = {}                          # ficha -> estado do jogo antes de uma ação rápida
+        self._medals = self._medal_tiers()
+
+    # ------------------------------------------------------------------
+    # Constantes e personalização
+    # ------------------------------------------------------------------
+    @Slot(result="QVariant")
+    def constants(self):
+        return {
+            "statuses": [{"key": k, "label": v, "hint": catalog.STATUS_HINTS[k]} for k, v in catalog.STATUSES.items()],
+            "scores": [{"value": v, "label": lbl, "color": c, "ink": catalog.text_on(c)}
+                       for v, (lbl, c) in sorted(catalog.SCORES.items())],
+            "difficulties": [{"value": code, "label": f"{code} · {lbl}", "color": c, "ink": catalog.text_on(c)}
+                             for code, (lbl, c) in catalog.DIFFICULTIES.items()],
+            "sorts": [{"key": k, "label": v[0], "desc": v[2]} for k, v in library.SORTS.items()],
+            "filterTitles": library.FILTER_TITLES,
+            "panelFilters": list(library.PANEL_FILTERS),
+            "filterTabs": {k: list(v) for k, v in library.FILTER_TABS.items()},
+            "fieldStatuses": {k: list(v) for k, v in catalog.FIELD_STATUSES.items()},
+            "interests": [{"key": k, "label": v} for k, v in catalog.INTERESTS.items()],
+            "queueStatuses": list(catalog.QUEUE_STATUSES),
+            "queueMax": store.QUEUE_MAX,
+            "stalledDays": resumos.STALLED_DAYS,
+            "version": servico.VERSION,
+            "trashDays": store.TRASH_DAYS,
+        }
+
+    def _get_ui(self):
+        return self._ui
+
+    ui = Property("QVariant", _get_ui, notify=uiChanged)
+
+    def _reload_ui(self):
+        self._ui = self.svc.ui()
+        self.uiChanged.emit()
+
+    @Slot(str, "QVariant", result="QVariant")
+    @_safe
+    def setUi(self, name, value):
+        self._ui = self.svc.set_ui(name, _plain(value))
+        self.uiChanged.emit()
+        return self._ui
+
+    @Slot(str, result=str)
+    def setting(self, name):
+        return str(self.svc.setting(f"ui_{name}", "") or "")
+
+    @Slot(str, str)
+    def setSetting(self, name, value):
+        self.svc.set_setting(f"ui_{name}", value)
+
+    # ------------------------------------------------------------------
+    # Avisos com ação (desfazer, abrir) e medalhas
+    # ------------------------------------------------------------------
+    def _medal_tiers(self) -> dict:
+        try:
+            with self.svc.db() as db:
+                rows, replays, activity, _queue = self.svc._everything(db)
+                journey = store.get_setting(db, "journey_start")
+            return {m["key"]: m for m in resumos.medals(rows, replays, activity, journey)}
+        except Exception:  # noqa: BLE001 - medalha nunca pode atrapalhar uma gravação
+            log.exception("Não consegui calcular as medalhas")
+            return {}
+
+    def _check_medals(self):
+        """Avisa quando uma ação fez a pessoa ganhar ou subir uma medalha."""
+        before, now = self._medals, self._medal_tiers()
+        self._medals = now
+        for key, medal in now.items():
+            if medal["tier"] > before.get(key, {}).get("tier", 99):
+                self.notice.emit("medal", f"Medalha nova: {medal['name']} ({medal['tierName'].lower()}). "
+                                          f"{medal['what']}: {medal['value']}.", "Ver medalhas", "go:stats:medalhas")
+
+    def _changed(self, medals=True):
+        self.dataChanged.emit()
+        if medals:
+            self._check_medals()
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def runAction(self, action):
+        """Executa a ação de um aviso: "undoDelete:<id>", "undoRestore:<arquivo>", "undo:<ficha>", "open:<id>"."""
+        kind, _, arg = str(action).partition(":")
+        if kind == "undoDelete":
+            result = self.svc.undo_delete(int(arg))
+            self.noticesGone.emit(f"undoDelete:{int(arg)}")   # o mesmo jogo pode ter um "Desfazer" ainda na tela
+            self._changed()
+            self.notice.emit("ok", f"“{result['name']}” voltou para a biblioteca.", "", "")
+            return {"open": result["id"]}
+        if kind == "undoRestore":
+            with self._busy():
+                result = self.svc.undo_restore(arg)
+            self._after_restore()
+            self.notice.emit("ok", "Pronto: a biblioteca de antes está de volta.", "", "")
+            return {"go": "home"}
+        if kind == "undo":
+            snap = self._undo.pop(arg, None)
+            if snap is None:
+                raise ValueError("Não dá mais para desfazer essa ação.")
+            game = self.svc.restore_snapshot(snap)
+            self._changed()
+            self.notice.emit("ok", f"Desfeito: “{game['name']}” voltou para {game['statusLabel']}.", "", "")
+            return {}
+        if kind == "open":
+            return {"open": int(arg)}
+        if kind == "go":
+            page, _, tab = arg.partition(":")
+            return {"go": page, "tab": tab}
+        return {}
+
+    def _remember_undo(self, game_id) -> str:
+        token = uuid.uuid4().hex[:12]
+        self._undo[token] = self.svc.snapshot(game_id)
+        while len(self._undo) > 20:
+            self._undo.pop(next(iter(self._undo)))
+        return token
+
+    @Slot(result="QVariant")
+    def startupNotes(self):
+        """Avisos para mostrar uma vez, quando a janela abre."""
+        notes = []
+        if self.svc.upgraded_from:
+            notes.append({"kind": "ok", "text": f"Seus dados foram atualizados para a versão {servico.VERSION}. "
+                                                "Uma cópia de como estavam ficou guardada nas cópias automáticas."})
+        if self.svc.newer_data:
+            notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Backlog Local. "
+                                                  "Tudo continua funcionando, mas prefira abrir a versão mais nova."})
+        reduced = os.environ.pop("BACKLOG_ESCALA_REDUZIDA", "")
+        if ">" in reduced:
+            label = {"1": "o tamanho normal", "1.1": "110%", "1.25": "125%", "1.5": "150%"}
+            before, _, now = reduced.partition(">")
+            notes.append({"kind": "info", "text": f"A interface em {label.get(before, before)} não cabe nesta tela, "
+                                                  f"então o app abriu em {label.get(now, now)}."})
+        return notes
+
+    @Slot(result="QVariant")
+    def scalesThatFit(self):
+        """Tamanhos da interface com que a janela cabe na tela de agora (os outros ficam apagados em Ajustes)."""
+        try:
+            factor = float(os.environ.get("BACKLOG_ESCALA") or 1)
+        except ValueError:
+            factor = 1.0
+        screens = [(g.width() * factor, g.height() * factor)
+                   for g in (s.availableGeometry() for s in QGuiApplication.screens())]
+        return [k for k in reversed(desktop.UI_SCALES) if k == "1" or not screens or desktop.scale_fits(screens, k)]
+
+    def run_background_tasks(self):
+        """Chamado pelo nativo.py depois que a janela abriu: cópia automática da semana, fora da tela."""
+        def work():
+            try:
+                done = self.svc.auto_backup_if_due()
+            except Exception:  # noqa: BLE001
+                log.exception("A cópia automática falhou")
+                return
+            if done:
+                log.info("Cópia automática salva em %s", done)
+                self.notice.emit("info", f"Cópia automática da semana salva em {Path(done).parent}.", "", "")
+        threading.Thread(target=work, name="copia-automatica", daemon=True).start()
+
+    # ------------------------------------------------------------------
+    # Janelas de arquivo (presas à janela do app, lembrando a última pasta)
+    # ------------------------------------------------------------------
+    @contextmanager
+    def _busy(self):
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            yield
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+
+    def _ask(self, kind, title, filters="", save_name="", multiple=False, folder=False) -> list:
+        """Mostra a janela de abrir/salvar e devolve a lista de caminhos escolhidos (vazia se cancelou)."""
+        if self.dialog_override is not None:
+            chosen = self.dialog_override(kind, title, save_name)
+            return [str(c) for c in (chosen if isinstance(chosen, (list, tuple)) else [chosen]) if c]
+        start = self.svc.setting(f"dir_{kind}", "") or ""
+        if not start or not Path(start).is_dir():
+            start = str(Path.home())
+        dialog = QFileDialog(None, title, start, filters)
+        if folder:
+            dialog.setFileMode(QFileDialog.FileMode.Directory)
+            dialog.setOption(QFileDialog.Option.ShowDirsOnly, True)
+        elif save_name:
+            dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+            dialog.setFileMode(QFileDialog.FileMode.AnyFile)
+            dialog.selectFile(save_name)
+            dialog.setDefaultSuffix(Path(save_name).suffix.lstrip("."))
+        else:
+            dialog.setFileMode(QFileDialog.FileMode.ExistingFiles if multiple else QFileDialog.FileMode.ExistingFile)
+        if self.window is not None:
+            dialog.winId()                               # cria a janela para poder dizer quem é a mãe dela
+            handle = dialog.windowHandle()
+            if handle is not None:
+                handle.setTransientParent(self.window)
+            dialog.setWindowModality(Qt.WindowModality.WindowModal)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        files = [f for f in dialog.selectedFiles() if f] if accepted else []
+        dialog.deleteLater()
+        if files:
+            last = Path(files[0]) if folder else Path(files[0]).parent
+            try:
+                self.svc.set_setting(f"dir_{kind}", str(last))
+            except Exception:  # noqa: BLE001 - lembrar a pasta é só um conforto
+                log.exception("Não consegui lembrar a pasta")
+        return files
+
+    # ------------------------------------------------------------------
+    # Biblioteca e jogos
+    # ------------------------------------------------------------------
+    @Slot("QVariant", result="QVariant")
+    @_safe
+    def library(self, args):
+        return self.svc.library(_plain(args) or {})
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def game(self, game_id):
+        return self.svc.game(game_id)
+
+    @Slot("QVariant", int, result="QVariant")
+    @_safe
+    def neighbors(self, args, game_id):
+        return self.svc.neighbors(_plain(args) or {}, game_id)
+
+    @Slot(str, result="QVariant")
+    def findGames(self, name):
+        return self.svc.find_games(name[:200])
+
+    @Slot(str, str, result="QVariant")
+    def pickGames(self, query, scope):
+        return self.svc.pick_games(query[:100], scope)
+
+    @Slot(result="QVariant")
+    def taxonomy(self):
+        tax = self.svc.taxonomy()
+        return {"consoles": tax["consoles"], "genres": tax["genres"], "types": tax["types"],
+                "completions": self.svc.completions()}
+
+    @Slot(str, result=str)
+    def lastStatus(self, wanted):
+        if wanted in catalog.STATUSES:
+            return wanted
+        last = self.svc.setting("last_status")
+        return last if last in catalog.STATUSES else "playing"
+
+    def _note_created(self, created):
+        for item in created or []:
+            self.notice.emit("info", f"“{item['value']}” é novo: entrou na lista de {item['label']}s.", "", "")
+
+    @Slot("QVariant", str, bool, result="QVariant")
+    @_safe
+    def addGame(self, data, cover_file, confirm_dup):
+        result = self.svc.add_game(_plain(data) or {}, cover_file=cover_file, confirm_dup=confirm_dup)
+        if "id" in result:
+            self._note_created(result.get("created"))
+            self._changed()
+        return result
+
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def updateGame(self, game_id, data):
+        result = self.svc.update_game(game_id, _plain(data) or {})
+        self._note_created(result.get("created"))
+        self._changed()
+        return result
+
+    @Slot(int, str, result="QVariant")
+    @_safe
+    def quickStatus(self, game_id, status):
+        """Muda a situação com um clique (Início, ações rápidas) e oferece Desfazer."""
+        token = self._remember_undo(game_id)
+        result = self.svc.update_game(game_id, {"status": status})
+        self._changed()
+        game = result["game"]
+        extra = " A data de hoje foi anotada." if result["auto"] else ""
+        self.notice.emit("undo", f"“{game['name']}” agora está em {game['statusLabel']}.{extra}", "Desfazer",
+                         f"undo:{token}")
+        return result
+
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def finishGame(self, game_id, data):
+        """"Zerei": passa o jogo para Zerado já com data, tempo, nota e 100%."""
+        fields = dict(_plain(data) or {})
+        fields["status"] = "played"
+        result = self.svc.update_game(game_id, fields)
+        self._note_created(result.get("created"))
+        with self.svc.db() as db:
+            count = db.execute("SELECT COUNT(*) FROM games WHERE status = 'played'").fetchone()[0]
+        self.notice.emit("ok", f"“{result['game']['name']}” zerado. É o seu {count}º jogo zerado!", "Abrir",
+                         f"open:{game_id}")
+        self._changed()
+        return result
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def touchGame(self, game_id):
+        self.svc.touch_game(game_id)
+        self.dataChanged.emit()
+        return {}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def deleteGame(self, game_id):
+        result = self.svc.delete_game(game_id)
+        self.noticesGone.emit(f"open:{game_id}")
+        self._changed(medals=False)
+        self._medals = self._medal_tiers()
+        self.notice.emit("undo", f"“{result['name']}” foi removido da biblioteca.", "Desfazer",
+                         f"undoDelete:{result['trashId']}")
+        return result
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def undoDelete(self, trash_id):
+        return self.runAction(f"undoDelete:{trash_id}")
+
+    @Slot(result="QVariant")
+    def trash(self):
+        return self.svc.trash()
+
+    # Próximos ----------------------------------------------------------
+    @Slot(int, result="QVariant")
+    @_safe
+    def queueAdd(self, game_id):
+        message = self.svc.queue_add(game_id)
+        self.dataChanged.emit()
+        self.notice.emit("ok", message, "", "")
+        return {}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def queueRemove(self, game_id):
+        self.svc.queue_remove(game_id)
+        self.dataChanged.emit()
+        return {}
+
+    @Slot(int, int, result="QVariant")
+    @_safe
+    def queueMove(self, game_id, step):
+        self.svc.queue_move(game_id, step)
+        self.dataChanged.emit()
+        return {}
+
+    # Rejogadas ---------------------------------------------------------
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def addReplay(self, game_id, data):
+        game = self.svc.add_replay(game_id, _plain(data) or {})
+        self._changed()
+        self.notice.emit("ok", "Rejogada registrada.", "", "")
+        return {"game": game}
+
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def updateReplay(self, replay_id, data):
+        game = self.svc.update_replay(replay_id, _plain(data) or {})
+        self._changed()
+        return {"game": game}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def deleteReplay(self, replay_id):
+        game = self.svc.delete_replay(replay_id)
+        self._changed(medals=False)
+        self._medals = self._medal_tiers()
+        return {"game": game}
+
+    # ------------------------------------------------------------------
+    # Capas e imagens do perfil
+    # ------------------------------------------------------------------
+    @Slot(result=bool)
+    def clipboardHasCover(self):
+        """O que está copiado é uma imagem (ou um arquivo de imagem) e não um texto: o Ctrl+V vai para a capa."""
+        mime = QGuiApplication.clipboard().mimeData()
+        if mime is None:
+            return False
+        if mime.hasUrls():
+            return any(u.isLocalFile() and Path(u.toLocalFile()).suffix.lower() in COVER_SUFFIXES for u in mime.urls())
+        return mime.hasImage() and not mime.hasText()
+
+    def _image_from_clipboard(self):
+        mime = QGuiApplication.clipboard().mimeData()
+        if mime is not None and mime.hasUrls():
+            for url in mime.urls():
+                if url.isLocalFile():
+                    return self.svc.save_cover_file(url.toLocalFile())
+        image = QGuiApplication.clipboard().image()
+        if image.isNull():
+            raise ValueError("Não tem imagem copiada. Copie uma imagem e tente de novo.")
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "PNG")
+        return self.svc.save_cover_bytes(bytes(buffer.data()))
+
+    def _stage_image(self, source, title="Escolher a capa"):
+        """Guarda uma imagem em capas/. Devolve o nome do arquivo, ou "" se a pessoa cancelou."""
+        if source == "arquivo":
+            files = self._ask("image", title, IMAGE_FILTER)
+            return self.svc.save_cover_file(files[0]) if files else ""
+        if source == "colar":
+            return self._image_from_clipboard()
+        text = str(source or "")
+        if re.match(r"^(https?|ftp):", text, re.I):
+            raise ValueError("Essa imagem está na internet, e o Backlog Local trabalha sem internet. "
+                             "Salve a imagem no computador (ou copie a imagem) e use Ctrl+V.")
+        return self.svc.save_cover_file(_local_path(text))
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def stageCover(self, source):
+        """Guarda uma capa para um jogo que ainda vai ser cadastrado.
+
+        source: "arquivo" (abre a janela de escolher), "colar" ou o endereço de um arquivo arrastado.
+        Devolve {"file": nome, "url": imagem} ou {} se a pessoa cancelou.
+        """
+        name = self._stage_image(source)
+        return {"file": name, "url": self.svc.cover_url(name)} if name else {}
+
+    @Slot(str)
+    def discardCover(self, name):
+        self.svc.discard_cover(name)
+
+    @Slot(int, str, result="QVariant")
+    @_safe
+    def setCover(self, game_id, source):
+        name = self._stage_image(source)
+        if not name:
+            return {}
+        url = self.svc.set_cover(game_id, name)
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Capa atualizada.", "", "")
+        return {"file": name, "url": url}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def removeCover(self, game_id):
+        self.svc.remove_cover(game_id)
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Capa removida.", "", "")
+        return {}
+
+    @Slot(result="QVariant")
+    @_safe
+    def profile(self):
+        return self.svc.profile()
+
+    @Slot(str, str, result="QVariant")
+    @_safe
+    def saveProfile(self, name, note):
+        self.svc.save_profile(name, note)
+        self.dataChanged.emit()
+        return {}
+
+    @Slot(str, str, result="QVariant")
+    @_safe
+    def setProfileImage(self, kind, source):
+        """kind: "avatar" ou "banner". source: "arquivo", "colar", um arquivo arrastado ou "" para tirar."""
+        if kind not in ("avatar", "banner"):
+            raise ValueError("Imagem inválida.")
+        name = ""
+        if source:
+            name = self._stage_image(source, "Escolher a foto" if kind == "avatar" else "Escolher a imagem da faixa")
+            if not name:
+                return {"cancelled": True}
+        self.svc.set_profile_image(kind, name)
+        self.dataChanged.emit()
+        return self.svc.profile()
+
+    @Slot(str, int, result="QVariant")
+    @_safe
+    def setBanner(self, mode, game_id):
+        self.svc.set_banner(mode, game_id)
+        self.dataChanged.emit()
+        return self.svc.profile()
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def setGoal(self, text):
+        count = self.svc.set_goal(text)
+        self.dataChanged.emit()
+        self.notice.emit("ok", f"Meta do ano: {catalog.plural(count, 'jogo zerado', 'jogos zerados')}." if count
+                         else "Meta do ano tirada.", "", "")
+        return {"goal": count}
+
+    # ------------------------------------------------------------------
+    # Início, sugestão, diário, estatísticas, conquistas e favoritos
+    # ------------------------------------------------------------------
+    @Slot(result="QVariant")
+    @_safe
+    def home(self):
+        return self.svc.home()
+
+    @Slot(result="QVariant")
+    @_safe
+    def suggestOptions(self):
+        return self.svc.suggest_options()
+
+    @Slot("QVariant", result="QVariant")
+    @_safe
+    def suggest(self, filters):
+        return self.svc.suggest(_plain(filters) or {})
+
+    @Slot("QVariant", result="QVariant")
+    @_safe
+    def diary(self, args):
+        return self.svc.diary(_plain(args) or {})
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def yearSummary(self, year):
+        return self.svc.year_summary(year or None)
+
+    @Slot(str, result=str)
+    def askImagePath(self, name):
+        """Onde salvar uma imagem gerada pelo app (resumo do ano). Devolve "" se a pessoa cancelou."""
+        files = self._ask("export", "Salvar a imagem", "Imagem PNG (*.png)", save_name=name)
+        if not files:
+            return ""
+        return files[0] if files[0].lower().endswith(".png") else files[0] + ".png"
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def retrospective(self, year):
+        return self.svc.retrospective(year or None)
+
+    @Slot(result="QVariant")
+    @_safe
+    def stats(self):
+        return self.svc.stats()
+
+    @Slot(result="QVariant")
+    @_safe
+    def achievements(self):
+        return self.svc.achievements()
+
+    @Slot(str, str, int, result="QVariant")
+    @_safe
+    def addAchievement(self, title, when, game_id):
+        self.svc.add_achievement(title, when, game_id)
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Conquista registrada.", "", "")
+        return {}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def deleteAchievement(self, achievement_id):
+        self.svc.delete_achievement(achievement_id)
+        self._changed(medals=False)
+        self._medals = self._medal_tiers()
+        return {}
+
+    @Slot(result="QVariant")
+    @_safe
+    def favorites(self):
+        return self.svc.favorites()
+
+    @Slot("QVariant", result="QVariant")
+    @_safe
+    def saveFavorites(self, ids):
+        self.svc.save_favorites([int(i or 0) for i in (_plain(ids) or [])])
+        self.dataChanged.emit()
+        return {}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def addFavorite(self, game_id):
+        message = self.svc.add_favorite(game_id)
+        self.dataChanged.emit()
+        self.notice.emit("ok", message, "", "")
+        return {}
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def removeFavorite(self, game_id):
+        self.svc.remove_favorite(game_id)
+        self.dataChanged.emit()
+        return {}
+
+    # ------------------------------------------------------------------
+    # Ajustes
+    # ------------------------------------------------------------------
+    @Slot(result="QVariant")
+    def settingsInfo(self):
+        return self.svc.settings_info()
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def setJourney(self, text):
+        self.svc.set_journey(text)
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Data de início da jornada salva.", "", "")
+        return {}
+
+    @Slot(str, str, "QVariant", result="QVariant")
+    @_safe
+    def saveLists(self, consoles, genres, types):
+        self.svc.save_lists(consoles, genres, _plain(types) or [])
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Listas salvas.", "", "")
+        return {}
+
+    @Slot(result="QVariant")
+    @_safe
+    def resetGenres(self):
+        self.svc.reset_genres()
+        self.dataChanged.emit()
+        self.notice.emit("ok", "Gêneros e subgêneros voltaram para a lista padrão.", "", "")
+        return {}
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def valueCounts(self, kind):
+        return self.svc.value_counts(kind)
+
+    @Slot(str, str, str, str, result="QVariant")
+    @_safe
+    def renameValue(self, kind, old, new, genre):
+        changed = self.svc.rename_value(kind, old, new, genre)
+        self.dataChanged.emit()
+        self.notice.emit("ok", f"“{old}” agora é “{' '.join(new.split())}” em "
+                               f"{catalog.plural(changed, 'jogo', 'jogos')} e nas listas.", "", "")
+        return {"changed": changed}
+
+    @Slot(bool, result="QVariant")
+    @_safe
+    def bulkCovers(self, replace):
+        paths = self._ask("image", "Escolher as capas (o nome do arquivo é o nome do jogo)", IMAGE_FILTER,
+                          multiple=True)
+        if not paths:
+            return {"cancelled": True}
+        with self._busy():
+            messages = self.svc.bulk_covers(paths, replace=replace)
+        self.dataChanged.emit()
+        for m in messages:
+            self.notice.emit(m["kind"], m["text"], "", "")
+        return {"messages": messages}
+
+    @Slot(result="QVariant")
+    @_safe
+    def makeBackup(self):
+        files = self._ask("backup", "Salvar a cópia de segurança", "Cópia do Backlog Local (*.zip)",
+                          save_name=self.svc.backup_name())
+        if not files:
+            return {"cancelled": True}
+        dest = files[0] if files[0].lower().endswith(".zip") else files[0] + ".zip"
+        with self._busy():
+            info = self.svc.make_backup(dest)
+        self.notice.emit("ok", f"Cópia salva com {info['games']} jogo(s) e {info['covers']} imagem(ns): {dest}", "", "")
+        return info
+
+    @Slot(result=str)
+    def chooseBackup(self):
+        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Backlog Local (*.zip *.db)")
+        return files[0] if files else ""
+
+    def _after_restore(self):
+        """Os dados inteiros mudaram: relê a personalização e avisa as telas."""
+        self._reload_ui()
+        self._medals = self._medal_tiers()
+        self._undo.clear()
+        self.noticesGone.emit("*")               # "Desfazer" e "Abrir" antigos apontariam para a biblioteca de antes
+        self.dataChanged.emit()
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def restoreBackup(self, path):
+        with self._busy():
+            result = self.svc.restore(path)
+        self._after_restore()
+        if result["undo"]:
+            self.notice.emit("undo", result["message"] + " A biblioteca de antes ficou guardada.", "Desfazer",
+                             f"undoRestore:{result['undo']}")
+        else:
+            self.notice.emit("ok", result["message"], "", "")
+        return result
+
+    @Slot(result="QVariant")
+    @_safe
+    def chooseAutoBackupFolder(self):
+        files = self._ask("auto", "Escolher a pasta das cópias automáticas", folder=True)
+        if not files:
+            return {"cancelled": True}
+        self.svc.set_auto_backup(folder=files[0], enabled=True)
+        done = None
+        with self._busy():
+            done = self.svc.auto_backup_if_due(force=True)
+        self.notice.emit("ok", "Cópia automática ligada. " + ("A primeira cópia já foi feita." if done else
+                               "A primeira cópia sai quando você tiver jogos na biblioteca."), "", "")
+        return {"folder": files[0]}
+
+    @Slot(bool, result="QVariant")
+    @_safe
+    def setAutoBackup(self, enabled):
+        self.svc.set_auto_backup(enabled=enabled)
+        return {}
+
+    @Slot(bool, result="QVariant")
+    @_safe
+    def importPreview(self, overwrite):
+        files = self._ask("sheet", "Escolher a planilha", "Planilha do Excel (*.xlsx)")
+        if not files:
+            return {"cancelled": True}
+        with self._busy():
+            return self.svc.import_preview(files[0], overwrite=overwrite)
+
+    @Slot(str, bool, result="QVariant")
+    @_safe
+    def importConfirm(self, token, overwrite):
+        with self._busy():
+            message = self.svc.import_confirm(token, overwrite=overwrite)
+        self._medals = self._medal_tiers()       # importação em lote não dispara aviso de medalha
+        self.dataChanged.emit()
+        self.notice.emit("ok", message, "", "")
+        return {"message": message}
+
+    @Slot(result="QVariant")
+    @_safe
+    def exportSheet(self):
+        files = self._ask("sheet", "Salvar a planilha", "Planilha do Excel (*.xlsx)", save_name=self.svc.export_name())
+        if not files:
+            return {"cancelled": True}
+        dest = files[0] if files[0].lower().endswith(".xlsx") else files[0] + ".xlsx"
+        with self._busy():
+            self.svc.export_sheet(dest)
+        self.notice.emit("ok", f"Planilha salva em {dest}", "", "")
+        return {"path": dest}
+
+    @Slot()
+    def openDataFolder(self):
+        self.openFolder(str(self.svc.data_dir))
+
+    @Slot(str)
+    def openFolder(self, path):
+        if not path or not desktop.open_path(path):
+            self.notice.emit("info", f"Não consegui abrir a pasta. Ela fica em {path}", "", "")
+
+    @Slot(bool, result="QVariant")
+    @_safe
+    def menuEntry(self, install):
+        try:
+            if install:
+                desktop.install_menu_entry(RESOURCES / "icon-256.png")
+                self.notice.emit("ok", "Pronto: o Backlog Local está no menu de aplicativos.", "", "")
+            else:
+                desktop.remove_menu_entry()
+                self.notice.emit("ok", "Atalho removido do menu de aplicativos.", "", "")
+        except (OSError, RuntimeError) as exc:
+            raise ValueError(f"Não consegui mexer no atalho: {exc}") from None
+        return {}
+
+    @Slot(bool, result="QVariant")
+    @_safe
+    def setSoftwareRender(self, on):
+        self.svc.set_software_render(on)
+        return {}
+
+    # ------------------------------------------------------------------
+    # Janela: tamanho e posição lembrados entre uma abertura e outra
+    # ------------------------------------------------------------------
+    @Slot(result="QVariant")
+    def windowState(self):
+        try:
+            state = json.loads(self.svc.setting("ui_window", "") or "{}")
+        except ValueError:
+            state = {}
+        return state if isinstance(state, dict) else {}
+
+    @Slot(int, int, int, int, bool)
+    def saveWindowState(self, x, y, width, height, maximized):
+        try:
+            self.svc.set_setting("ui_window", json.dumps({"x": x, "y": y, "w": width, "h": height, "max": maximized}))
+        except Exception:  # noqa: BLE001 - fechar a janela nunca pode falhar por causa disso
+            log.exception("Não consegui guardar o tamanho da janela")
+
+    # ------------------------------------------------------------------
+    # Utilidades para a tela
+    # ------------------------------------------------------------------
+    @Slot(str, result=str)
+    def normalizeDate(self, text):
+        """Data digitada -> dd/mm/aaaa (ou o texto original se não der para entender)."""
+        try:
+            iso = catalog.parse_date(text)
+        except ValueError:
+            return text
+        return catalog.fmt_date(iso) if iso else ""
+
+    @Slot(result=str)
+    def today(self):
+        from datetime import date
+        return catalog.fmt_date(date.today().isoformat())
+
+    @Slot(str, result=str)
+    def consoleColor(self, name):
+        return catalog.console_color(name) if name else ""
+
+    @Slot(str, result=str)
+    def inkOn(self, color):
+        return catalog.text_on(color) if color else "#ffffff"
+
+    @Slot(result=str)
+    def newId(self):
+        return uuid.uuid4().hex

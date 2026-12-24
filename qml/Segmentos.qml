@@ -1,0 +1,69 @@
+import QtQuick
+
+// Escolha entre poucas opções, lado a lado. opcoes: [{key, label, icon, dica, desligado}].
+Rectangle {
+    id: s
+    property var opcoes: []
+    property string atual: ""
+    property bool compacto: false
+    signal escolhido(string chave)
+    implicitWidth: linha.implicitWidth + 8
+    implicitHeight: (compacto ? 28 : 32) + 8
+    radius: 12
+    color: Tema.surface2
+    border.width: 1
+    border.color: Tema.line
+    Row {
+        id: linha
+        anchors.centerIn: parent
+        spacing: 2
+        Repeater {
+            model: s.opcoes
+            Rectangle {
+                id: op
+                required property var modelData
+                readonly property bool marcado: s.atual === modelData.key
+                readonly property bool desligado: !!modelData.desligado
+                opacity: desligado ? .42 : 1
+                width: conteudo.implicitWidth + (s.compacto ? 18 : 24)
+                height: s.compacto ? 28 : 32
+                radius: 9
+                color: marcado ? Tema.surface : (area.containsMouse && !desligado ? Tema.surface3 : "transparent")
+                border.width: marcado ? 1 : 0
+                border.color: Tema.line2
+                Row {
+                    id: conteudo
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Icone {
+                        visible: !!op.modelData.icon
+                        nome: op.modelData.icon || ""
+                        cor: op.marcado ? Tema.accent : Tema.muted
+                        tamanho: 15
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        visible: !!op.modelData.label
+                        text: op.modelData.label || ""
+                        color: op.marcado ? Tema.text : Tema.text2
+                        font.family: Tema.fonte
+                        font.pixelSize: s.compacto ? 13 : 14
+                        font.weight: op.marcado ? Font.Bold : Font.Medium
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: op.desligado ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: if (!op.desligado) s.escolhido(op.modelData.key)
+                }
+                Loader {
+                    active: !!op.modelData.dica && area.containsMouse
+                    sourceComponent: Component { Dica { parent: op; visible: true; text: op.modelData.dica } }
+                }
+            }
+        }
+    }
+}

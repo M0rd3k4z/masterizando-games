@@ -1,0 +1,37 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// Janela no meio da tela, com título e botão de fechar. O conteúdo entra embaixo do título.
+Popup {
+    id: j
+    property string titulo: ""
+    property string subtitulo: ""
+    property int largura: 520
+    property bool fechaFora: true      // janelas em que se escreve desligam: um clique fora não pode jogar o texto fora
+    default property alias conteudo: corpo.data
+    parent: Overlay.overlay
+    anchors.centerIn: parent
+    modal: true
+    focus: true
+    width: Math.min(largura, (parent ? parent.width : 800) - 40)
+    padding: 24
+    closePolicy: fechaFora ? (Popup.CloseOnEscape | Popup.CloseOnPressOutside) : Popup.CloseOnEscape
+    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }
+    background: Rectangle { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
+    contentItem: ColumnLayout {
+        id: corpo
+        spacing: 14
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Rotulo { text: j.titulo; titulo: true; font.pixelSize: 21; font.weight: Font.Bold; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                Rotulo { visible: j.subtitulo !== ""; text: j.subtitulo; fraco: true; font.pixelSize: 14; Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+            }
+            Botao { compacto: true; tipo: "fantasma"; icone: "x"; dica: "Fechar (Esc)"; Layout.alignment: Qt.AlignTop; onClicked: j.close() }
+        }
+    }
+}

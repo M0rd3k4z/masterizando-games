@@ -1,0 +1,59 @@
+# Dados pessoais: nunca vão para o GitHub
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.zip
+*.xlsx
+*.xls
+*.ods
+*.csv
+*.log
+*.log.*
+*.mp4
+*.mkv
+*.webm
+*.mov
+/capas/
+/backups/
+/importacoes/
+/tmp/
+/dados/
+.janela.lock
+desenho-por-software
+
+# Imagens: só as do próprio aplicativo, em recursos/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+!/recursos/*.png
+
+# Senhas e chaves
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Montagem do aplicativo
+*.AppImage
+*.whl
+*.tar.gz
+AppDir/
+build/
+dist/
+
+# Sistema e editores
+.directory
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json

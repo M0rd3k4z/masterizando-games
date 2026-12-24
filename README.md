@@ -1,0 +1,89 @@
+# Backlog Local 7.0
+
+Seu diário de jogos, no estilo do Backloggd, feito a partir da planilha "Jogos Zerados".
+É um programa de verdade: abre na própria janela, sem navegador, sem servidor, sem terminal
+e 100% sem internet.
+
+## Como abrir
+
+1. Feche a versão antiga, se ela estiver aberta.
+2. Extraia o `BacklogLocal-Linux.zip`.
+3. Dê dois cliques em `BacklogLocal-x86_64.AppImage`.
+   Se não abrir, clique com o botão direito no arquivo › Propriedades › Permissões ›
+   marque "Permitir executar como programa".
+4. Para ter o ícone no menu de aplicativos: Ajustes › O aplicativo › Colocar no menu.
+
+Se o aplicativo já estiver aberto, abrir de novo só traz a janela para a frente.
+
+## Seus dados
+
+Ficam em `~/.local/share/backlog-local`, a mesma pasta de todas as versões anteriores.
+Trocar a versão não copia nem apaga nada. Na primeira vez que a 7.0 abre dados de uma
+versão mais antiga, ela guarda uma cópia do banco na pasta `backups` antes de atualizar.
+
+- **Cópia de segurança (.zip):** Ajustes › Seus dados. Leva jogos, notas, opiniões, favoritos,
+  próximos, rejogadas, conquistas, selos de 100%, perfil e capas. Restaura cópias de qualquer versão.
+- **Cópia automática toda semana:** escolha uma pasta (outro HD, pen drive, pasta sincronizada)
+  e o aplicativo guarda lá um .zip completo a cada 7 dias (ficam os últimos 5).
+- **Restaurar com volta:** antes de restaurar, a biblioteca atual inteira (com capas) é guardada,
+  e o aviso traz o botão "Desfazer".
+- **Cópias do banco:** uma por dia (as últimas 14) e antes de cada importação ou restauração.
+- **Removidos recentemente:** jogos removidos ficam 30 dias e dá para devolver à biblioteca.
+- **Planilha:** exportar em Ajustes › Seus dados; importar (com prévia) em Avançado.
+
+## O que tem
+
+- **Início:** seu perfil (nome, foto, recado e faixa), o que você está jogando com o botão "Zerei",
+  a fila **Próximos** (até 5 jogos, em ordem), jogos parados há mais de dois meses, favoritos,
+  últimos zerados, vitrine do 100%, últimas opiniões, o ano com a meta, suas notas, os gêneros
+  que você mais zera, medalhas e o mapa de atividade.
+- **Biblioteca:** capas (pequenas, médias ou grandes) ou tabela, abas por situação, filtros com
+  etiquetas, busca que ignora acento, ordem por vários campos e o botão ⋯ na capa para mudar
+  situação, nota, 100% e próximos sem abrir o jogo.
+- **Página do jogo:** tudo se salva sozinho. Capa por arquivo, arrastando ou colando (Ctrl+V).
+  Para jogos na fila: duração estimada, vontade de jogar e lugar nos Próximos. Rejogadas e
+  histórico do jogo ficam ali também.
+- **O que jogar agora** (o dado no topo, ou Ctrl+J): sorteia entre a fila, o que você está jogando
+  e a lista de desejos, conforme o tempo que você tem e o gênero que quer.
+- **Diário:** mês a mês, o resumo do ano (dá para salvar como imagem) e as conquistas.
+- **Estatísticas:** visão geral, gêneros, consoles e anos, a fila (entradas e saídas, tempo
+  estimado) e as 12 medalhas em bronze, prata e ouro.
+- **Personalizar:** tema escuro, claro ou igual ao sistema; cor de destaque; fundo do tema escuro;
+  tamanho das capas e de tudo; qual tela abre primeiro; o que aparece no Início.
+
+## Atalhos de teclado
+
+| Tecla | Faz |
+|-------|-----|
+| / ou Ctrl+F | Procurar jogo |
+| N ou Ctrl+N | Adicionar jogo |
+| Ctrl+J | O que jogar agora |
+| Ctrl+1 a Ctrl+5 | Início, Biblioteca, Diário, Estatísticas e Ajustes |
+| ← → | Jogo anterior e próximo (na página do jogo) |
+| Esc ou Alt+← | Voltar |
+| Ctrl+V | Colar a capa copiada |
+| ? ou F1 | Mostrar os atalhos |
+
+## Se algo der errado
+
+- O registro do aplicativo fica em `~/.local/share/backlog-local/backlog.log`.
+- Se a janela piscar ou ficar em branco: Ajustes › O aplicativo › "Usar o modo compatível"
+  (o aplicativo também liga esse modo sozinho quando a placa de vídeo falha).
+- Para voltar à versão 6.0: abra o AppImage antigo e, nele, vá em Ajustes › Seus dados ›
+  Restaurar cópia de segurança e escolha o arquivo `backlog-antes-da-versao-7.0-*.db`, que a 7.0
+  guardou na pasta `backups` antes de atualizar os dados.
+
+## Para quem mexe no código
+
+- `nativo.py` abre a janela; `ponte.py` liga as telas (pasta `qml/`) às regras em `servico.py`.
+- `store.py` (banco SQLite, esquema 6), `catalog.py` (notas, gêneros, datas), `library.py`
+  (filtros e ordem), `resumos.py` (diário, resumo do ano, medalhas, fila), `spreadsheet.py`
+  (planilha) e `backup.py` (cópias .zip).
+- Para rodar sem o AppImage: Python 3.10+ com `pip install PySide6-Essentials==6.8.2.1`
+  e depois `python nativo.py`.
+- Para montar o AppImage: `empacotar/montar-appimage.sh` (as instruções estão no começo do arquivo).
+
+## Licenças
+
+Qt e PySide6 (LGPL-3.0), fontes Figtree e Bricolage Grotesque (SIL OFL, em `fontes/`),
+ícones Lucide (ISC, em `recursos/`) e openpyxl (MIT, em `vendor/`).

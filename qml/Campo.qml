@@ -1,0 +1,29 @@
+import QtQuick
+import QtQuick.Controls.Basic
+
+// Caixa de texto de uma linha.
+TextField {
+    id: c
+    property bool invalido: false
+    font.family: Tema.fonte
+    font.pixelSize: Tema.tTexto
+    color: Tema.text
+    placeholderTextColor: Tema.faint
+    selectionColor: Tema.accent
+    selectedTextColor: Tema.accentInk
+    leftPadding: 12
+    rightPadding: 12
+    implicitHeight: 40
+    verticalAlignment: TextInput.AlignVCenter
+    selectByMouse: true
+    // Ctrl+V com uma imagem copiada (e nenhum texto) é para a capa da tela, mesmo com o cursor aqui.
+    Keys.onPressed: function(event) {
+        if (event.matches(StandardKey.Paste) && app.clipboardHasCover()) { event.accepted = true; Nav.pasteCover() }
+    }
+    background: Rectangle {
+        radius: 10
+        color: c.enabled ? Tema.surface2 : Tema.surface
+        border.width: c.activeFocus ? 2 : 1
+        border.color: c.invalido ? Tema.danger : (c.activeFocus ? Tema.accent : (c.hovered ? Tema.line2 : Tema.line))
+    }
+}

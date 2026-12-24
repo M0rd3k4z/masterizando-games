@@ -1,0 +1,649 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// Biblioteca: capas ou tabela, abas por situação, filtros com etiquetas e ordenação.
+Item {
+    id: pagina
+    property var dados: ({ games: [], counts: {}, options: {}, chips: [], filters: {}, total: 0 })
+    property var constantes: app.constants()
+    property bool filtrosAbertos: false
+    readonly property string vista: app.ui.view === "table" ? "table" : "grid"
+    readonly property var args: Nav.libraryArgs
+    readonly property string aba: args.status || ""
+    readonly property bool abaFila: aba === "backlog" || aba === "wishlist"
+    readonly property var lista: vista === "grid" ? grade : tabela
+    // filtros que só valem para quem já jogou: somem nas abas da fila
+    readonly property var soJogados: ["score", "diff", "time", "year", "hundred"]
+    readonly property var nomesSituacao: {
+        var m = {}
+        constantes.statuses.forEach(function(s) { m[s.key] = s.label })
+        return m
+    }
+
+    function carregar(manterRolagem) {
+        var y = manterRolagem && lista ? lista.contentY - lista.originY : Nav.libraryScroll
+        var r = app.library(Nav.libraryArgs)
+        if (r.error) { Nav.toast("error", r.error); return }
+        dados = r
+        Qt.callLater(function() { pagina.rolarPara(y) })
+    }
+    function rolarPara(y) {
+        var l = lista
+        if (l) l.contentY = l.originY + Math.max(0, Math.min(y, l.contentHeight - l.height))
+    }
+    // chamado pela janela antes de sair desta tela: guarda onde a lista estava
+    function descarregar() { Nav.libraryScroll = lista ? Math.max(0, lista.contentY - lista.originY) : 0 }
+    function mudar(nome, valor) { Nav.setLibraryArg(nome, valor) }
+    function trocarArgs(novos) { Nav.libraryScroll = 0; Nav.libraryArgs = novos }
+    function tirarFiltros(nomes) {
+        var a = Object.assign({}, Nav.libraryArgs)
+        nomes.forEach(function(n) { delete a[n] })
+        trocarArgs(a)
+    }
+    function limparFiltros() {
+        var a = {}
+        ;["status", "sort", "dir"].forEach(function(n) { if (Nav.libraryArgs[n]) a[n] = Nav.libraryArgs[n] })
+        trocarArgs(a)
+    }
+    function ordenarPor(chave) {
+        var a = Object.assign({}, Nav.libraryArgs)
+        if (dados.sort === chave) a.dir = dados.desc ? "asc" : "desc"
+        else { a.sort = chave; delete a.dir }
+        trocarArgs(a)
+    }
+    function opcoes(nome) {
+        var itens = (dados.options && dados.options[nome]) || []
+        return [{ value: "", label: "Todos" }].concat(itens.map(function(o) {
+            return { value: o.value, label: o.label + "  (" + o.count + ")" }
+        }))
+    }
+    function filtroVisivel(nome) {
+        if (args[nome]) return true
+        if (nome === "sub") return !!args.genre
+        var abas = constantes.filterTabs[nome]
+        if (abas) return aba === "" || abas.indexOf(aba) >= 0
+        return !(abaFila && soJogados.indexOf(nome) >= 0)
+    }
+
+    Component.onCompleted: carregar(false)
+    Connections { target: app; function onDataChanged() { pagina.carregar(true) } }
+    Connections { target: Nav; function onLibraryArgsChanged() { pagina.carregar(false) } }
+    onVistaChanged: Qt.callLater(function() { pagina.rolarPara(0) })
+    Keys.onEscapePressed: function(event) { if (filtrosAbertos) filtrosAbertos = false; else event.accepted = false }
+
+    Item {
+        id: miolo
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(parent.width - Tema.margem * 2, Tema.larguraMax)
+
+        ColumnLayout {
+            id: topo
+            width: parent.width
+            y: 22
+            spacing: 14
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                ColumnLayout {
+                    spacing: 0
+                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Font.ExtraBold }
+                    Rotulo {
+                        fraco: true
+                        // "34 de 52 jogos" sempre que a aba ou um filtro esconde parte da biblioteca
+                        text: (dados.games.length !== dados.total ? dados.games.length + " de " : "")
+                              + dados.total + (dados.total === 1 ? " jogo" : " jogos")
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                Segmentos {
+                    visible: pagina.vista === "grid"
+                    compacto: true
+                    atual: app.ui.coverSize
+                    opcoes: [{ key: "p", label: "P", dica: "Capas pequenas" }, { key: "m", label: "M", dica: "Capas médias" },
+                             { key: "g", label: "G", dica: "Capas grandes" }]
+                    onEscolhido: function(k) { app.setUi("coverSize", k) }
+                }
+                Segmentos {
+                    compacto: true
+                    atual: pagina.vista
+                    opcoes: [{ key: "grid", label: "Capas", icon: "layout-grid" }, { key: "table", label: "Tabela", icon: "table-2" }]
+                    onEscolhido: function(k) { app.setUi("view", k) }
+                }
+            }
+
+            // Abas por situação
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: [{ key: "", label: "Todos" }].concat(pagina.constantes.statuses)
+                    Rectangle {
+                        id: abaItem
+                        required property var modelData
+                        readonly property bool marcada: pagina.aba === modelData.key
+                        readonly property int quantos: modelData.key ? (pagina.dados.counts[modelData.key] || 0) : (pagina.dados.allCount || 0)
+                        implicitWidth: linhaAba.implicitWidth + 26
+                        implicitHeight: 38
+                        radius: 19
+                        color: marcada ? Tema.surface3 : (areaAba.containsMouse ? Tema.surface2 : Tema.surface)
+                        border.width: 1
+                        border.color: marcada ? Tema.line2 : Tema.line
+                        Row {
+                            id: linhaAba
+                            anchors.centerIn: parent
+                            spacing: 8
+                            Rectangle {
+                                visible: abaItem.modelData.key !== ""
+                                width: 8; height: 8; radius: 4
+                                color: Tema.statusColor(abaItem.modelData.key)
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: abaItem.modelData.label
+                                color: Tema.text
+                                font.family: Tema.fonte
+                                font.pixelSize: 14
+                                font.weight: abaItem.marcada ? Font.Bold : Font.Medium
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: abaItem.quantos
+                                color: Tema.muted
+                                font.family: Tema.fonte
+                                font.pixelSize: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                        MouseArea {
+                            id: areaAba
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                // a ordem da fila só existe nas abas da fila: ao sair delas, volta para a ordem padrão
+                                var a = Object.assign({}, Nav.libraryArgs)
+                                if (abaItem.modelData.key) a.status = abaItem.modelData.key; else delete a.status
+                                var vaiFila = abaItem.modelData.key === "backlog" || abaItem.modelData.key === "wishlist"
+                                if (!vaiFila && (a.sort === "priority" || a.sort === "estimate")) { delete a.sort; delete a.dir }
+                                ;["est", "interest"].forEach(function(n) {
+                                    var abas = pagina.constantes.filterTabs[n] || []
+                                    if (abaItem.modelData.key && abas.indexOf(abaItem.modelData.key) < 0) delete a[n]
+                                })
+                                pagina.trocarArgs(a)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Filtros, etiquetas e ordem
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Botao {
+                    text: "Filtros"
+                    icone: "sliders-horizontal"
+                    tipo: pagina.filtrosAbertos ? "ativo" : "secundario"
+                    onClicked: pagina.filtrosAbertos = !pagina.filtrosAbertos
+                    Rectangle {
+                        visible: pagina.dados.panelCount > 0
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: -6
+                        width: 20; height: 20; radius: 10
+                        color: Tema.accent
+                        Text { anchors.centerIn: parent; text: pagina.dados.panelCount || ""; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: 11; font.weight: Font.Bold }
+                    }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: pagina.dados.chips
+                        Etiqueta {
+                            required property var modelData
+                            texto: modelData.label
+                            onRemover: pagina.tirarFiltros(modelData.remove)
+                        }
+                    }
+                    Botao {
+                        visible: pagina.dados.chips && pagina.dados.chips.length > 1
+                        compacto: true
+                        tipo: "fantasma"
+                        text: "Limpar filtros"
+                        onClicked: pagina.limparFiltros()
+                    }
+                }
+                Lista {
+                    id: ordem
+                    Layout.preferredWidth: 200
+                    model: pagina.constantes.sorts.filter(function(s) { return pagina.abaFila || pagina.aba === "" || s.key !== "priority" })
+                                                  .map(function(s) { return { value: s.key, label: s.label } })
+                    onModelChanged: selecionar(pagina.dados.sort || "updated")
+                    Component.onCompleted: selecionar(pagina.dados.sort || "updated")
+                    Connections { target: pagina; function onDadosChanged() { ordem.selecionar(pagina.dados.sort || "updated") } }
+                    onEscolhido: function(v) { var a = Object.assign({}, Nav.libraryArgs); a.sort = v; delete a.dir; pagina.trocarArgs(a) }
+                }
+                Botao {
+                    icone: pagina.dados.desc ? "arrow-down-wide-narrow" : "arrow-up-narrow-wide"
+                    dica: pagina.dados.desc ? "Do maior para o menor" : "Do menor para o maior"
+                    onClicked: pagina.mudar("dir", pagina.dados.desc ? "asc" : "desc")
+                }
+            }
+
+            // Painel de filtros
+            Rectangle {
+                Layout.fillWidth: true
+                visible: pagina.filtrosAbertos
+                implicitHeight: gradeFiltros.implicitHeight + 36
+                radius: Tema.raioG
+                color: Tema.surface
+                border.width: 1
+                border.color: Tema.line
+                GridLayout {
+                    id: gradeFiltros
+                    anchors.fill: parent
+                    anchors.margins: 18
+                    columns: Math.max(2, Math.floor(width / 250))
+                    columnSpacing: 16
+                    rowSpacing: 12
+                    Repeater {
+                        model: pagina.constantes.panelFilters
+                        ColumnLayout {
+                            id: faceta
+                            required property string modelData
+                            visible: pagina.filtroVisivel(modelData)
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            spacing: 6
+                            Rotulo { text: pagina.constantes.filterTitles[faceta.modelData]; fraco: true; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Lista {
+                                Layout.fillWidth: true
+                                destaque: !!pagina.args[faceta.modelData]
+                                model: pagina.opcoes(faceta.modelData)
+                                onModelChanged: selecionar(pagina.args[faceta.modelData] || "")
+                                Component.onCompleted: selecionar(pagina.args[faceta.modelData] || "")
+                                onEscolhido: function(v) { pagina.mudar(faceta.modelData, v) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------- Capas ----------------
+        ScrollView {
+            id: areaGrade
+            visible: pagina.vista === "grid" && pagina.dados.games.length > 0
+            anchors.top: topo.bottom
+            anchors.topMargin: 18
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.rightMargin: -14
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            GridView {
+                id: grade
+                clip: true
+                readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
+                cellWidth: Math.floor(width / colunas)
+                cellHeight: Math.round((cellWidth - 22) * 1.5) + 86
+                model: pagina.vista === "grid" ? pagina.dados.games : []
+                boundsBehavior: Flickable.StopAtBounds
+                reuseItems: true
+                cacheBuffer: 800
+                delegate: Item {
+                    id: cartao
+                    required property var modelData
+                    width: grade.cellWidth
+                    height: grade.cellHeight
+                    readonly property int largura: width - 22
+                    readonly property bool naFila: modelData.status === "backlog" || modelData.status === "wishlist"
+                    HoverHandler { id: sobre }
+                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: rapido.abrir(cartao.modelData, capa) }
+                    Item {
+                        id: corpo
+                        width: cartao.largura
+                        height: parent.height - 22
+                        y: sobre.hovered ? -3 : 0
+                        Behavior on y { NumberAnimation { duration: 120 } }
+                        Capa {
+                            id: capa
+                            width: parent.width
+                            height: Math.round(width * 1.5)
+                            url: cartao.modelData.cover
+                            nome: cartao.modelData.name
+                            detalhe: cartao.modelData.console
+                            corBase: cartao.modelData.consoleColor || Tema.surface3
+                            cem: cartao.modelData.hundred
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Tema.raio
+                                color: "transparent"
+                                border.width: 2
+                                border.color: Tema.accent
+                                visible: sobre.hovered
+                                opacity: .8
+                            }
+                            // lugar na fila "Próximos"
+                            Rectangle {
+                                visible: cartao.modelData.queuePos > 0
+                                anchors.left: parent.left
+                                anchors.bottom: parent.bottom
+                                anchors.margins: 8
+                                height: 24
+                                width: linhaFila.implicitWidth + 16
+                                radius: 12
+                                color: Tema.accent
+                                Row {
+                                    id: linhaFila
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Icone { nome: "list-ordered"; cor: Tema.accentInk; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { text: cartao.modelData.queuePos + "º"; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: 12
+                                           font.weight: Font.ExtraBold; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                            }
+                            Botao {
+                                visible: sobre.hovered
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.margins: 8
+                                compacto: true
+                                icone: "ellipsis"
+                                dica: "Ações rápidas"
+                                onClicked: rapido.abrir(cartao.modelData, this)
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: capa
+                            z: -1
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Nav.openGame(cartao.modelData.id)
+                        }
+                        Rotulo {
+                            id: nomeJogo
+                            anchors.top: capa.bottom
+                            anchors.topMargin: 10
+                            width: parent.width
+                            text: cartao.modelData.name
+                            font.weight: Font.Bold
+                            font.pixelSize: 15
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.openGame(cartao.modelData.id) }
+                        }
+                        RowLayout {
+                            anchors.top: nomeJogo.bottom
+                            anchors.topMargin: 5
+                            width: parent.width
+                            spacing: 6
+                            Rectangle { width: 8; height: 8; radius: 4; color: Tema.statusColor(cartao.modelData.status) }
+                            Rotulo {
+                                text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
+                                font.pixelSize: 13; color: Tema.text2; Layout.maximumWidth: implicitWidth
+                            }
+                            Rotulo {
+                                text: pagina.aba === "" ? cartao.modelData.console : (cartao.modelData.console ? cartao.modelData.genre : "")
+                                fraco: true; font.pixelSize: 13; Layout.fillWidth: true
+                            }
+                            Icone { visible: cartao.naFila && cartao.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 14 }
+                            Icone { visible: cartao.naFila && cartao.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 14 }
+                            Rotulo {
+                                visible: cartao.modelData.estimate !== "" && !cartao.modelData.score
+                                text: cartao.modelData.estimate
+                                font.pixelSize: 12; font.weight: Font.DemiBold; color: Tema.text2
+                            }
+                            Etiqueta2 {
+                                texto: cartao.modelData.score ? String(cartao.modelData.score) : ""
+                                fundo: cartao.modelData.scoreColor || Tema.surface3
+                                tinta: cartao.modelData.scoreInk || Tema.text
+                                pequena: true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------- Tabela ----------------
+        ScrollView {
+            id: areaTabela
+            visible: pagina.vista === "table" && pagina.dados.games.length > 0
+            anchors.top: topo.bottom
+            anchors.topMargin: 18
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.rightMargin: -14
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ListView {
+                id: tabela
+                clip: true
+                model: pagina.vista === "table" ? pagina.dados.games : []
+                boundsBehavior: Flickable.StopAtBounds
+                headerPositioning: ListView.OverlayHeader
+                readonly property int util: width - 14
+                readonly property bool compacta: util < 1010
+                // colunas da aba atual: a fila mostra duração e vontade no lugar de nota, tempo e término
+                readonly property var colunas: {
+                    var c = [{ key: "name", label: "Jogo", w: 0 }]
+                    if (pagina.aba === "") c.push({ key: "status", label: "Situação", w: compacta ? 118 : 134 })
+                    c.push({ key: "console", label: "Console", w: compacta ? 112 : 128 })
+                    c.push({ key: "genre", label: "Gênero", w: compacta ? 160 : 200 })
+                    if (pagina.abaFila) {
+                        c.push({ key: "estimate", label: "Duração", w: 100 })
+                        c.push({ key: "interest", label: "Vontade", w: 138, sort: "priority" })
+                    } else {
+                        c.push({ key: "score", label: "Nota", w: 62 })
+                        c.push({ key: "playtime", label: "Tempo", w: compacta ? 96 : 108 })
+                        c.push({ key: "finished", label: "Término", w: 104 })
+                    }
+                    return c
+                }
+                readonly property var larguras: {
+                    var m = {}, fixas = 0
+                    colunas.forEach(function(c) { m[c.key] = c.w; fixas += c.w })
+                    m.name = Math.max(170, util - fixas - 56)
+                    return m
+                }
+                header: Rectangle {
+                    width: tabela.width
+                    height: 40
+                    z: 3
+                    color: Tema.bg
+                    Rectangle { anchors.bottom: parent.bottom; width: tabela.util; height: 1; color: Tema.line }
+                    Row {
+                        x: 56
+                        height: parent.height
+                        Repeater {
+                            model: tabela.colunas
+                            Item {
+                                id: cab
+                                required property var modelData
+                                readonly property string chave: modelData.sort || modelData.key
+                                width: tabela.larguras[modelData.key]
+                                height: parent.height
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 4
+                                    Text {
+                                        text: cab.modelData.label
+                                        color: pagina.dados.sort === cab.chave ? Tema.accent : Tema.muted
+                                        font.family: Tema.fonte; font.pixelSize: 13; font.weight: Font.Bold
+                                    }
+                                    Icone {
+                                        visible: pagina.dados.sort === cab.chave
+                                        nome: "chevron-down"
+                                        rotation: pagina.dados.desc ? 0 : 180
+                                        cor: Tema.accent; tamanho: 14
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.ordenarPor(cab.chave) }
+                            }
+                        }
+                    }
+                }
+                delegate: Rectangle {
+                    id: linha
+                    required property var modelData
+                    required property int index
+                    width: tabela.util
+                    height: 60
+                    color: areaLinha.containsMouse ? Tema.surface : "transparent"
+                    radius: 8
+                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line; opacity: .6 }
+                    MouseArea {
+                        id: areaLinha
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: function(m) { if (m.button === Qt.RightButton) rapido.abrir(linha.modelData, miniCapa); else Nav.openGame(linha.modelData.id) }
+                    }
+                    Capa {
+                        id: miniCapa
+                        x: 8; y: 6; width: 32; height: 48; raio: 5
+                        url: linha.modelData.cover; nome: ""; corBase: linha.modelData.consoleColor || Tema.surface3
+                    }
+                    Row {
+                        x: 56
+                        height: parent.height
+                        Item {
+                            width: tabela.larguras.name; height: parent.height
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 8
+                                width: parent.width - 14
+                                Rotulo {
+                                    text: linha.modelData.name; font.weight: Font.DemiBold
+                                    width: Math.min(implicitWidth, parent.width - (selo.visible ? selo.width + 8 : 0) - (lugar.visible ? lugar.width + 8 : 0))
+                                }
+                                Selo { id: selo; visible: linha.modelData.hundred; anchors.verticalCenter: parent.verticalCenter }
+                                Rectangle {
+                                    id: lugar
+                                    visible: linha.modelData.queuePos > 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: textoLugar.implicitWidth + 14; height: 20; radius: 10
+                                    color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
+                                    Text { id: textoLugar; anchors.centerIn: parent; text: linha.modelData.queuePos + "º dos próximos"; color: Tema.accent
+                                           font.family: Tema.fonte; font.pixelSize: 11; font.weight: Font.Bold }
+                                }
+                            }
+                        }
+                        Item {
+                            visible: pagina.aba === ""
+                            width: tabela.larguras.status || 0; height: parent.height
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter; spacing: 7
+                                Rectangle { width: 8; height: 8; radius: 4; color: Tema.statusColor(linha.modelData.status); anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { text: linha.modelData.statusLabel; font.pixelSize: 14; color: Tema.text2 }
+                            }
+                        }
+                        Item {
+                            width: tabela.larguras.console; height: parent.height
+                            Etiqueta2 { anchors.verticalCenter: parent.verticalCenter; texto: linha.modelData.console; pequena: true
+                                        fundo: linha.modelData.consoleColor || Tema.surface3; tinta: app.inkOn(linha.modelData.consoleColor) }
+                        }
+                        Item {
+                            width: tabela.larguras.genre; height: parent.height
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 10; font.pixelSize: 14; color: Tema.text2
+                                     text: linha.modelData.genre + (linha.modelData.subgenre ? " › " + linha.modelData.subgenre : "") }
+                        }
+                        Item {
+                            visible: pagina.abaFila
+                            width: tabela.larguras.estimate || 0; height: parent.height
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.estimate; font.pixelSize: 14; color: Tema.text2 }
+                        }
+                        Item {
+                            visible: pagina.abaFila
+                            width: tabela.larguras.interest || 0; height: parent.height
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                Icone { visible: linha.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
+                                Icone { visible: linha.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 15; anchors.verticalCenter: parent.verticalCenter }
+                                Rotulo { font.pixelSize: 14; color: linha.modelData.interest === "" ? Tema.muted : Tema.text2
+                                         text: linha.modelData.interest === "high" ? "Quero muito" : (linha.modelData.interest === "someday" ? "Talvez um dia" : "Quero jogar") }
+                            }
+                        }
+                        Item {
+                            visible: !pagina.abaFila
+                            width: tabela.larguras.score || 0; height: parent.height
+                            Etiqueta2 { anchors.verticalCenter: parent.verticalCenter; texto: linha.modelData.score ? String(linha.modelData.score) : ""
+                                        fundo: linha.modelData.scoreColor || Tema.surface3; tinta: linha.modelData.scoreInk || Tema.text }
+                        }
+                        Item {
+                            visible: !pagina.abaFila
+                            width: tabela.larguras.playtime || 0; height: parent.height
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 14; color: Tema.text2
+                                     text: linha.modelData.playtime || (linha.modelData.status === "playing" ? linha.modelData.estimate : "") }
+                        }
+                        Item {
+                            visible: !pagina.abaFila
+                            width: tabela.larguras.finished || 0; height: parent.height
+                            Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.finished; font.pixelSize: 14; color: Tema.text2 }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------- Vazio ----------------
+        ColumnLayout {
+            visible: pagina.dados.games.length === 0
+            anchors.top: topo.bottom
+            anchors.topMargin: 60
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(560, parent.width)
+            spacing: 14
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                width: 72; height: 72; radius: 36
+                color: Tema.surface2
+                Icone { anchors.centerIn: parent; nome: pagina.dados.total === 0 ? "gamepad-2" : (pagina.dados.filtered ? "search" : "bookmark"); cor: Tema.accent; tamanho: 32 }
+            }
+            Rotulo {
+                Layout.alignment: Qt.AlignHCenter
+                titulo: true
+                font.pixelSize: 22
+                font.weight: Font.Bold
+                text: pagina.dados.total === 0 ? "Sua biblioteca está vazia"
+                     : (pagina.dados.filtered ? "Nenhum jogo com esses filtros"
+                        : "Nenhum jogo em " + (pagina.nomesSituacao[pagina.aba] || "") + " ainda")
+            }
+            Rotulo {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                fraco: true
+                text: pagina.dados.total === 0
+                      ? "Adicione o primeiro jogo, restaure uma cópia de segurança (.zip) ou importe a sua planilha."
+                      : (pagina.dados.filtered ? "Tire algum filtro para ver mais jogos."
+                         : (pagina.abaFila ? "Guarde aqui os jogos que você ainda vai jogar. Os mais esperados podem ir para os Próximos."
+                                           : "Quando você adicionar um jogo nessa situação, ele aparece aqui."))
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 6
+                spacing: 10
+                Botao {
+                    visible: !pagina.dados.filtered
+                    text: pagina.dados.total === 0 ? "Adicionar o primeiro jogo" : "Adicionar em " + (pagina.nomesSituacao[pagina.aba] || "")
+                    icone: "plus"
+                    tipo: "primario"
+                    onClicked: Nav.go("add", { status: pagina.aba })
+                }
+                Botao { visible: !!pagina.dados.filtered; text: "Limpar filtros"; tipo: "primario"; onClicked: pagina.limparFiltros() }
+                Botao { visible: pagina.dados.total === 0; text: "Restaurar cópia de segurança"; icone: "archive"; onClicked: Nav.go("settings", { aba: "dados" }) }
+                Botao { visible: pagina.dados.total === 0; text: "Importar planilha"; icone: "file-spreadsheet"; onClicked: Nav.go("settings", { aba: "dados", abrir: "avancado" }) }
+            }
+        }
+    }
+
+    AcoesRapidas { id: rapido }
+}

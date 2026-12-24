@@ -1,0 +1,54 @@
+pragma Singleton
+import QtQuick
+
+// Navegação entre as telas e pedidos que qualquer tela pode fazer à janela.
+QtObject {
+    id: nav
+    property string page: "home"        // home, library, game, add, diary, stats, favorites, settings
+    property var params: ({})
+    property var history: []
+    property var libraryArgs: ({})       // filtros e ordem da Biblioteca (também usados no Anterior/Próximo)
+    property real libraryScroll: 0       // onde a Biblioteca estava rolada (para voltar no mesmo lugar)
+    property string inicio: "home"       // tela inicial escolhida em Ajustes
+
+    signal toast(string kind, string text)
+    signal focusSearch()
+    signal askFinish(int id)             // abrir a janela "Zerei"
+    signal askSuggest()                  // abrir "O que jogar agora"
+    signal pasteCover()                  // Ctrl+V com uma imagem copiada, vindo de um campo de texto
+
+    function go(page, params) {
+        var h = history.slice()
+        h.push({ page: nav.page, params: nav.params })
+        if (h.length > 30) h.shift()
+        history = h
+        nav.params = params || {}
+        nav.page = page
+    }
+    function replace(page, params) {
+        nav.params = params || {}
+        nav.page = page
+    }
+    function back() {
+        if (history.length === 0) { replace(inicio, {}); return }
+        var h = history.slice()
+        var last = h.pop()
+        history = h
+        nav.params = last.params
+        nav.page = last.page
+    }
+    function openGame(id) { go("game", { id: id }) }
+    function setLibraryArg(name, value) {
+        var a = Object.assign({}, libraryArgs)
+        if (value === undefined || value === null || value === "") delete a[name]; else a[name] = value
+        if (name === "genre") delete a.sub
+        libraryScroll = 0
+        libraryArgs = a
+    }
+    // abre a Biblioteca já filtrada (ex.: "Ver todos" dos zerados)
+    function openLibrary(args) {
+        libraryScroll = 0
+        libraryArgs = args || {}
+        go("library", {})
+    }
+}
