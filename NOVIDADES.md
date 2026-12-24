@@ -13,6 +13,8 @@
   automática, tamanho da janela e últimas pastas usadas.
 - **Com o disco cheio, o aplicativo não abria,** e a cópia do dia podia ficar vazia. Agora ele abre,
   avisa, e só conta como cópia do dia um arquivo que presta.
+- **Cópia boa aparecia como danificada** quando o problema era o disco cheio. Agora a mensagem diz o
+  motivo certo, e o espaço livre é conferido antes de começar.
 
 ## Consertos (o que estava errado na 6.0)
 

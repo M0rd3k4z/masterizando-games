@@ -14,6 +14,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
+import erros
 import store
 
 DB_NAME = "backlog.db"
@@ -22,6 +23,7 @@ SAFE_COVER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(?:jpe?g|png|webp|g
 MAX_DB_BYTES = 2 * 1024 ** 3
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_MEMBERS = 50_000
+SPACE_MARGIN = 10 * 1024 * 1024      # folga ao conferir o espaço livre
 COMPUTER_SETTINGS = ("auto_backup_on", "auto_backup_dir", "auto_backup_last", "last_zip_backup", "ui_window")
 README = """Cópia de segurança do Backlog Local
 ===================================
@@ -120,8 +122,19 @@ def _member_kind(name: str):
     return None, None
 
 
-def unpack_zip(source, work_dir: Path) -> dict:
-    """Extrai banco e capas de uma cópia .zip para `work_dir` (só o que for reconhecido)."""
+def _check_space(folder, needed) -> None:
+    """Para antes de começar quando se vê que não vai caber."""
+    short = needed + SPACE_MARGIN - shutil.disk_usage(folder).free
+    if short > 0:
+        raise BackupError(f"Não há espaço no disco para restaurar: faltam cerca de {max(1, round(short / 1024 ** 2))} MB. "
+                          "A cópia não está danificada, e a sua biblioteca continua como estava.")
+
+
+def unpack_zip(source, work_dir: Path, extra_space=0) -> dict:
+    """Extrai banco e capas de uma cópia .zip para `work_dir` (só o que for reconhecido).
+
+    extra_space: quantos bytes quem chama ainda vai gravar no mesmo disco.
+    """
     try:
         zf = zipfile.ZipFile(source)
     except zipfile.BadZipFile:
@@ -143,6 +156,8 @@ def unpack_zip(source, work_dir: Path) -> dict:
             raise BackupError("Não encontrei o arquivo backlog.db dentro desse .zip.")
         if db_member.file_size > MAX_DB_BYTES:
             raise BackupError("O banco dessa cópia é grande demais.")
+        # o banco é gravado duas vezes: extraído e, depois, preparado para a troca
+        _check_space(work_dir, db_member.file_size * 2 + sum(i.file_size for i, _ in covers) + extra_space)
         db_path = work_dir / DB_NAME
         try:
             with zf.open(db_member) as src, open(db_path, "wb") as dst:
@@ -154,7 +169,11 @@ def unpack_zip(source, work_dir: Path) -> dict:
                     data = src.read(MAX_COVER_BYTES + 1)
                 if len(data) <= MAX_COVER_BYTES and is_image(data[:16]):
                     (cover_dir / base).write_bytes(data)
-        except (zipfile.BadZipFile, OSError, EOFError):
+        except (zipfile.BadZipFile, zlib.error, OSError, EOFError) as exc:
+            reason = erros.explicar(exc)
+            if reason:        # o problema é do disco, e não da cópia
+                raise BackupError(f"Não consegui abrir a cópia: {reason}. Isso não quer dizer que ela esteja "
+                                  "danificada, e a sua biblioteca continua como estava.") from None
             raise BackupError("Esse arquivo .zip está danificado ou incompleto.") from None
     return {"db": db_path, "covers": cover_dir}
 
