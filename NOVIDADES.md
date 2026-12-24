@@ -39,6 +39,8 @@
   primeiro ano de verdade), e um ano só com rejogadas ou abandonos também aparece.
 - **Retrospectiva:** as barras dos meses e os quadros de números têm todos a mesma largura, e meses
   empatados aparecem juntos como os mais intensos.
+- **Erros em inglês:** casos como disco cheio, falta de permissão e cópia com senha têm agora uma
+  explicação em português.
 
 ## Consertos (o que estava errado na 6.0)
 

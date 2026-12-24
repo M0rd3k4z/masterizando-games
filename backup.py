@@ -152,6 +152,9 @@ def unpack_zip(source, work_dir: Path, extra_space=0) -> dict:
                 db_member = info
             elif kind == "cover" and info.file_size <= MAX_COVER_BYTES:
                 covers.append((info, base))
+        if any(info.flag_bits & 0x1 for info in members):
+            raise BackupError("Esse .zip tem senha, e o aplicativo não abre cópias com senha. "
+                              "Descompacte com a senha e restaure o arquivo backlog.db ou um .zip sem senha.")
         if db_member is None:
             raise BackupError("Não encontrei o arquivo backlog.db dentro desse .zip.")
         if db_member.file_size > MAX_DB_BYTES:
@@ -169,6 +172,9 @@ def unpack_zip(source, work_dir: Path, extra_space=0) -> dict:
                     data = src.read(MAX_COVER_BYTES + 1)
                 if len(data) <= MAX_COVER_BYTES and is_image(data[:16]):
                     (cover_dir / base).write_bytes(data)
+        except NotImplementedError:
+            raise BackupError("Esse .zip foi compactado de um jeito que o aplicativo não abre. "
+                              "Use o arquivo original, feito pelo Backlog Local.") from None
         except (zipfile.BadZipFile, zlib.error, OSError, EOFError) as exc:
             reason = erros.explicar(exc)
             if reason:        # o problema é do disco, e não da cópia

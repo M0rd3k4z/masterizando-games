@@ -35,16 +35,22 @@ COVER_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 IMAGE_FILTER = "Imagens (*.jpg *.jpeg *.png *.webp *.gif)"
 
 
+# Erros com mensagem do próprio app, em português. Os parecidos (UnicodeError...) vêm do Python, em inglês.
+OWN_MESSAGES = (ValueError, backup.BackupError)
+
+
 def _safe(fn):
-    """Transforma ValueError em {"error": ...} e registra erros inesperados no log."""
+    """Transforma ValueError em {"error": ...}; os inesperados vão para o log, com um texto em português na tela."""
     def wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
-        except ValueError as exc:
-            return {"error": str(exc)}
         except Exception as exc:  # noqa: BLE001 - a tela precisa de uma resposta, não de um travamento
+            if type(exc) in OWN_MESSAGES:
+                return {"error": str(exc)}
             log.exception("Erro em %s", fn.__name__)
-            return {"error": f"Algo deu errado: {exc}"}
+            reason = erros.explicar(exc)
+            return {"error": f"Não consegui fazer isso: {reason}." if reason else
+                    "Algo deu errado. Tente de novo; se continuar, o motivo está no registro (backlog.log)."}
     wrapper.__name__ = fn.__name__
     return wrapper
 
@@ -357,7 +363,7 @@ class Ponte(QObject):
                 done = self.svc.auto_backup_if_due()
             except Exception as exc:  # noqa: BLE001 - a pessoa precisa saber que está sem a cópia da semana
                 log.exception("A cópia automática falhou")
-                reason = str(exc) if type(exc) in (ValueError, backup.BackupError) else erros.explicar(exc)
+                reason = str(exc) if type(exc) in OWN_MESSAGES else erros.explicar(exc)
                 self.notice.emit("error", "A cópia automática da semana não foi feita"
                                  + (f": {reason.rstrip('.')}" if reason else "")
                                  + ". O aplicativo tenta de novo na próxima vez que abrir.",
@@ -960,7 +966,9 @@ class Ponte(QObject):
                 desktop.remove_menu_entry()
                 self.notice.emit("ok", "Atalho removido do menu de aplicativos.", "", "")
         except (OSError, RuntimeError) as exc:
-            raise ValueError(f"Não consegui mexer no atalho: {exc}") from None
+            reason = str(exc) if isinstance(exc, RuntimeError) else erros.explicar(exc)
+            log.warning("Atalho do menu: %s", exc)
+            raise ValueError(f"Não consegui mexer no atalho: {reason or 'o motivo está no registro (backlog.log)'}") from None
         return {}
 
     @Slot(bool, result="QVariant")
