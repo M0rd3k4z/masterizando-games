@@ -45,6 +45,8 @@
   imagem grande demais aparece com o motivo certo, e uma falha no meio mostra o que entrou e o que faltou.
 - **Aviso errado de “versão anterior aberta”** quando o aplicativo estava só travado. O texto novo serve
   para os dois casos.
+- **Sobras de uma restauração interrompida** ficavam no disco para sempre. Agora são apagadas quando o
+  aplicativo abre.
 
 ## Consertos (o que estava errado na 6.0)
 

@@ -108,12 +108,17 @@ def image_extension(head: bytes):
     return None
 
 
-def _clean_old_files(folder, pattern, max_age=86400):
+def _clean_old_files(folder, pattern, max_age=86400, folders=False):
+    """Apaga arquivos antigos com esse nome (e pastas, quando `folders`). Atalhos nunca são seguidos."""
     limit = time.time() - max_age
     for old in Path(folder).glob(pattern):
         try:
-            if old.is_file() and old.stat().st_mtime < limit:
+            if old.lstat().st_mtime >= limit:
+                continue
+            if old.is_symlink() or old.is_file():
                 old.unlink()
+            elif folders and old.is_dir():
+                shutil.rmtree(old, ignore_errors=True)
         except OSError:
             pass
 
@@ -146,7 +151,11 @@ class Servico:
         with self.db() as db:
             self._remove_cover_files(db, store.purge_trash(db))
             db.commit()
-        _clean_old_files(self.tmp_dir, "*", max_age=3600)
+        # Sobras de uma cópia ou restauração interrompida (queda de energia, app fechado à força)
+        _clean_old_files(self.tmp_dir, "*", max_age=3600, folders=True)
+        for folder in (self.data_dir, self.covers_dir):
+            _clean_old_files(folder, ".restaurando-*", max_age=3600)
+        _clean_old_files(self.backups_dir, f".backlog-*{PART_SUFFIX}*", max_age=3600)
         _clean_old_files(self.import_dir, "*.xlsx")
 
     # ------------------------------------------------------------------
@@ -1761,6 +1770,7 @@ class Servico:
         dest = Path(folder) / f"{AUTO_BACKUP_PREFIX}{date.today().isoformat()}.zip"
         self.make_backup(dest, remember=False)
         self.set_setting("auto_backup_last", date.today().isoformat())
+        _clean_old_files(folder, "." + "[0-9a-f]" * 32 + PART_SUFFIX)      # gravação interrompida em outro dia
         # Arquivos estragados não contam: senão empurrariam as cópias boas para fora.
         good = [p for p in sorted(Path(folder).glob(AUTO_BACKUP_PREFIX + "*.zip")) if zipfile.is_zipfile(p)]
         for old in good[:-AUTO_BACKUP_KEEP]:
