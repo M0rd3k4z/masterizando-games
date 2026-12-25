@@ -1,4 +1,4 @@
-# Próxima versão (ainda não publicada)
+# Novidades do Zerei 1.2
 
 - **Zerei para Windows 10 e 11:** um instalador que não pede senha de administrador. A cópia de segurança (.zip) feita no
   Linux abre no Windows, e a do Windows abre no Linux.
