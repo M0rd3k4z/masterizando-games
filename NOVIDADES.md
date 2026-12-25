@@ -1,3 +1,8 @@
+# Próxima versão (ainda não publicada)
+
+- **Capa nítida na TV do Início (cara Retrô):** antes ela era refeita em pixel art e virava um borrão. Agora aparece com
+  a qualidade normal, com linhas de TV antiga, e o corte mostra a parte de cima da capa.
+
 # Novidades do Zerei 1.3
 
 - **Zerei em Flatpak:** um segundo jeito de instalar no Linux, em que o próprio sistema bloqueia a internet do

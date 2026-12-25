@@ -145,3 +145,22 @@ def test_canto_da_imagem_e_cortado_e_liso(tmp_path):
     assert borda                                                       # meios-tons na diagonal, sem degraus
     inteira = ponte.CoverProvider(tmp_path).requestImage("0/0/a.png", None, QSize(200, 100))
     assert inteira.pixelColor(199, 99) == QColor("#c03060")
+
+
+def test_foco_escolhe_a_parte_de_cima_da_capa(tmp_path):
+    """Capa em pé num lugar deitado: sem pedir nada aparece o meio; com foco 0, o topo."""
+    from PySide6.QtCore import QSize
+    from PySide6.QtGui import QColor, QImage
+
+    import ponte
+    faixas = QImage(100, 300, QImage.Format.Format_RGB32)
+    cores = ("#c03030", "#30c030", "#3030c0")
+    for y in range(300):
+        for x in range(100):
+            faixas.setPixelColor(x, y, QColor(cores[y // 100]))
+    faixas.save(str(tmp_path / "a.png"))
+
+    def meio(fim):
+        return ponte.CoverProvider(tmp_path).requestImage("0/0/a.png" + fim, None, QSize(100, 100)).pixelColor(50, 50).name()
+    assert [meio(f) for f in ("?foco=0", "", "?foco=1", "?foco=9")] == [cores[0], cores[1], cores[2], cores[2]]
+    assert ponte.CoverProvider(tmp_path).requestImage("0/0/a.png?foco=x", None, QSize(100, 100)).isNull()
