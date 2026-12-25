@@ -16,12 +16,12 @@ pytestmark = pytest.mark.telas
 
 
 @pytest.fixture
-def aberto(tmp_path):
+def aberto():
     """Um app de mentira, noutro processo, que aceita a conversa e responde o que for pedido (ou nada)."""
     processos = []
 
     def abrir(resposta):
-        nome = f"zerei-teste-{os.getpid()}-{tmp_path.name}-{len(processos)}"
+        nome = f"zt-{os.getpid()}-{time.monotonic_ns() % 10**8}"        # curto: o endereço inteiro tem limite
         codigo = ("import sys, time\n"
                   "from PySide6.QtCore import QCoreApplication\n"
                   "from PySide6.QtNetwork import QLocalServer\n"

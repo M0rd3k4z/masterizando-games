@@ -8,11 +8,12 @@
 set -eu
 RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 MONTADA=$(readlink -f "$1"); RODAS=$(readlink -f "$2")
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$RAIZ/build"        # fora do /tmp: o do Flatpak só existe na memória, e ali o Zerei não aceita guardar dados
+T=$(mktemp -d "$RAIZ/build/t.XXXX"); trap 'rm -rf "$T"' EXIT
 cp -r "$MONTADA/files/app" "$T/app"
 cp -r "$RAIZ/testes" "$RAIZ/pytest.ini" "$T/app/"
 rm -f "$T/app/testes/test_montagem.py" "$T/app/testes/test_ferramentas.py"        # a montagem não vai no pacote
-mkdir "$T/extra"
+mkdir "$T/extra" "$T/t"
 "${PYTHON:-python3}" - "$RODAS"/PySide6_Essentials-*.whl "$T/extra" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as roda:
@@ -29,7 +30,7 @@ for nome in ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments"
 shutil.copy(importlib.import_module("py").__file__, sys.argv[1])        # py.py, que vem com o pytest
 PY
 for parte in 1 2 3; do
-    flatpak build --filesystem="$T" --env=PYTHONPATH="$T/extra:$T/pytest" --env=PYTHONDONTWRITEBYTECODE=1 \
+    flatpak build --filesystem="$T" --env=PYTHONPATH="$T/extra:$T/pytest" --env=PYTHONDONTWRITEBYTECODE=1 --env=TMPDIR="$T/t" \
         --env=LD_LIBRARY_PATH="/app/lib:$T/extra:/app/python/lib/python3.13/site-packages/PySide6/Qt/lib" --env=BACKLOG_PARTE=$parte/3 "$MONTADA" \
         sh -c "cd '$T/app' && exec /app/python/bin/python3 -m pytest -q --tb=short" > "$T/$parte.txt" 2>&1 &
     P[$parte]=$!
