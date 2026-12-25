@@ -99,11 +99,15 @@ def remove_menu_entry() -> None:
         _refresh_menus(desktop_file().parent)
 
 
-def refresh_menu_entry() -> None:
-    """Se o .AppImage mudou de lugar ou o aplicativo mudou de nome, o atalho acompanha."""
+def refresh_menu_entry(icon_source: Path) -> None:
+    """Se o .AppImage mudou de lugar, ou o aplicativo mudou de nome ou de ícone, o atalho acompanha."""
     target = appimage_path()
     if target is None or not menu_entry_installed():
         return
+    icon = icon_file()
+    if not icon.is_file() or icon.read_bytes() != icon_source.read_bytes():
+        icon.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icon_source, icon)
     text = desktop_file().read_text("utf-8", "replace")
     wanted = {"Exec=": f"Exec={_quote_exec(target)}", "Name=": f"Name={APP_NAME}"}
     lines = [wanted.get(line[:5], line) for line in text.splitlines()]

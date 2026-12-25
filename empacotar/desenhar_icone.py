@@ -1,0 +1,98 @@
+"""Desenha o ícone do Zerei: um Z metade retrô, metade futurista (só para quem mexe no projeto).
+
+Uso: python empacotar/desenhar_icone.py
+O desenho é feito numa grade de 32 x 32 e gravado em recursos/icon.svg e recursos/icon-256.png.
+"""
+from pathlib import Path
+
+PASTA = Path(__file__).resolve().parent.parent / "recursos"
+GRADE, PONTO = 32, 16                                    # 32 x 32 pontos de 16: o desenho tem 512 de lado
+CEU = ["#24123c", "#43194f", "#6a2058", "#97305a", "#c94a56", "#ee7350"]
+TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+CANTOS = (5, 3, 2, 1, 1)                                 # pontos que faltam em cada linha dos cantos
+
+
+def retro():
+    """Os pontos do lado retrô: fim de tarde, sombra e Z creme."""
+    pontos = {}
+    for y in range(GRADE):
+        altura = y / GRADE * (len(CEU) - 1)
+        cor = int(altura)
+        for x in range(GRADE):
+            seguinte = (altura - cor) * 16 > TRAMA[y % 4 * 4 + x % 4] + .5
+            pontos[x, y] = CEU[cor + seguinte]
+    for desvio, cor in ((1, "#1a1024"), (0, "#ffeed6")):
+        for linha in range(17):
+            perna = 5 <= linha < 12
+            comeco = round(9 * (1 - (linha - 4.5) / 7)) if perna else 0
+            for x in range(comeco, comeco + 7 if perna else 16):
+                pontos[8 + desvio + x, 7 + desvio + linha] = cor
+    for y, faltam in enumerate(CANTOS):
+        for x in range(faltam):
+            for canto in ((x, y), (31 - x, y), (x, 31 - y), (31 - x, 31 - y)):
+                pontos.pop(canto, None)
+    return pontos
+
+
+def divisa(y):
+    """Onde a linha inclinada que separa os dois lados passa, em cada altura."""
+    return 196 + 120 * y / 512
+
+
+def so_a_direita(forma, folga):
+    """Corta a forma na divisa. Nem todo programa de imagem entende recorte em SVG, então o corte já vai feito."""
+    saida = []
+    for (xa, ya), (xb, yb) in zip(forma[-1:] + forma[:-1], forma, strict=True):
+        a, b = xa - divisa(ya) - folga, xb - divisa(yb) - folga
+        if (a >= 0) != (b >= 0):
+            parte = a / (a - b)
+            saida.append((xa + (xb - xa) * parte, ya + (yb - ya) * parte))
+        if b >= 0:
+            saida.append((xb, yb))
+    return saida
+
+
+def poligono(forma, cor):
+    return f'<polygon points="{" ".join(f"{x:.4g},{y:.4g}" for x, y in forma)}" fill="{cor}"/>'
+
+
+def svg():
+    quadros = []
+    pontos = {(x, y): cor for (x, y), cor in retro().items() if x * PONTO < divisa((y + 1) * PONTO)}
+    for y in range(GRADE):
+        x = 0
+        while x < GRADE:                                 # pontos vizinhos da mesma cor viram um retângulo só
+            cor, inicio = pontos.get((x, y)), x
+            while x < GRADE and pontos.get((x, y)) == cor:
+                x += 1
+            if cor:
+                quadros.append(f'<rect x="{inicio * PONTO}" y="{y * PONTO}" width="{(x - inicio) * PONTO}" '
+                               f'height="{PONTO}" fill="{cor}"/>')
+    z = [(128, 112), (384, 112), (384, 192), (240, 304), (384, 304), (384, 340), (340, 384), (128, 384), (128, 304),
+         (272, 192), (128, 192)]
+    borda = 9.25
+    return "\n".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">',
+        '<g shape-rendering="crispEdges">', *quadros, "</g>",
+        poligono([(196, 0), (512, 0), (512, 394), (394, 512), (316, 512)], "#fcee0a"),
+        poligono([(divisa(9) + borda, 9), (503, 9), (503, 390.3), (390.3, 503), (divisa(503) + borda, 503)], "#0b0a0d"),
+        poligono(so_a_direita([(x + 14, y) for x, y in z], borda), "#ff2e4e"),
+        poligono(so_a_direita(z, 0), "#fcee0a"),
+        "</svg>", ""])
+
+
+if __name__ == "__main__":
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+
+    (PASTA / "icon.svg").write_text(svg(), encoding="utf-8")
+    grande = QImage(1024, 1024, QImage.Format.Format_ARGB32_Premultiplied)
+    grande.fill(Qt.GlobalColor.transparent)
+    pintor = QPainter(grande)
+    pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+    QSvgRenderer(str(PASTA / "icon.svg")).render(pintor)
+    pintor.end()
+    pequeno = grande.scaled(256, 256, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    pequeno.save(str(PASTA / "icon-256.png"), "PNG", 0)
+    print("icon.svg", (PASTA / "icon.svg").stat().st_size, "icon-256.png", (PASTA / "icon-256.png").stat().st_size)

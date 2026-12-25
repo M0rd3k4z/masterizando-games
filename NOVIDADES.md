@@ -1,3 +1,8 @@
+# Ainda não publicado
+
+- **Ícone novo:** um Z metade retrô, metade futurista. Quem já tem o Zerei no menu recebe o ícone sozinho, na primeira
+  vez que abrir a versão nova.
+
 # Novidades do Zerei 1.1
 
 - **Duas caras:** **Retrô**, em pixel art, com uma cena no Início em que o seu jogo aparece na TV (de dia é fim de tarde,

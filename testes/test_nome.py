@@ -27,9 +27,37 @@ def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
     atalho.parent.mkdir()
     atalho.write_text("[Desktop Entry]\nName=Backlog Local\nGenericName=Diário de jogos\n"
                       'Exec="/antigo/BacklogLocal-x86_64.AppImage"\nX-BacklogLocal=1\n', "utf-8")
-    desktop.refresh_menu_entry()
+    icone, novo_icone = desktop.icon_file(), RAIZ / "recursos" / "icon-256.png"
+    icone.parent.mkdir(parents=True)
+    icone.write_bytes(b"icone de antes")
+    desktop.refresh_menu_entry(novo_icone)
+    assert icone.read_bytes() == novo_icone.read_bytes()
     assert atalho.read_text("utf-8") == ("[Desktop Entry]\nName=Zerei\nGenericName=Diário de jogos\n"
                                          f'Exec="{novo}"\nX-BacklogLocal=1\n')
+
+
+def test_sem_atalho_no_menu_nada_e_criado(monkeypatch, tmp_path):
+    aplicativo = tmp_path / "Zerei-x86_64.AppImage"
+    aplicativo.write_bytes(b"x")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "dados"))
+    monkeypatch.setenv("APPIMAGE", str(aplicativo))
+    desktop.refresh_menu_entry(RAIZ / "recursos" / "icon-256.png")
+    assert list(tmp_path.iterdir()) == [aplicativo]
+
+
+@pytest.mark.skipif(not (RAIZ / "empacotar").exists(), reason="o desenhista não vai dentro do AppImage")
+def test_icone_e_o_do_desenho():
+    from PySide6.QtGui import QColor, QImage
+    sys.path.insert(0, str(RAIZ / "empacotar"))
+    try:
+        import desenhar_icone
+    finally:
+        sys.path.pop(0)
+    assert (RAIZ / "recursos" / "icon.svg").read_text("utf-8") == desenhar_icone.svg()
+    imagem = QImage(str(RAIZ / "recursos" / "icon-256.png"))
+    assert (imagem.width(), imagem.height()) == (256, 256)
+    assert imagem.pixelColor(80, 70) == QColor("#ffeed6") and imagem.pixelColor(150, 70) == QColor("#fcee0a")      # as duas metades do Z
+    assert [imagem.pixelColor(*p).alpha() for p in ((0, 0), (0, 255), (255, 255))] == [0, 0, 0]
 
 
 def test_nenhuma_tela_mostra_o_nome_antigo():
@@ -74,10 +102,14 @@ ponte.CoverProvider.requestImage = anotar
 j = Janela(conftest.CASA / "app", True)
 j.pedir("cara", {"cara": "futurista"})
 j.pedir("ir", {"page": "library", "params": {}})
-j.esperar(500)
-for i in j.itens():
-    if i.metaObject().className().startswith("Capa_QML") and i.property("temImagem"):
-        print("CAPA", "0", round(i.property("corte") * 1.25), round(round(i.height()) * 1.25), flush=True)
+def prontas():
+    return [i for i in j.itens() if i.metaObject().className().startswith("Capa_QML") and i.property("temImagem")]
+vistas = []
+while len(vistas) < 100 and not (len(vistas) > 4 and vistas[-1] and len(set(vistas[-4:])) == 1):
+    j.esperar(100)                        # até as capas pararem de aparecer: num computador ocupado demora mais
+    vistas.append(len(prontas()))
+for i in prontas():
+    print("CAPA", "0", round(i.property("corte") * 1.25), round(round(i.height()) * 1.25), flush=True)
 os._exit(0)
 """
 

@@ -323,7 +323,7 @@ def main() -> int:
         pass
 
     try:
-        desktop.refresh_menu_entry()
+        desktop.refresh_menu_entry(BASE_DIR / "recursos" / "icon-256.png")
     except OSError:
         pass
     threading.Thread(target=_clean_old_qml_cache, daemon=True).start()
