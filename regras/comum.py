@@ -9,7 +9,7 @@ from pathlib import Path
 import catalog
 
 log = logging.getLogger("backlog")
-VERSION = "1.2"
+VERSION = "1.3"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 TEXT_LIMITS = {"console": 60, "genre": 60, "subgenre": 60, "completion": 200,
