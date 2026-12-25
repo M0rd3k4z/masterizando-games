@@ -1,0 +1,91 @@
+"""O que muda no Windows. Os testes com `finge` rodam em qualquer sistema; os outros, só no Windows de verdade."""
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+import desktop
+import erros
+import regras.cronometro
+import servico
+
+RAIZ = Path(desktop.__file__).parent
+so_windows = pytest.mark.skipif(not desktop.WINDOWS, reason="só no Windows")
+
+
+@pytest.fixture
+def finge(monkeypatch):
+    monkeypatch.setattr(desktop, "WINDOWS", True)
+
+
+def test_dados_ficam_na_pasta_do_windows(finge, monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert desktop.default_data_dir() == tmp_path / "BacklogLocal"
+
+
+@pytest.mark.parametrize("programa, argumentos", [("Zerei.exe", ["--x"]), ("python.exe", ["-I", "C:/a b/app/nativo.py", "--x"])])
+def test_reabrir_aceita_pasta_com_espaco_e_acento(finge, monkeypatch, tmp_path, programa, argumentos):
+    """O execv do Windows partiria "João Silva" em dois."""
+    exe = str(tmp_path / "João Silva" / programa)
+    pedidos = []
+    monkeypatch.setattr(sys, "executable", exe)
+    monkeypatch.setattr(sys, "argv", ["C:/a b/app/nativo.py", "--x"])
+    monkeypatch.setattr(sys, "orig_argv", [exe, "-I", "C:/a b/app/nativo.py", "--x"])
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **_: pedidos.append(cmd))
+    monkeypatch.setattr(desktop.os, "_exit", lambda codigo: pedidos.append(codigo))
+    desktop.reopen()
+    assert pedidos == [[exe, *argumentos], 0]
+
+
+def test_arquivo_preso_por_outro_programa_e_explicado():
+    preso = OSError(13, "em uso")
+    preso.winerror = 32
+    assert erros.explicar(preso) == "o arquivo está aberto em outro programa"
+
+
+@pytest.mark.telas
+@pytest.mark.parametrize("windows", [False, True])
+def test_ajustes_so_fala_do_menu_no_linux(janela, sem_avisos, monkeypatch, windows):
+    monkeypatch.setattr(desktop, "WINDOWS", windows)
+    j = sem_avisos(janela)
+    j.pedir("ir", {"page": "settings", "params": {"aba": "app"}})
+    j.esperar(300)
+    titulos = {i.property("titulo") for i in j.itens() if i.isVisible() and i.metaObject().className().startswith("Painel_QML")}
+    assert "Sobre" in titulos and ("Menu de aplicativos" in titulos) != windows, titulos
+
+
+def test_cronometro_usa_o_relogio_que_para_com_o_computador_suspenso():
+    assert servico.Servico._clock is desktop.awake_clock and regras.cronometro.Cronometro._clock is desktop.awake_clock
+    antes, comum = desktop.awake_clock(), time.monotonic()
+    time.sleep(.3)
+    assert abs((desktop.awake_clock() - antes) - (time.monotonic() - comum)) < .1
+
+
+@so_windows
+def test_relogio_do_windows_nao_conta_o_tempo_suspenso():
+    import ctypes
+    com_suspenso, sem_suspenso = ctypes.c_ulonglong(), ctypes.c_ulonglong()
+    ctypes.windll.kernel32.QueryInterruptTime = getattr(ctypes.WinDLL("api-ms-win-core-realtime-l1-1-1.dll"), "QueryInterruptTime")
+    ctypes.windll.kernel32.QueryInterruptTime(ctypes.byref(com_suspenso))
+    ctypes.windll.kernel32.QueryUnbiasedInterruptTime(ctypes.byref(sem_suspenso))
+    assert sem_suspenso.value <= com_suspenso.value + 10_000_000 and abs(desktop.awake_clock() - sem_suspenso.value / 1e7) < 1
+
+
+@so_windows
+def test_chamadas_do_windows_funcionam():
+    desktop.prepare_windows()
+    desktop.let_other_window_come_forward()
+    assert re.fullmatch("[0-9a-f]{12}", desktop.user_key())
+
+
+@pytest.mark.skipif(not (RAIZ / "empacotar").exists(), reason="o instalador não vai dentro do pacote")
+def test_instalador_e_programa_combinam():
+    instalador = (RAIZ / "empacotar/windows/instalador.iss").read_text("utf-8-sig")
+    assert instalador.count(f'AppUserModelID: "{desktop.WINDOWS_APP_ID}"') == 2
+    assert "{{6E0B2C57-5A0E-4B0F-9C53-7B1D2F4A9E61}" in instalador           # trocar criaria um segundo Zerei no computador
+    apagadas = re.findall(r'Type: filesandordirs; Name: "([^"]+)"', instalador)
+    assert set(apagadas) == {r"{app}\app", r"{app}\Lib", r"{app}\DLLs"}       # nunca a pasta dos dados
+    assert "[UninstallDelete]" not in instalador

@@ -10,13 +10,16 @@ import pytest
 import desktop
 
 RAIZ = Path(desktop.__file__).parent
+so_linux = pytest.mark.skipif(desktop.WINDOWS, reason="no Windows quem cria os atalhos é o instalador")
 
 
+@so_linux
 def test_a_pasta_dos_dados_continua_a_mesma(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     assert desktop.default_data_dir() == tmp_path / "backlog-local"
 
 
+@so_linux
 def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
     novo = tmp_path / "Zerei-x86_64.AppImage"
     novo.write_bytes(b"x")
@@ -36,6 +39,7 @@ def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
                                          f'Exec="{novo}"\nX-BacklogLocal=1\n')
 
 
+@so_linux
 def test_sem_atalho_no_menu_nada_e_criado(monkeypatch, tmp_path):
     aplicativo = tmp_path / "Zerei-x86_64.AppImage"
     aplicativo.write_bytes(b"x")

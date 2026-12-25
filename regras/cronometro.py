@@ -2,13 +2,13 @@
 
 O cronômetro fica na memória e é gravado de tempos em tempos no ajuste "stopwatch". Se o app fechar ou
 cair no meio, na próxima abertura ele volta pausado e marcado como `recovered`, para a tela perguntar o
-que fazer. O relógio usado (time.monotonic) não anda com o computador suspenso nem muda com a hora do sistema.
+que fazer. O relógio usado (desktop.awake_clock) não anda com o computador suspenso nem muda com a hora do sistema.
 """
 import json
-import time
 from datetime import date
 
 import catalog
+import desktop
 import store
 
 from regras.comum import _date_field
@@ -49,7 +49,7 @@ def clock_parts(seconds) -> dict:
 
 
 class Cronometro:
-    _clock = staticmethod(time.monotonic)      # os testes trocam por um relógio de mentira
+    _clock = staticmethod(desktop.awake_clock)      # os testes trocam por um relógio de mentira
     _watch = None                              # {"game_id", "seconds", "since" (None = pausado), "day", "recovered"}
 
     # ------------------------------------------------------------------

@@ -1,4 +1,5 @@
 """Abrir o app quando já existe um aberto."""
+import os
 import subprocess
 import sys
 
@@ -15,11 +16,15 @@ def aberto(tmp_path):
     processos = []
 
     def abrir(resposta):
-        nome = str(tmp_path / f"soquete-{len(processos)}")
-        codigo = ("import sys, time, socket\n"
-                  "s = socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.listen(); print('pronto', flush=True)\n"
-                  "c, _ = s.accept(); c.recv(99); c.sendall(sys.argv[2].encode()); time.sleep(20)")
-        p = subprocess.Popen([sys.executable, "-c", codigo, nome, resposta], stdout=subprocess.PIPE)
+        nome = f"zerei-teste-{os.getpid()}-{tmp_path.name}-{len(processos)}"
+        codigo = ("import sys, time\n"
+                  "from PySide6.QtCore import QCoreApplication\n"
+                  "from PySide6.QtNetwork import QLocalServer\n"
+                  "app = QCoreApplication([]); s = QLocalServer(); assert s.listen(sys.argv[1]); print('pronto', flush=True)\n"
+                  "s.waitForNewConnection(20000); c = s.nextPendingConnection(); c.waitForReadyRead(5000); c.readAll()\n"
+                  "c.write(sys.argv[2].encode()); c.flush(); c.waitForBytesWritten(1000); time.sleep(20)")
+        p = subprocess.Popen([sys.executable, "-c", codigo, nome, resposta], stdout=subprocess.PIPE,
+                             env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
         processos.append(p)
         p.stdout.readline()
         return nome
@@ -35,8 +40,8 @@ def test_conversa_com_o_app_aberto(aberto, resposta, esperado):
     assert nativo._hand_over(aberto(resposta), 1000) == esperado
 
 
-def test_ninguem_aberto(tmp_path):
-    assert nativo._hand_over(str(tmp_path / "ninguem"), 200) == ""
+def test_ninguem_aberto():
+    assert nativo._hand_over(f"zerei-ninguem-{os.getpid()}", 200) == ""
 
 
 def test_mensagem_serve_para_travado_e_para_versao_anterior():
