@@ -707,7 +707,7 @@ def daily_backup(db_path, backups_dir: Path, keep=14):
 
 # Cópias feitas antes de operações grandes: prefixo -> quantas guardar (as mais novas).
 SAFETY_COPIES = {"backlog-antes-da-versao-": 6, "backlog-antes-da-importacao-": 5, "backlog-antes-de-restaurar-": 3,
-                 "backlog-antes-de-renomear-": 3}
+                 "backlog-antes-de-renomear-": 3, "backlog-antes-de-limpar-": 5}
 
 
 def prune_safety_copies(backups_dir: Path) -> int:

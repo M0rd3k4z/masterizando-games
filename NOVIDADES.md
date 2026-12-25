@@ -1,3 +1,9 @@
+# Próxima versão do Zerei
+
+- **Começar do zero:** em Ajustes › Seus dados, o botão "Limpar tudo" apaga o que você catalogou e deixa o Zerei vazio.
+  Para não acontecer por engano, ele só funciona depois de você escrever LIMPAR, e guarda antes uma cópia de tudo.
+  Mudou de ideia? "Trazer de volta", no mesmo lugar, devolve jogos, capas e histórico.
+
 # Novidades do Zerei 1.3.2
 
 - **Retrospectiva só em dezembro:** os botões dela aparecem no dia 1º de dezembro e somem no dia 1º de janeiro,

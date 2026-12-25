@@ -175,7 +175,7 @@ Item {
                             elide: Text.ElideNone
                             fraco: true
                             font.pixelSize: Tema.px(13)
-                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar e de renomear em todos os jogos. " + (pagina.info.totalBackups === 1 ? "Há 1 guardada agora." : (pagina.info.totalBackups > 0 ? "Há " + pagina.info.totalBackups + " guardadas agora." : ""))
+                            text: "Por garantia, o aplicativo também guarda sozinho uma cópia do banco por dia (as últimas 14) e antes de importar, de restaurar, de limpar tudo e de renomear em todos os jogos. " + (pagina.info.totalBackups === 1 ? "Há 1 guardada agora." : (pagina.info.totalBackups > 0 ? "Há " + pagina.info.totalBackups + " guardadas agora." : ""))
                         }
                         Botao { compacto: true; tipo: "fantasma"; text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openFolder(pagina.info.backupsDir) }
                     }
@@ -350,6 +350,38 @@ Item {
                                 renomear.open()
                             }
                         }
+                    }
+                }
+
+                // ---- Começar do zero ----
+                Painel {
+                    Layout.fillWidth: true
+                    titulo: "Começar do zero"
+                    icone: "trash-2"
+                    Rotulo {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        color: Tema.text2
+                        text: pagina.info.canWipe ? "Apaga tudo o que você catalogou e deixa o Zerei vazio, como na primeira vez. Antes de limpar, ele pede confirmação e guarda uma cópia de tudo."
+                                                  : "O Zerei já está vazio. É só começar a catalogar."
+                    }
+                    Botao { visible: pagina.info.canWipe; text: "Limpar tudo"; icone: "trash-2"; tipo: "perigo"; onClicked: limparTudo.open() }
+                    Rectangle { visible: guardada.visible; Layout.fillWidth: true; height: 1; color: Tema.line; Layout.topMargin: 4 }
+                    RowLayout {
+                        id: guardada
+                        visible: !!pagina.info.wipedCopy.name
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Rotulo {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            fraco: true
+                            font.pixelSize: Tema.px(14)
+                            text: "O que havia antes da limpeza de " + (pagina.info.wipedCopy.when || "") + " está guardado."
+                        }
+                        Botao { text: "Trazer de volta"; icone: "undo-2"; onClicked: trazer.open() }
                     }
                 }
             }
@@ -753,6 +785,15 @@ Item {
         titulo: "Restaurar esta cópia?"
         sim: "Restaurar"
         onConfirmado: { if (pagina.resposta(app.restoreBackup(pagina.restaurarDe))) Nav.go(Nav.inicio, {}) }
+    }
+    LimparTudo { id: limparTudo; info: pagina.info; onLimpou: { Nav.libraryArgs = {}; Nav.go("home", {}) } }
+    Confirmar {
+        id: trazer
+        titulo: "Trazer de volta?"
+        texto: "A biblioteca de antes da limpeza volta inteira e entra no lugar da atual"
+               + (pagina.info.total ? " (" + (pagina.info.total === 1 ? "1 jogo" : pagina.info.total + " jogos") + "). A atual também fica guardada, na pasta das cópias automáticas." : ".")
+        sim: "Trazer de volta"
+        onConfirmado: { if (pagina.resposta(app.runAction("undoRestore:" + pagina.info.wipedCopy.name))) Nav.go("home", {}) }
     }
     Confirmar {
         id: padrao

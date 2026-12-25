@@ -3,7 +3,7 @@ import shiboken6
 from PySide6.QtCore import QMetaObject, QObject, QPointF
 
 FOLGA = 1.5                                            # arredondamento de tela ampliada
-JANELINHAS = ("Janela_", "Zerar_", "Tempo_", "Sugerir_", "Meta_", "MudarVarios_", "EscolherJogo_", "Confirmar_")
+JANELINHAS = ("Janela_", "Zerar_", "Tempo_", "Sugerir_", "Meta_", "MudarVarios_", "EscolherJogo_", "Confirmar_", "LimparTudo_")
 CONTEUDO = ("Botao_", "Rotulo_", "Campo_", "CampoLista_", "Lista_", "Segmentos_", "Etiqueta2_", "Interruptor_", "QQuickText")
 MOLDURAS = ("Caixa_", "Painel_")
 

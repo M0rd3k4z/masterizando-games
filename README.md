@@ -109,6 +109,8 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
+- **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Zerei. Ele pede que você escreva LIMPAR e
+  guarda uma cópia de tudo antes; o botão "Trazer de volta" desfaz.
 - **Planilha:** dá para exportar e importar. O histórico de jogatinas vai só na cópia .zip.
 
 <details>

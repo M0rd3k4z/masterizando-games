@@ -1016,6 +1016,17 @@ class Ponte(QObject):
             self.notice.emit("ok", result["message"], "", "")
         return result
 
+    @Slot(str, result="QVariant")
+    @_safe
+    def wipeLibrary(self, word):
+        """Começar do zero. `word` é a palavra que a pessoa escreveu para confirmar."""
+        with self._busy():
+            result = self.svc.wipe(word)
+        self._after_restore()
+        self.notice.emit("undo", "Pronto: o Zerei está vazio. O que havia antes ficou guardado neste computador.", "Desfazer",
+                         f"undoRestore:{result['undo']}")
+        return result
+
     @Slot(result="QVariant")
     @_safe
     def chooseAutoBackupFolder(self):

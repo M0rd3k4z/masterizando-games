@@ -40,6 +40,8 @@ HOME_START = ("playing", "queue", "year", "recent")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5
 AUTO_BACKUP_PREFIX = "backlog-copia-automatica-"
+WIPE_WORD = "LIMPAR"        # o que a pessoa escreve para confirmar que quer apagar tudo
+WIPE_PREFIX = "backlog-antes-de-limpar-"
 PART_SUFFIX = ".parte"      # cópia .zip ainda sendo gravada
 RENAME_KINDS = {"console": "console", "genre": "gênero", "subgenre": "subgênero"}
 

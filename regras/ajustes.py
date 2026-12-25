@@ -8,7 +8,7 @@ import desktop
 import store
 
 from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, HOME_SECTIONS, HOME_START, RENAME_KINDS, UI_KEYS, UI_OPTIONS,
-                          VERSION, _date_field, _days_since, _text)
+                          VERSION, WIPE_WORD, _date_field, _days_since, _text)
 
 
 class Ajustes:
@@ -64,6 +64,7 @@ class Ajustes:
             auto_on = store.get_setting(db, "auto_backup_on") == "1"
             auto_last = store.get_setting(db, "auto_backup_last", "")
             goal = self.goal(db=db)
+            can_wipe = self.has_library(db)
         backups = sorted((p for p in self.backups_dir.iterdir() if p.is_file()),
                          key=lambda p: p.stat().st_mtime, reverse=True)
         zip_days = _days_since(last_zip) if last_zip else None
@@ -86,6 +87,7 @@ class Ajustes:
             "autoEvery": AUTO_BACKUP_DAYS, "autoKeep": AUTO_BACKUP_KEEP,
             "canIntegrate": desktop.can_integrate(), "menuReady": bool(desktop.WINDOWS or desktop.FLATPAK), "menuInstalled": desktop.menu_entry_installed(),
             "version": VERSION, "trashDays": store.TRASH_DAYS,
+            "canWipe": can_wipe, "wipedCopy": self.wiped_copy(), "wipeWord": WIPE_WORD,
             "goal": goal, "year": date.today().year,
             "softwareRender": self.software_render(),
             "homeSections": [{"key": k, "label": v} for k, v in HOME_SECTIONS.items()],
