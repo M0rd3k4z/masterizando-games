@@ -50,11 +50,16 @@ Item {
                 Rectangle { x: cena.xTv + 20; y: 172; width: 172; height: 140; color: "#0c0712" }
                 Image {
                     visible: d.temJogo && !!d.jogo.cover
+                    objectName: "capaNaTv"
                     x: cena.xTv + 20; y: 172; width: 172; height: 140
-                    smooth: false
-                    source: d.temJogo && d.jogo.cover ? "image://capa/0/0/" + d.jogo.cover.split("/").pop() : ""
-                    sourceSize: Qt.size(43, 35)
+                    // nítida, e não em pixel art: uma foto em 43 x 35 pontos virava um borrão
+                    source: d.temJogo && d.jogo.cover ? "image://capa/0/0/" + d.jogo.cover.split("/").pop() + "?foco=0.08" : ""
+                    sourceSize: Qt.size(width, height)
                     opacity: d.meu && !d.contando ? .45 : 1
+                    Repeater {      // linhas de TV antiga
+                        model: parent.visible ? 35 : 0
+                        Rectangle { required property int index; y: index * 4 + 2; width: 172; height: 2; color: "#0c0712"; opacity: .28 }
+                    }
                 }
                 Ponto { x: cena.xTv; y: 96; source: cena.pasta + "tv.png" }
                 Ponto { x: cena.xTv + 172; y: 112; source: cena.pasta + (d.contando ? "gato-acordado" : "gato-dormindo") + ".png" }

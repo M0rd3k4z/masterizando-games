@@ -171,6 +171,7 @@ class CoverProvider(QQuickImageProvider):
 
     Fazer isso aqui (e não com efeitos do QML) funciona em qualquer placa de vídeo,
     inclusive no modo de desenho por software. Corte 0 (retrô) deixa a imagem inteira.
+    Quando a capa é mais alta que o lugar dela, aparece o meio; "?foco=0.2" no fim sobe para perto do topo (0 é o topo).
     """
 
     def __init__(self, covers_dir: Path):
@@ -182,7 +183,8 @@ class CoverProvider(QQuickImageProvider):
         if len(parts) != 3:
             return QImage()
         try:
-            cut, blur, name = float(parts[0] or 0), int(parts[1] or 0), parts[2].split("?")[0]
+            name, _, focus = parts[2].partition("?foco=")
+            cut, blur, focus = float(parts[0] or 0), int(parts[1] or 0), min(1, max(0, float(focus or .5)))
         except ValueError:
             return QImage()
         path = (self.covers_dir / name).resolve()
@@ -205,7 +207,7 @@ class CoverProvider(QQuickImageProvider):
         image = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                              Qt.TransformationMode.SmoothTransformation)
         x = (image.width() - width) // 2
-        y = (image.height() - height) // 2
+        y = int((image.height() - height) * focus)
         image = image.copy(x, y, width, height)
         if blur:
             # Desfoque barato (sem placa de vídeo): encolhe e estica duas vezes, em grades diferentes.

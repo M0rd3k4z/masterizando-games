@@ -2,6 +2,8 @@
 import re
 
 import pytest
+from PySide6.QtCore import QPointF
+from PySide6.QtGui import QColor, QImage
 
 import store
 from apoio import RAIZ_QML, jogo
@@ -176,6 +178,35 @@ def test_cena_muda_com_a_hora(janela, sem_avisos):
         vistos = {i.property("source").fileName()[6:-4] for i in j.itens()
                   if i.isVisible() and i.property("source") is not None and "caras/retro-" in str(i.property("source"))}
         assert esperados <= vistos and len({"sol", "lua", "tarde", "noite"} & vistos) == 2, (hora, vistos)
+
+
+@pytest.mark.telas
+def test_capa_na_tv_e_nitida_e_mostra_o_topo(janela, sem_avisos):
+    """Já foi feita em 43 x 35 pontos: uma foto virava um borrão, e a cabeça das pessoas ficava de fora."""
+    j = sem_avisos(janela)
+    ident = jogo(j.svc, "Listras", "playing", capa=5)
+    capa = QImage(172, 258, QImage.Format.Format_RGB32)
+    for y in range(258):
+        for x in range(172):
+            capa.setPixelColor(x, y, QColor("#ff0000" if y < 86 else "#ffffff" if x % 4 < 2 else "#000000"))
+    with j.svc.db() as db:
+        arquivo, = db.execute("SELECT cover FROM games WHERE id = ?", (ident,)).fetchone()
+    assert capa.save(str(j.svc.covers_dir / arquivo), "PNG")
+    j.ponte.startStopwatch(ident)
+    j.pedir("cara", {"cara": "retro"})
+    j.pedir("tamanho", {"w": 1200, "h": 800})
+    j.pedir("ir", {"page": "home", "params": {}})
+    j.esperar(500)
+    tv = item(j, "capaNaTv")
+    canto = tv.mapToScene(QPointF(0, 0)).toPoint()
+    foto, escala = j.janela.grabWindow(), j.janela.devicePixelRatio()
+
+    def ponto(x, y):
+        return foto.pixelColor(int((canto.x() + x) * escala), int((canto.y() + y) * escala))
+    assert ponto(86, 41).red() > 200 and ponto(86, 41).green() < 60                # a parte de cima da capa
+    claros = [ponto(x, 121).lightness() for x in range(60, 100)]                  # listras de 2 pontos continuam separadas
+    assert max(claros) > 200 and min(claros) < 60 and sum(abs(a - b) > 100 for a, b in zip(claros, claros[1:])) >= 15
+    assert ponto(86, 42).red() < ponto(86, 41).red() - 30                          # linhas de TV antiga
 
 
 @pytest.mark.skipif(not (RAIZ / "README.md").exists(), reason="dentro do AppImage não há página do projeto")
