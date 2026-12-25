@@ -45,6 +45,8 @@ QtObject {
         history = history.filter(function(h) { return h.page !== "retro" })
         if (page === "retro") back()
     }
+    // Mostra o erro de uma resposta do app, se houver. Fica aqui porque a ação pode refazer a tela e levar junto o botão.
+    function showError(r) { if (r && r.error) toast("error", r.error) }
     function openGame(id) { go("game", { id: id }) }
     function setLibraryArg(name, value) {
         var a = Object.assign({}, libraryArgs)

@@ -1,0 +1,27 @@
+name: 💡 Tenho uma ideia
+description: Sugira uma função nova ou uma melhoria.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pela ideia! Antes, dê uma olhada na lista: se alguém já sugeriu o mesmo, reaja com 👍 lá, que ajuda a saber o que mais pedem.
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Qual é a sua ideia?
+      placeholder: "Ex.: poder marcar com quem eu joguei."
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Em que ela ajudaria?
+      description: O que você queria fazer no Zerei e não conseguiu, ou deu trabalho?
+    validations:
+      required: true
+  - type: textarea
+    id: exemplo
+    attributes:
+      label: Tem um exemplo? (opcional)
+      description: Um desenho, uma foto da tela ou outro aplicativo que faça parecido.

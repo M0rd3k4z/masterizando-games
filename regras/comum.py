@@ -9,7 +9,7 @@ from pathlib import Path
 import catalog
 
 log = logging.getLogger("backlog")
-VERSION = "1.3.2"
+VERSION = "1.4"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 TEXT_LIMITS = {"console": 60, "genre": 60, "subgenre": 60, "completion": 200,
@@ -40,6 +40,8 @@ HOME_START = ("playing", "queue", "year", "recent")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5
 AUTO_BACKUP_PREFIX = "backlog-copia-automatica-"
+WIPE_WORD = "LIMPAR"        # o que a pessoa escreve para confirmar que quer apagar tudo
+WIPE_PREFIX = "backlog-antes-de-limpar-"
 PART_SUFFIX = ".parte"      # cópia .zip ainda sendo gravada
 RENAME_KINDS = {"console": "console", "genre": "gênero", "subgenre": "subgênero"}
 

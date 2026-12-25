@@ -1,0 +1,61 @@
+name: 🐞 Achei um defeito
+description: Algo não funciona, aparece errado ou fecha sozinho.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! Conte com as suas palavras, não precisa entender de programação.
+
+        **Isto aqui é público.** Não envie a sua cópia de segurança (.zip), o banco (.db) nem dados pessoais.
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Se apareceu alguma mensagem, copie aqui. Dá para arrastar uma foto da tela para dentro do campo.
+      placeholder: "Ex.: cliquei em Concluir e o tempo não apareceu no jogo."
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como fazer acontecer de novo?
+      description: O que você clicou, na ordem. Se não souber, escreva "não sei".
+      placeholder: |
+        1. Abri a página de um jogo
+        2. Cliquei em Iniciar
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava que acontecesse?
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Zerei
+      description: Está em Ajustes › O aplicativo › Sobre.
+      placeholder: "Ex.: 1.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Como você instalou?
+      options:
+        - Linux, AppImage
+        - Linux, Flatpak
+        - Windows, instalador
+        - Pelo código
+        - Não sei
+    validations:
+      required: true
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro do aplicativo (opcional)
+      description: |
+        As últimas linhas do arquivo backlog.log (Ajustes › O aplicativo › "Abrir a pasta").
+        Leia antes de colar: ele pode mostrar o nome do seu usuário do computador. Se quiser, apague essa parte.
+      render: text

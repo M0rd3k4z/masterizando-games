@@ -4,7 +4,8 @@
 
 <p align="center">
   <b>Anote o que você joga, dê nota, cronometre cada jogatina e veja o seu ano em jogos.</b><br>
-  Um programa de verdade, com janela própria. Sem conta, sem anúncio e sem mandar nada para fora do seu computador.
+  Um programa de verdade, com janela própria, para Linux e Windows.<br>
+  100% sem internet, sem coletar nenhum dado seu e de código aberto.
 </p>
 
 <p align="center">
@@ -12,6 +13,7 @@
   <a href="#como-instalar">Como instalar</a> &nbsp;·&nbsp;
   <a href="#o-que-ele-faz">O que ele faz</a> &nbsp;·&nbsp;
   <a href="#seus-dados-são-seus">Seus dados</a> &nbsp;·&nbsp;
+  <a href="#achou-um-defeito-ou-teve-uma-ideia">Defeitos e ideias</a> &nbsp;·&nbsp;
   <a href="NOVIDADES.md">Novidades</a>
 </p>
 
@@ -102,14 +104,44 @@ Para atualizar, instale a versão nova por cima. Remover o Zerei não apaga os s
 
 ## Seus dados são seus
 
-O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~/.local/share/backlog-local`
+**O Zerei não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
+**100% sem internet**: não existe nele nenhuma parte que envie ou baixe alguma coisa. Um teste automático confere isso a
+cada mudança no código, e no Flatpak o próprio Linux bloqueia a internet do aplicativo.
+
+Ele guarda um registro de erros (`backlog.log`) só no seu computador. Ninguém recebe esse arquivo, a não ser que você
+mesmo resolva mostrar. Tudo o que você escreve fica no seu computador, na pasta `~/.local/share/backlog-local`
 (o nome antigo ficou para nada se perder na troca). No Windows, a pasta é `%LOCALAPPDATA%\BacklogLocal`.
 
 - **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões e jogatinas.
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
+- **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Zerei. Ele pede que você escreva LIMPAR e
+  guarda uma cópia de tudo antes; o botão "Trazer de volta" desfaz.
 - **Planilha:** dá para exportar e importar. O histórico de jogatinas vai só na cópia .zip.
+
+## Achou um defeito ou teve uma ideia?
+
+Conte na aba [**Issues**](../../issues) desta página ("issue" é como o GitHub chama cada recado). Não precisa entender de
+programação.
+
+1. Entre no GitHub. Se não tiver conta, crie uma, é de graça: <https://github.com/signup>.
+2. Veja na [lista](../../issues?q=is%3Aissue) se alguém já contou o mesmo. Se sim, reaja com 👍 ou comente lá.
+3. Clique em [**New issue**](../../issues/new/choose) (novo recado) e escolha:
+   - **🐞 Achei um defeito**, para algo que não funciona ou aparece errado;
+   - **💡 Tenho uma ideia**, para sugerir uma função ou uma melhoria.
+4. Preencha o formulário com as suas palavras e clique em **Create** (criar). Fotos da tela ajudam: é só arrastar para
+   dentro do campo.
+
+A resposta aparece no mesmo recado, e o GitHub avisa você por e-mail.
+
+> **Os recados são públicos.** Não envie a sua cópia de segurança (.zip), o banco (.db) nem dados pessoais.
+
+## Código aberto
+
+O Zerei é um programa livre, com a licença [GPL-3.0](LICENSE): você pode usar, estudar, mudar e passar adiante. Quem
+distribuir uma versão modificada precisa deixar o código dela aberto também. As capas dos jogos nas imagens desta página são
+dos seus donos e não fazem parte da licença.
 
 <details>
 <summary><b>Atalhos de teclado</b></summary>

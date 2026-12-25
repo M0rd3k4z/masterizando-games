@@ -9,11 +9,16 @@ from datetime import date, datetime
 from pathlib import Path
 
 import backup
+import catalog
 import erros
 import store
 
-from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, AUTO_BACKUP_PREFIX, PART_SUFFIX, _clean_old_files,
-                          _days_since, log)
+from regras.comum import (AUTO_BACKUP_DAYS, AUTO_BACKUP_KEEP, AUTO_BACKUP_PREFIX, PART_SUFFIX, WIPE_PREFIX, WIPE_WORD,
+                          _clean_old_files, _days_since, log)
+
+# O que faz a biblioteca não estar vazia, além dos jogos: tabelas e ajustes que a pessoa preencheu.
+LIBRARY_TABLES = ("games", "trash", "activity", "achievements")
+LIBRARY_SETTINGS = ("journey_start", "note", "profile_name", "profile_avatar", "profile_banner")
 
 
 class Copias:
@@ -142,6 +147,67 @@ class Copias:
     def undo_restore(self, name) -> dict:
         path = (self.backups_dir / str(name)).resolve()
         if path.parent != self.backups_dir.resolve() or not path.is_file() or \
-                not path.name.startswith("backlog-antes-de-restaurar-"):
+                not path.name.startswith(("backlog-antes-de-restaurar-", WIPE_PREFIX)):
             raise ValueError("A biblioteca de antes não está mais guardada.")
         return self.restore(path, undoing=True)
+
+    # Começar do zero ----------------------------------------------------
+    def has_library(self, db) -> bool:
+        """Existe alguma coisa para limpar?"""
+        if any(db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in LIBRARY_TABLES):
+            return True
+        if store.load_taxonomy(db) != catalog.default_taxonomy():
+            return True
+        return any(key in LIBRARY_SETTINGS or key.startswith("goal_") for key, in db.execute("SELECT key FROM settings"))
+
+    def wiped_copy(self) -> dict:
+        """A cópia guardada na última limpeza, para trazer tudo de volta. Vazio se não houver."""
+        copies = sorted(self.backups_dir.glob(WIPE_PREFIX + "*.zip"))
+        if not copies:
+            return {}
+        return {"name": copies[-1].name, "when": f"{datetime.fromtimestamp(copies[-1].stat().st_mtime):%d/%m/%Y às %H:%M}"}
+
+    def wipe(self, word) -> dict:
+        """Deixa o app vazio, como recém-instalado. Só apaga depois de guardar e conferir uma cópia de tudo.
+
+        Ficam a aparência e os ajustes deste computador (cópia automática, janela, pastas). O banco vazio
+        entra no lugar do atual de uma vez só; as capas saem depois, e só as que estão na cópia guardada.
+        """
+        if str(word or "").strip().upper() != WIPE_WORD:
+            raise ValueError(f"Para limpar tudo, escreva {WIPE_WORD}.")
+        with self.db() as db:
+            if not self.has_library(db):
+                raise ValueError("O Zerei já está vazio.")
+        self.save_stopwatch()
+        copy = self.backups_dir / f"{WIPE_PREFIX}{datetime.now():%Y-%m-%d_%H%M%S}.zip"
+        try:
+            with tempfile.TemporaryDirectory(dir=self.tmp_dir) as tmp:
+                games = self.make_backup(copy, remember=False)["games"]
+                with zipfile.ZipFile(copy) as zf:
+                    covers = [Path(name).name for name in zf.namelist() if name.startswith(backup.COVERS_IN_ZIP + "/")]
+                empty = Path(tmp) / "vazio.db"
+                store.init_db(empty)
+                with self.db() as db:
+                    looks = db.execute("SELECT key, value FROM settings WHERE key LIKE 'ui~_%' ESCAPE '~'").fetchall()
+                new = store.connect(empty)
+                try:
+                    for key, value in looks:
+                        store.set_setting(new, key, value)
+                    new.commit()
+                finally:
+                    new.close()
+                backup.restore(empty, None, self.db_path, self.covers_dir)
+        except (backup.BackupError, OSError, sqlite3.Error) as exc:
+            log.exception("A limpeza não terminou")
+            copy.unlink(missing_ok=True)          # a biblioteca continua inteira: esta cópia não serve para nada
+            reason = str(exc).rstrip(".") if isinstance(exc, backup.BackupError) else erros.explicar(exc)
+            raise ValueError("Não consegui limpar" + (f": {reason}" if reason else "")
+                             + ". Nada foi apagado.") from exc
+        self._load_stopwatch()
+        for name in covers:
+            try:
+                (self.covers_dir / name).unlink(missing_ok=True)
+            except OSError:
+                log.warning("Não consegui apagar a capa %s", name)
+        store.prune_safety_copies(self.backups_dir)
+        return {"games": games, "undo": copy.name}
