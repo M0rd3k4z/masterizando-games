@@ -1,4 +1,4 @@
-# Ainda não publicado
+# Novidades do Zerei 1.1.1
 
 - **Ícone novo:** um Z metade retrô, metade futurista. Quem já tem o Zerei no menu recebe o ícone sozinho, na primeira
   vez que abrir a versão nova.
