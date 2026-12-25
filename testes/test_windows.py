@@ -81,6 +81,23 @@ def test_chamadas_do_windows_funcionam():
     assert re.fullmatch("[0-9a-f]{12}", desktop.user_key())
 
 
+@so_windows
+def test_aviso_de_erro_aparece_na_tela():
+    import ctypes
+    import threading
+    aviso = threading.Thread(target=desktop.show_error, args=("Zerei - teste do aviso", "Mensagem inventada, com ç e ã."), daemon=True)
+    aviso.start()
+    janela = 0
+    for _ in range(100):
+        janela = janela or ctypes.windll.user32.FindWindowW(None, "Zerei - teste do aviso")
+        if janela:
+            ctypes.windll.user32.PostMessageW(janela, 0x10, 0, 0)       # fechar
+        aviso.join(.1)
+        if not aviso.is_alive():
+            break
+    assert janela and not aviso.is_alive()
+
+
 @pytest.mark.skipif(not (RAIZ / "empacotar").exists(), reason="o instalador não vai dentro do pacote")
 def test_instalador_e_programa_combinam():
     instalador = (RAIZ / "empacotar/windows/instalador.iss").read_text("utf-8-sig")

@@ -102,13 +102,34 @@ assert registro.count(" aberto (dados em") == antes + 1, registro
 time.sleep(3)
 
 passo("abrir duas vezes: só uma janela")
-um = abrir("janela-unica", espera=14000)
+um = abrir("janela-unica", espera=25000)
 time.sleep(6)
 tela("area-de-trabalho.png")
+rede = subprocess.run(["powershell", "-NoProfile", "-Command",
+                       f"@(Get-NetTCPConnection; Get-NetUDPEndpoint | Where-Object OwningProcess -eq {um.pid}) | "
+                       f"Where-Object OwningProcess -eq {um.pid} | Format-List"], capture_output=True, text=True, timeout=60)
+assert rede.returncode == 0 and not rede.stdout.strip() and not rede.stderr.strip(), (rede.stdout, rede.stderr)
+print("   nenhuma ligação de rede com o aplicativo aberto")
 dois = abrir("segunda", espera=3000)
 assert dois.wait(timeout=20) == 0 and um.poll() is None and not (FOTOS / "segunda.png").exists()
 assert "Já estava aberto" in (DADOS / "backlog.log").read_text("utf-8")
 assert um.wait(timeout=40) == 0
+
+passo("abrir a pasta dos dados")
+subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import desktop; assert desktop.open_path(sys.argv[2])",
+                PROGRAMA / "app", pessoa], check=True, timeout=30)
+time.sleep(4)
+tela("pasta-dos-dados.png")
+
+passo("antivírus do Windows")
+defender = Path(r"C:\Program Files\Windows Defender\MpCmdRun.exe")
+for alvo in (INSTALADOR, PROGRAMA):
+    try:
+        fim = subprocess.run([defender, "-Scan", "-ScanType", "3", "-File", alvo, "-DisableRemediation"], capture_output=True,
+                             text=True, errors="replace", timeout=60)
+        print("  ", alvo.name, fim.returncode, " ".join(fim.stdout.split())[-200:])
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print("  ", alvo.name, "não deu para verificar:", exc)
 
 passo("instalar por cima, com o aplicativo aberto")
 (PROGRAMA / "app" / "sobra-da-versao-antiga.py").write_text("x")

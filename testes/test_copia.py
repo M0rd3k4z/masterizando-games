@@ -225,7 +225,7 @@ def test_app_encerrado_a_forca_no_meio_da_restauracao(novo, tmp_path):
               "import servico; vezes = []\n"
               "def morrer(original):\n"
               "    def f(a, b, **k):\n"
-              "        vezes.append(1) if '/capas/' in str(b) else None\n"
+              "        vezes.append(1) if os.path.basename(os.path.dirname(b)) == 'capas' else None\n"
               "        os._exit(9) if len(vezes) > 2 else None\n"
               "        return original(a, b, **k)\n"
               "    return f\n"

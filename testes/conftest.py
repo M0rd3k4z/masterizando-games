@@ -34,6 +34,7 @@ for _nome, _pasta in {"HOME": "casa", "XDG_DATA_HOME": "dados", "XDG_CACHE_HOME"
 if WINDOWS:
     for _nome, _pasta in {"USERPROFILE": "casa", "LOCALAPPDATA": "dados", "APPDATA": "config", "TEMP": "tmp", "TMP": "tmp"}.items():
         os.environ[_nome] = str(CASA / _pasta)
+    os.environ["QT_QPA_FONTDIR"] = str(Path(os.environ["SystemRoot"]) / "Fonts")     # sem janela, o Qt não acha as letras sozinho
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 for _nome in ("BACKLOG_ESCALA", "BACKLOG_IR", "BACKLOG_SCREENSHOT", "QT_SCALE_FACTOR"):
     os.environ.pop(_nome, None)
