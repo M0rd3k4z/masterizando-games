@@ -89,3 +89,10 @@ def sem_avisos():
     for j, inicio in vigiadas:
         novas = j.registro.read_bytes()[inicio:].decode()
         assert " WARNING " not in novas and " ERROR " not in novas, novas
+
+
+def pytest_collection_modifyitems(items):
+    """BACKLOG_PARTE=1/3 roda um terço dos testes: serve para dividir a bateria entre computadores."""
+    if parte := os.environ.get("BACKLOG_PARTE"):
+        qual, total = map(int, parte.split("/"))
+        items[:] = items[qual - 1::total]
