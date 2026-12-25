@@ -10,7 +10,7 @@ import pytest
 import desktop
 
 RAIZ = Path(desktop.__file__).parent
-so_linux = pytest.mark.skipif(desktop.WINDOWS, reason="no Windows quem cria os atalhos é o instalador")
+so_linux = pytest.mark.skipif(bool(desktop.WINDOWS or desktop.FLATPAK), reason="ali é a instalação que cuida do atalho e da pasta")
 
 
 @so_linux

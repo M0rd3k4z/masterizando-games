@@ -84,7 +84,7 @@ class Ajustes:
             "autoDirOk": bool(auto_dir) and Path(auto_dir).is_dir(),
             "autoLast": ("Última cópia automática " + catalog.fmt_ago(auto_days) + ".") if auto_days is not None else "",
             "autoEvery": AUTO_BACKUP_DAYS, "autoKeep": AUTO_BACKUP_KEEP,
-            "canIntegrate": desktop.can_integrate(), "windows": desktop.WINDOWS, "menuInstalled": desktop.menu_entry_installed(),
+            "canIntegrate": desktop.can_integrate(), "menuReady": bool(desktop.WINDOWS or desktop.FLATPAK), "menuInstalled": desktop.menu_entry_installed(),
             "version": VERSION, "trashDays": store.TRASH_DAYS,
             "goal": goal, "year": date.today().year,
             "softwareRender": self.software_render(),

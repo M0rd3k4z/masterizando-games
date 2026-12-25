@@ -669,7 +669,7 @@ Item {
                 }
 
                 Painel {
-                    visible: !pagina.info.windows      // no Windows quem cria os atalhos é o instalador
+                    visible: !pagina.info.menuReady      // no Windows e no Flatpak, a instalação já põe no menu
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"

@@ -1,7 +1,7 @@
 """Zerei: abre a janela do app (Qt nativo, sem navegador).
 
 Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local (a mesma pasta das versões
-anteriores, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
+anteriores e do Flatpak, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
 """
 import sys
 from pathlib import Path
@@ -15,6 +15,8 @@ import logging  # noqa: E402
 import os  # noqa: E402
 import shutil  # noqa: E402
 import threading  # noqa: E402
+import time  # noqa: E402
+from functools import partial  # noqa: E402
 from logging.handlers import RotatingFileHandler  # noqa: E402
 
 APP_KEY = "backlog-local"      # nome antigo de propósito: é por ele que as versões se reconhecem
@@ -134,6 +136,7 @@ def _clean_old_qml_cache():
 
 
 NO_ANSWER = "sem resposta"
+LOCK_TRIES = 12                # uns 5 segundos
 ALREADY_OPEN = ("O Zerei já está aberto, mas não respondeu.\n\n"
                 "Espere um instante e tente de novo. Se a janela estiver travada ou for de uma versão anterior, "
                 "feche-a e abra o aplicativo outra vez.")
@@ -162,10 +165,22 @@ def _hand_over(server_name, wait_ms) -> str:
     return text.rpartition(" ")[2] if text.startswith(APP_KEY + " ") else NO_ANSWER
 
 
+def no_place_for_data(data_dir) -> int:
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    app = QApplication(sys.argv)  # noqa: F841 - a janela de aviso precisa dele
+    QMessageBox.critical(None, "Zerei", f"O Zerei está sem permissão para usar a pasta dos seus dados ({data_dir}).\n\n"
+                         "Se ele abrisse assim, o que você anotasse sumiria ao fechar. Devolva a permissão nas configurações "
+                         "do Flatpak ou instale o Zerei de novo.")
+    return 1
+
+
 def main() -> int:
     import desktop
 
     data_dir = Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
+    if desktop.data_would_vanish(data_dir):
+        return no_place_for_data(data_dir)
     log = setup_logging(data_dir)
     render_flag = data_dir / "desenho-por-software"
 
@@ -178,7 +193,7 @@ def main() -> int:
         if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ:
             os.environ["QT_SCALE_FACTOR"] = scale        # tamanho da interface escolhido em Ajustes
             os.environ["BACKLOG_ESCALA"] = scale
-        from PySide6.QtCore import QLibraryInfo, QLocale, QLockFile, QMetaObject, QTimer, QTranslator, Qt
+        from PySide6.QtCore import QLibraryInfo, QLocale, QMetaObject, QTimer, QTranslator, Qt
         from PySide6.QtGui import QGuiApplication, QIcon
         from PySide6.QtNetwork import QLocalServer
         from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
@@ -199,7 +214,7 @@ def main() -> int:
     app.setApplicationName("BacklogLocal")
     app.setApplicationDisplayName("Zerei")
     app.setOrganizationName("BacklogLocal")
-    app.setDesktopFileName(APP_KEY)
+    app.setDesktopFileName(desktop.FLATPAK or APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
     app.setStyle("Fusion")       # só vale para as janelas do próprio Qt (abrir/salvar arquivo, avisos)
     # Essas janelas também ficam em português do Brasil.
@@ -226,12 +241,11 @@ def main() -> int:
                 log.exception("Não consegui reabrir com o tamanho menor")
 
     # Uma janela só: abrir o app de novo traz a janela que já está aberta para a frente.
-    # Quem prova que o app está vivo é o servidor local (ele responde); a trava em arquivo só
-    # evita que duas aberturas ao mesmo tempo passem juntas.
-    server_name = f"{APP_KEY}-{desktop.user_key()}"
+    # A trava prova que há outro app nos mesmos dados; os servidores locais são a conversa com ele.
+    server_names = desktop.socket_names(data_dir)
 
     def already_open(wait_ms) -> bool:
-        answer = _hand_over(server_name, wait_ms)
+        answer = next(filter(None, (_hand_over(name, wait_ms) for name in server_names)), "")
         if not answer:
             return False
         if answer == NO_ANSWER:
@@ -244,25 +258,25 @@ def main() -> int:
 
     if already_open(400):
         return 0
-    lock_path = data_dir / ".janela.lock"
-    lock = QLockFile(str(lock_path))
-    lock.setStaleLockTime(0)
-    if not lock.tryLock(150):
-        for _ in range(10):          # outra abertura pode estar no meio do caminho: espera ela responder
-            if already_open(300):
-                return 0
-        log.warning("Trava antiga encontrada (ninguém respondeu); abrindo mesmo assim")
-        lock.removeStaleLockFile()
-        if not lock.tryLock(100):
-            try:
-                lock_path.unlink()
-            except OSError:
-                pass
-            lock.tryLock(100)
-    QLocalServer.removeServer(server_name)
-    server = QLocalServer()
-    if not server.listen(server_name):
-        log.warning("Não consegui escutar novas aberturas: %s", server.errorString())
+    lock = desktop.DataLock(data_dir / ".janela.lock")
+    for _ in range(LOCK_TRIES):          # o outro pode estar abrindo (ainda não escuta) ou acabando de fechar
+        if lock.acquire():
+            break
+        if already_open(300):
+            return 0
+        time.sleep(.3)
+    else:
+        log.warning("Os dados estão em uso por outro aplicativo aberto; este não abriu")
+        QMessageBox.information(None, "Zerei", ALREADY_OPEN)
+        return 0
+    servers = []
+    for name in server_names:
+        QLocalServer.removeServer(name)
+        server = QLocalServer()
+        if server.listen(name):
+            servers.append(server)
+        else:
+            log.warning("Não consegui escutar novas aberturas em %s: %s", name, server.errorString())
 
     try:
         import erros
@@ -294,7 +308,7 @@ def main() -> int:
     if isinstance(window, QQuickWindow):
         window.sceneGraphError.connect(scene_error)
 
-    def bring_to_front():
+    def bring_to_front(server):
         conn = server.nextPendingConnection()
         if conn is not None:
             conn.write(f"{APP_KEY} {servico.VERSION}\n".encode())   # quem abriu de novo fica sabendo a versão
@@ -306,7 +320,8 @@ def main() -> int:
         window.raise_()
         window.requestActivate()
 
-    server.newConnection.connect(bring_to_front)
+    for server in servers:
+        server.newConnection.connect(partial(bring_to_front, server))
 
     def save_everything():
         # Sair pelo sistema (desligar, encerrar sessão) também grava o que estava sendo digitado.
@@ -354,7 +369,9 @@ def main() -> int:
     del window
     shiboken6.delete(engine)
     del engine, bridge
-    lock.unlock()
+    for server in servers:
+        server.close()
+    lock.release()
     return code
 
 

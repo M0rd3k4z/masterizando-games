@@ -47,16 +47,16 @@ def test_arquivo_preso_por_outro_programa_e_explicado():
 
 
 @pytest.mark.telas
-@pytest.mark.parametrize("windows", [False, True])
-def test_ajustes_so_fala_do_menu_no_linux(janela, sem_avisos, windows):
+@pytest.mark.parametrize("pronto", [False, True])
+def test_ajustes_so_fala_do_menu_quando_a_instalacao_nao_cuida_dele(janela, sem_avisos, pronto):
     j = sem_avisos(janela)
     de_verdade = j.svc.settings_info
-    assert de_verdade()["windows"] == desktop.WINDOWS
-    j.svc.settings_info = lambda: de_verdade() | {"windows": windows}
+    assert de_verdade()["menuReady"] == bool(desktop.WINDOWS or desktop.FLATPAK)
+    j.svc.settings_info = lambda: de_verdade() | {"menuReady": pronto}
     j.pedir("ir", {"page": "settings", "params": {"aba": "app"}})
     j.esperar(300)
     titulos = {i.property("titulo") for i in j.itens() if i.isVisible() and i.metaObject().className().startswith("Painel_QML")}
-    assert "Sobre" in titulos and ("Menu de aplicativos" in titulos) != windows, titulos
+    assert "Sobre" in titulos and ("Menu de aplicativos" in titulos) != pronto, titulos
 
 
 def test_cronometro_usa_o_relogio_que_para_com_o_computador_suspenso():
