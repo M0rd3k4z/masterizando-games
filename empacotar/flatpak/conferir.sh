@@ -10,8 +10,9 @@ RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 PACOTE=$(readlink -f "$1"); APPIMAGE=$(readlink -f "$2"); mkdir -p "$3"; FOTOS=$(readlink -f "$3")
 ANTIGO=${4:+$(readlink -f "$4")}
 PY=${PYTHON:-python3}
-mkdir -p "$RAIZ/build"        # fora do /tmp, que o Flatpak troca por um só dele
-CASA=$(mktemp -d "$RAIZ/build/c.XXXX"); export HOME=$CASA
+# Fora do /tmp, que o Flatpak troca por um só dele. O caminho tem de ser curto: o endereço da janela única vai até 107 letras.
+OBRA=${PASTA_DE_TESTES:-$RAIZ/build}; mkdir -p "$OBRA"
+CASA=$(mktemp -d "$OBRA/c.XXXX"); export HOME=$CASA
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_STATE_HOME BACKLOG_DATA_DIR APPIMAGE_EXTRACT_AND_RUN FLATPAK_USER_DIR
 DADOS=$CASA/.local/share/backlog-local; REG=$DADOS/backlog.log
 mkdir -p "$CASA/tmp"

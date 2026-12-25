@@ -8,8 +8,9 @@
 set -eu
 RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 MONTADA=$(readlink -f "$1"); RODAS=$(readlink -f "$2")
-mkdir -p "$RAIZ/build"        # fora do /tmp: o do Flatpak só existe na memória, e ali o Masterizando Games não aceita guardar dados
-T=$(mktemp -d "$RAIZ/build/t.XXXX"); trap 'rm -rf "$T"' EXIT
+# Fora do /tmp: o do Flatpak só existe na memória, e ali o aplicativo não aceita guardar dados. Caminho curto, como no conferir.sh.
+OBRA=${PASTA_DE_TESTES:-$RAIZ/build}; mkdir -p "$OBRA"
+T=$(mktemp -d "$OBRA/t.XXXX"); trap 'rm -rf "$T"' EXIT
 cp -r "$MONTADA/files/app" "$T/app"
 cp -r "$RAIZ/testes" "$RAIZ/pytest.ini" "$T/app/"
 rm -f "$T/app/testes/test_montagem.py" "$T/app/testes/test_ferramentas.py"        # a montagem não vai no pacote
