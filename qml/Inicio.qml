@@ -138,7 +138,7 @@ Item {
                             id: jogando
                             Layout.fillWidth: true
                             spacing: 14
-                            readonly property int porLinha: width >= 700 ? 2 : 1
+                            readonly property int porLinha: width >= 2 * 388 + spacing ? 2 : 1       // 388: a capa e os botões, sem passar da moldura
                             Repeater {
                                 model: pagina.outros
                                 Caixa {
