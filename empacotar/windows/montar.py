@@ -40,6 +40,7 @@ LIGACOES = {"QtCore", "QtGui", "QtWidgets", "QtQml", "QtQuick", "QtSvg", "QtNetw
 PLUGINS = {"platforms": {"qwindows.dll", "qoffscreen.dll"}, "styles": None, "iconengines": None,
            "imageformats": {"qgif.dll", "qjpeg.dll", "qwebp.dll", "qsvg.dll", "qico.dll"}}
 QML = ("QtQml", "QtQuick/Controls/Basic", "QtQuick/Controls/impl", "QtQuick/Templates", "QtQuick/Layouts", "QtQuick/Window")
+QML_FORA = ("QtQml/StateMachine", "QtQml/XmlListModel")          # peças do QtQml que nenhuma tela usa
 # Não vêm com todo Windows: têm de estar dentro do pacote, mesmo que o computador que monta as tenha.
 DE_FORA = re.compile(r"^(vcruntime|msvcp|concrt|vccorlib|vcomp|mfc|qt6|python3|shiboken|pyside|lib)", re.I)
 
@@ -96,7 +97,7 @@ def enxugar_qt(qt):
     qml = qt / "qml"
     for item in sorted(qml.rglob("*"), key=lambda p: -len(p.parts)):
         onde = (item if item.is_dir() else item.parent).relative_to(qml).as_posix()
-        dentro = any(onde == m or onde.startswith(m + "/") for m in QML)
+        dentro = any(onde == m or onde.startswith(m + "/") for m in QML) and not onde.startswith(QML_FORA)
         caminho = any(m.startswith(onde + "/") for m in QML)         # pastas que levam até os módulos usados
         if item.exists() and not (dentro or caminho and onde != "."):
             apagar(item)

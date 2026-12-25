@@ -57,6 +57,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           python -X utf8 empacotar/windows/montar.py "$env:RUNNER_TEMP/saida" "$env:RUNNER_TEMP/pecas"
       - name: Montar o instalador
+        id: instalador
         run: |
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
@@ -71,7 +72,7 @@ jobs:
           $env:PYTHONUTF8 = "1"
           & ../python.exe -m pytest --tb=short
       - name: Instalar, usar e remover
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.instalador.outcome == 'success' }}
         run: python -X utf8 empacotar/windows/conferir.py "$env:RUNNER_TEMP/instalador/Zerei-Instalador.exe" "$env:RUNNER_TEMP/fotos" "$env:RUNNER_TEMP/copia/copia-do-linux.zip" "$env:RUNNER_TEMP/copia/resumo.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
