@@ -1,6 +1,7 @@
 """Integração com o computador: pasta de dados, atalho no menu e abrir pastas.
 
-Nada aqui usa a internet. No Linux segue as pastas padrão (XDG). No Windows quem cria os atalhos é o instalador.
+Nada aqui usa a internet. No Linux segue as pastas padrão (XDG). No Windows quem cria os atalhos é o instalador;
+no Flatpak (o aplicativo numa área isolada do sistema), é o próprio Flatpak.
 """
 import os
 import shutil
@@ -10,6 +11,7 @@ import time
 from pathlib import Path
 
 WINDOWS = sys.platform.startswith("win")
+FLATPAK = os.environ.get("FLATPAK_ID", "") if Path("/.flatpak-info").exists() else ""      # o nome do aplicativo lá
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
@@ -24,12 +26,28 @@ def default_data_dir() -> Path:
         return base / "BacklogLocal"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BacklogLocal"
-    base = os.environ.get("XDG_DATA_HOME") or ""
+    # No Flatpak, XDG_DATA_HOME é uma pasta só dele. O Zerei usa a de sempre, a mesma do AppImage.
+    base = os.environ.get("HOST_XDG_DATA_HOME" if FLATPAK else "XDG_DATA_HOME") or ""
     return (Path(base) if base.startswith("/") else Path.home() / ".local" / "share") / APP_ID
+
+
+def data_would_vanish(data_dir, mounts=Path("/proc/self/mountinfo")) -> bool:
+    """No Flatpak, sem a permissão de usar a pasta dos dados, ela existiria só na memória e sumiria ao fechar."""
+    if not FLATPAK:
+        return False
+    best, kind = "", ""
+    for line in mounts.read_text("utf-8").splitlines():
+        left, _, right = line.partition(" - ")
+        point = left.split(" ")[4].replace("\\040", " ").rstrip("/")
+        if (f"{data_dir}/").startswith(f"{point}/") and len(point) >= len(best):
+            best, kind = point, right.split(" ")[0]
+    return kind == "tmpfs"
 
 
 def appimage_path():
     """Caminho do arquivo .AppImage quando o app roda a partir dele."""
+    if FLATPAK:
+        return None
     path = os.environ.get("APPIMAGE")
     return Path(path) if path and Path(path).is_file() else None
 
@@ -170,6 +188,77 @@ def user_key() -> str:
         return str(os.getuid())
     import hashlib
     return hashlib.sha256(str(Path.home()).lower().encode()).hexdigest()[:12]
+
+
+class DataLock:
+    """Só um Zerei por vez em cada pasta de dados.
+
+    Quem segura a trava é o sistema, e não o conteúdo do arquivo: ela vale também entre o Zerei comum e o do
+    Flatpak (que não enxergam os processos um do outro) e some sozinha se o aplicativo cair. As versões até a 1.2
+    seguram este mesmo arquivo enquanto estão abertas, então também são percebidas.
+    """
+
+    def __init__(self, path):
+        self.path, self._file = Path(path), None
+
+    def acquire(self) -> bool:
+        """False quando outro Zerei está usando os dados. Num disco que não sabe travar, segue sem a trava."""
+        for _ in range(5):
+            try:
+                file = open(self.path, "ab")
+            except PermissionError:
+                return not WINDOWS   # até a 1.2, o arquivo ficava preso no Windows. No Linux, a pasta não deixa gravar:
+            except OSError:          # quem abre os dados logo depois explica o problema na tela
+                return True
+            try:
+                if WINDOWS:
+                    import msvcrt
+                    file.seek(0)
+                    msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except (BlockingIOError, PermissionError):
+                file.close()
+                return False
+            except OSError:
+                pass
+            if self._same_file(file):
+                self._file = file
+                return True
+            file.close()             # quem estava saindo apagou o arquivo neste instante: tenta com o novo
+        return False
+
+    def _same_file(self, file) -> bool:
+        try:
+            return os.path.samestat(os.fstat(file.fileno()), os.stat(self.path))
+        except FileNotFoundError:
+            return False
+
+    def release(self) -> None:
+        if self._file is None:
+            return
+        file, self._file = self._file, None
+        if WINDOWS:
+            file.close()             # o Windows não apaga um arquivo aberto
+        try:
+            self.path.unlink()
+        except OSError:
+            pass
+        file.close()
+
+
+def socket_names(data_dir) -> list:
+    """Onde o Zerei aberto escuta quem é aberto depois dele.
+
+    O primeiro é o de todas as versões. O segundo fica junto dos dados, para o Zerei comum e o do Flatpak se
+    acharem: cada um tem a sua pasta temporária.
+    """
+    names = [f"{APP_ID}-{user_key()}"]
+    beside = str(Path(data_dir) / ".janela.soquete")
+    if not WINDOWS and len(os.fsencode(beside)) < 108:       # o Linux não aceita endereços maiores que isso
+        names.append(beside)
+    return names
 
 
 def prepare_windows() -> None:

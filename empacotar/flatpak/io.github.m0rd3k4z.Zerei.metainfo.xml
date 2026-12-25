@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.m0rd3k4z.Zerei</id>
+  <name>Zerei</name>
+  <summary>Seu diário de jogos, sem internet</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="io.github.m0rd3k4z"><name>Zerei</name></developer>
+  <description>
+    <p>O diário dos jogos que você venceu: o que você zerou, está jogando, abandonou ou ainda quer jogar.</p>
+    <ul>
+      <li>Cronômetro e histórico de jogatinas de cada jogo.</li>
+      <li>Fila dos próximos, meta do ano, notas, opiniões e retrospectiva.</li>
+      <li>Duas caras: Retrô, em pixel art, e Futurista.</li>
+      <li>Cópia de segurança num arquivo .zip, que abre também no Zerei para Windows.</li>
+      <li>Sem internet: o Flatpak bloqueia o acesso do aplicativo à rede.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.m0rd3k4z.Zerei.desktop</launchable>
+  <categories><category>Game</category></categories>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSAO@" date="@DATA@"/></releases>
+</component>

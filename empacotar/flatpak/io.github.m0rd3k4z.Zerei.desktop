@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zerei
+GenericName=Diário de jogos
+Comment=Seu diário de jogos, sem internet
+Exec=zerei
+Icon=io.github.m0rd3k4z.Zerei
+Terminal=false
+Categories=Game;
+StartupWMClass=BacklogLocal

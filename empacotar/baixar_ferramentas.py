@@ -154,8 +154,8 @@ def _dados_do_pacote(conteudo):
     raise Erro("o pacote .deb não tem a parte dos arquivos")
 
 
-def tirar_biblioteca(ferramenta, pasta):
-    """Copia só a biblioteca pedida para a pasta "xcb". O resto do pacote não é aberto nem instalado."""
+def tirar_biblioteca(ferramenta, pasta, para="xcb"):
+    """Copia só a biblioteca pedida para a pasta "xcb" (ou outra). O resto do pacote não é aberto nem instalado."""
     with _dados_do_pacote((pasta / ferramenta.caminho).read_bytes()) as pacote:
         arquivos = {Path(m.name).name: m for m in pacote.getmembers() if m.isfile() or m.issym()}
         membro = arquivos.get(ferramenta.biblioteca)
@@ -164,7 +164,7 @@ def tirar_biblioteca(ferramenta, pasta):
         if membro is None or not membro.isfile():
             raise Erro(f"não achei {ferramenta.biblioteca} dentro de {ferramenta.nome}")
         conteudo = pacote.extractfile(membro).read()
-    destino = pasta / "xcb" / ferramenta.biblioteca
+    destino = pasta / para / ferramenta.biblioteca
     destino.parent.mkdir(exist_ok=True)
     destino.write_bytes(conteudo)
 

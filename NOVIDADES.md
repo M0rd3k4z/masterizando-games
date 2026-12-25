@@ -1,3 +1,10 @@
+# Novidades do Zerei 1.3
+
+- **Zerei em Flatpak:** um segundo jeito de instalar no Linux, em que o próprio sistema bloqueia a internet do
+  aplicativo. Usa a mesma biblioteca de jogos do AppImage.
+- **Dois Zereis não abrem mais juntos na mesma biblioteca.** Antes, se o que já estava aberto não respondesse, o segundo
+  abria depois de alguns segundos. Agora ele avisa e fecha.
+
 # Novidades do Zerei 1.2
 
 - **Zerei para Windows 10 e 11:** um instalador que não pede senha de administrador. A cópia de segurança (.zip) feita no
