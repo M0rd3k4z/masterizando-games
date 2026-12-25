@@ -1,4 +1,4 @@
-# Próxima versão do Zerei
+# Novidades do Zerei 1.4
 
 - **Começar do zero:** em Ajustes › Seus dados, o botão "Limpar tudo" apaga o que você catalogou e deixa o Zerei vazio.
   Para não acontecer por engano, ele só funciona depois de você escrever LIMPAR, e guarda antes uma cópia de tudo.
