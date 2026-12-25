@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagens/faixa.webp" alt="Masterizando Games: o diário dos jogos que você venceu. Para Linux e Windows, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
+  <img src="docs/imagens/faixa.webp" alt="Masterizando Games: o diário dos jogos que você masterizou. Para Linux e Windows, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
 </p>
 
 <p align="center">
