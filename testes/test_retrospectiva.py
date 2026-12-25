@@ -2,7 +2,10 @@
 from datetime import date
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 
+import store
 from apoio import jogo
 
 
@@ -93,3 +96,57 @@ def test_meses_empatados(s, meses, texto):
     r = s.retrospective(2024)
     assert (r["busiestMonth"], r["busiestMonthCount"]) == (texto, len(meses))
     assert [i + 1 for i, m in enumerate(r["months"]) if m["top"]] == meses
+
+
+# ------------------------------------------------------------- só em dezembro
+@pytest.mark.parametrize("hoje, aparece", [("2026-11-30", False), ("2026-12-01", True), ("2026-12-31", True), ("2027-01-01", False),
+                                           ("2027-06-12", False), ("2027-12-01", True)])
+def test_retrospectiva_so_em_dezembro(s, monkeypatch, hoje, aparece):
+    monkeypatch.setattr(store, "today_iso", lambda: hoje)
+    assert s.retrospective_season() is aparece
+
+
+def botoes(j):
+    return {i.property("text") for i in j.itens()
+            if i.isVisible() and i.metaObject().className().startswith("Botao_QML") and "etrospectiva" in str(i.property("text"))}
+
+
+@pytest.mark.telas
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
+def test_botoes_aparecem_e_somem_com_o_app_aberto(janela, sem_avisos, monkeypatch, cara):
+    j = sem_avisos(janela)
+    j.pedir("cara", {"cara": cara})
+    j.pedir("tamanho", {"w": 1320, "h": 880})
+    for pagina in ("home", "stats"):
+        j.pedir("ir", {"page": pagina, "params": {}})
+        j.esperar(200)
+        for hoje, quantos in (("2026-11-30", 0), ("2026-12-01", 1), ("2026-12-31", 1), ("2027-01-01", 0)):
+            j.dia(monkeypatch, hoje)
+            assert len(botoes(j)) == quantos, (pagina, hoje, botoes(j))
+
+
+@pytest.mark.telas
+def test_virada_do_ano_sai_da_retrospectiva(janela, sem_avisos, monkeypatch):
+    j = sem_avisos(janela)
+    j.dia(monkeypatch, "2026-12-31")
+    for pagina in ("stats", "retro", "library", "retro"):
+        j.pedir("ir", {"page": pagina, "params": {}})
+        j.esperar(150)
+    assert j.aberta("Retrospectiva")
+    j.dia(monkeypatch, "2027-01-01")
+    assert j.aberta("Biblioteca") and not j.aberta("Retrospectiva")
+    QTest.keyClick(j.janela, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)        # voltar pula a Retrospectiva que ficou no caminho
+    j.esperar(200)
+    assert j.aberta("Estatisticas")
+
+
+@pytest.mark.telas
+def test_app_confere_o_dia_sozinho(janela, monkeypatch):
+    """Sem ninguém pedir: o relógio interno percebe a virada."""
+    monkeypatch.setattr(store, "today_iso", lambda: "2027-01-01")
+    janela.ponte._check_season()
+    assert janela.ponte._day_timer.isActive() and janela.ponte._day_timer.interval() <= 60_000
+    janela.ponte._day_timer.setInterval(50)
+    monkeypatch.setattr(store, "today_iso", lambda: "2027-12-01")
+    janela.esperar(300)
+    assert janela.ponte.property("retrospectiveSeason") is True

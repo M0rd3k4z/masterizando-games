@@ -46,7 +46,7 @@ Item {
                 }
                 Botao {
                     compacto: true; tipo: "contorno"; icone: "sparkles"; text: "Retrospectiva " + pagina.s.year
-                    visible: pagina.s.hasData
+                    visible: pagina.s.hasData && app.retrospectiveSeason
                     dica: "Ver como foi o ano"
                     onClicked: Nav.go("retro", {})
                 }

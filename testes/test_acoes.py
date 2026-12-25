@@ -1,5 +1,6 @@
 """Cliques e avisos, cada teste com a sua própria janela."""
 import json
+import time
 
 import pytest
 
@@ -20,8 +21,9 @@ def test_futurista_tabela_e_janelinhas(janela, sem_avisos):
         j.esperar()
 
 
-def test_clique_no_botao_retrospectiva(janela, sem_avisos):
+def test_clique_no_botao_retrospectiva(janela, sem_avisos, monkeypatch):
     j = sem_avisos(janela)
+    j.dia(monkeypatch, f"{time.strftime('%Y')}-12-10")
     j.pedir("ir", {"page": "stats", "params": {}})
     j.esperar(200)
     j.clicar("Retrospectiva")

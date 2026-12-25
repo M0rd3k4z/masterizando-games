@@ -1,5 +1,6 @@
 """Página do jogo para ler e editar, notas sempre iguais, Início curto e a Retrospectiva única."""
 import json
+import time
 
 import pytest
 from PySide6.QtCore import Qt
@@ -149,8 +150,9 @@ def test_dar_nota_com_um_clique_e_tirar_clicando_de_novo(janela, sem_avisos):
 
 
 @pytest.mark.telas
-def test_retrospectiva_salva_a_imagem_sem_as_opinioes(janela, sem_avisos, tmp_path):
+def test_retrospectiva_salva_a_imagem_sem_as_opinioes(janela, sem_avisos, tmp_path, monkeypatch):
     j = sem_avisos(janela)
+    j.dia(monkeypatch, f"{time.strftime('%Y')}-12-10")
     j.svc.update_game(j.jogos["played"], {"review": "segredo da opinião"})
     j.pedir("tamanho", {"w": 1320, "h": 900})
     j.pedir("ir", {"page": "home", "params": {}})

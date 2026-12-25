@@ -40,6 +40,11 @@ QtObject {
         nav.params = last.params
         nav.page = last.page
     }
+    // Acabou dezembro com o app aberto: sai da Retrospectiva, e o "voltar" também não leva mais a ela.
+    function closeRetrospective() {
+        history = history.filter(function(h) { return h.page !== "retro" })
+        if (page === "retro") back()
+    }
     function openGame(id) { go("game", { id: id }) }
     function setLibraryArg(name, value) {
         var a = Object.assign({}, libraryArgs)

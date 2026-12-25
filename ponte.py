@@ -33,6 +33,7 @@ log = logging.getLogger("backlog")
 BASE_DIR = Path(__file__).resolve().parent
 RESOURCES = BASE_DIR / "recursos"
 COVER_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+DAY_CHECK_SECONDS = 20         # de quanto em quanto tempo o app vê se o dia virou
 WATCH_SAVE_SECONDS = 10      # de quanto em quanto tempo o cronômetro ligado é gravado
 IMAGE_FILTER = "Imagens (*.jpg *.jpeg *.png *.webp *.gif)"
 
@@ -243,6 +244,7 @@ class Ponte(QObject):
     openGame = Signal(int)                       # pedido para abrir um jogo (ex.: depois de desfazer)
     stopwatchChanged = Signal()                  # o cronômetro ligou, pausou, parou ou mudou de jogo
     stopwatchTick = Signal()                     # passou um segundo no cronômetro
+    retrospectiveSeasonChanged = Signal()        # começou ou acabou dezembro com o app aberto
     stopwatchFound = Signal()                    # a cópia restaurada tinha um tempo contado e não guardado
     noticesGone = Signal(str)                    # avisos cuja ação deixou de valer ("*" = todos os que têm ação)
 
@@ -256,6 +258,11 @@ class Ponte(QObject):
         self._watch_text = ""
         self._watch_saved = 0                    # segundos contados na última gravação
         self._watch_problem = False              # já avisou que não está conseguindo gravar
+        self._season = svc.retrospective_season()
+        self._day_timer = QTimer(self)               # o app pode ficar aberto na virada do dia
+        self._day_timer.setInterval(DAY_CHECK_SECONDS * 1000)
+        self._day_timer.timeout.connect(self._check_season)
+        self._day_timer.start()
         self._watch_timer = QTimer(self)
         self._watch_timer.setInterval(200)
         self._watch_timer.timeout.connect(self._tick)
@@ -643,6 +650,15 @@ class Ponte(QObject):
         game = self.svc.delete_replay(replay_id)
         self.dataChanged.emit()
         return {"game": game}
+
+    # Retrospectiva: só em dezembro ------------------------------------
+    def _check_season(self):
+        season = self.svc.retrospective_season()
+        if season != self._season:
+            self._season = season
+            self.retrospectiveSeasonChanged.emit()
+
+    retrospectiveSeason = Property(bool, lambda self: self._season, notify=retrospectiveSeasonChanged)
 
     # Cronômetro e tempo anotado ----------------------------------------
     def _watch_changed(self):

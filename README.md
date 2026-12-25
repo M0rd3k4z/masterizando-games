@@ -37,7 +37,7 @@ quando o cronômetro está contando.
     <td width="50%"><img src="docs/imagens/jogo.webp" alt="Página de um jogo, com nota, tempo jogado e opinião"><br><b>Página do jogo</b><br>Nota, tempo, opinião e histórico de jogatinas.</td>
   </tr>
   <tr>
-    <td><img src="docs/imagens/retrospectiva.webp" alt="Retrospectiva do ano com gráfico por mês e os cinco melhores jogos"><br><b>Retrospectiva</b><br>O seu ano em jogos, pronto para salvar como imagem.</td>
+    <td><img src="docs/imagens/retrospectiva.webp" alt="Retrospectiva do ano com gráfico por mês e os cinco melhores jogos"><br><b>Retrospectiva</b><br>O seu ano em jogos, pronto para salvar como imagem. Aparece em dezembro.</td>
     <td><img src="docs/imagens/diario.webp" alt="Diário com o que foi jogado em cada dia"><br><b>Diário</b><br>O que você começou, jogou e zerou, dia a dia.</td>
   </tr>
   <tr>
