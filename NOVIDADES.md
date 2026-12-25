@@ -1,4 +1,4 @@
-# Próxima versão
+# Novidades do Masterizando Games 1.5
 
 - **Nome novo: Masterizando Games.** O Zerei continua o mesmo aplicativo, com os mesmos jogos e as mesmas cópias de
   segurança. O botão "Zerei!" continua: ali ele quer dizer que você terminou o jogo.

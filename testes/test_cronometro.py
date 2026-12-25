@@ -269,6 +269,6 @@ def test_dados_da_7_0_continuam_iguais_e_a_copia_de_antes_fica(s):
     novo_ = servico.Servico(s.data_dir)
     assert novo_.upgraded_from == 6 and store.schema_version(novo_.db_path) == 7
     assert {t: consulta(novo_, f"SELECT * FROM {t}") for t in tabelas} == antes
-    copia, = novo_.backups_dir.glob("backlog-antes-da-versao-1.4-*.db")
+    copia, = novo_.backups_dir.glob("backlog-antes-da-versao-1.5-*.db")
     assert store.schema_version(copia) == 6
     assert novo_.add_time(a, hms("0", "0", "4"))["playtimeEdit"] == "12:35:00"

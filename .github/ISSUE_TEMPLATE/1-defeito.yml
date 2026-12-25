@@ -36,7 +36,7 @@ body:
     attributes:
       label: Versão do Masterizando Games
       description: Está em Ajustes › O aplicativo › Sobre.
-      placeholder: "Ex.: 1.4"
+      placeholder: "Ex.: 1.5"
     validations:
       required: true
   - type: dropdown
