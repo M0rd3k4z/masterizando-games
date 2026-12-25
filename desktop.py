@@ -1,21 +1,25 @@
 """Integração com o computador: pasta de dados, atalho no menu e abrir pastas.
 
-Nada aqui usa a internet. No Linux segue as pastas padrão (XDG).
+Nada aqui usa a internet. No Linux segue as pastas padrão (XDG). No Windows quem cria os atalhos é o instalador.
 """
 import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+WINDOWS = sys.platform.startswith("win")
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
 APP_NAME = "Zerei"
 WM_CLASS = "BacklogLocal"
+WINDOWS_APP_ID = "BacklogLocal.Zerei"        # o mesmo do atalho criado em empacotar/windows/instalador.iss
 
 
 def default_data_dir() -> Path:
-    if sys.platform.startswith("win"):
+    if WINDOWS:
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
         return base / "BacklogLocal"
     if sys.platform == "darwin":
@@ -147,6 +151,51 @@ def clean_env() -> dict:
     return env
 
 
+def awake_clock() -> float:
+    """Segundos que só andam com o computador ligado: suspenso não conta, e mudar a hora do sistema não mexe nele.
+
+    No Linux, time.monotonic já é assim. No Windows ele conta também o tempo suspenso.
+    """
+    if not WINDOWS:
+        return time.monotonic()
+    import ctypes
+    ticks = ctypes.c_ulonglong()                 # em décimos de milionésimo de segundo
+    ctypes.windll.kernel32.QueryUnbiasedInterruptTime(ctypes.byref(ticks))
+    return ticks.value / 10_000_000
+
+
+def user_key() -> str:
+    """Distingue as pessoas que usam o mesmo computador ao mesmo tempo."""
+    if hasattr(os, "getuid"):
+        return str(os.getuid())
+    import hashlib
+    return hashlib.sha256(str(Path.home()).lower().encode()).hexdigest()[:12]
+
+
+def prepare_windows() -> None:
+    """A barra de tarefas junta a janela com o atalho do Zerei e usa o ícone dele."""
+    if WINDOWS:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(WINDOWS_APP_ID))
+
+
+def let_other_window_come_forward() -> None:
+    """O Windows só deixa a janela já aberta vir para a frente se quem foi aberto agora permitir."""
+    if WINDOWS:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+
+
+def reopen() -> None:
+    """Fecha este processo e abre o aplicativo de novo, com o ambiente atual. Só volta se não conseguir."""
+    if not WINDOWS:
+        os.execv(sys.executable, list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv]))
+    # No Windows o execv não trata espaços no caminho. O Zerei.exe já sabe qual é o seu programa.
+    own = Path(sys.executable).stem.lower() == APP_NAME.lower()
+    subprocess.Popen([sys.executable, *(sys.argv[1:] if own else sys.orig_argv[1:])])
+    os._exit(0)
+
+
 # --------------------------------------------------------------------------
 # Tamanho da interface (Ajustes › Personalizar): só vale se a janela mínima couber na tela
 # --------------------------------------------------------------------------
@@ -184,7 +233,7 @@ def open_path(path) -> bool:
     """Abre uma pasta no gerenciador de arquivos."""
     path = str(path)
     try:
-        if sys.platform.startswith("win"):
+        if WINDOWS:
             os.startfile(path)  # noqa: S606 - só pastas do próprio app
         elif sys.platform == "darwin":
             _spawn(["open", path])
@@ -200,6 +249,10 @@ def open_path(path) -> bool:
 
 def show_error(title: str, message: str) -> None:
     """Mostra um aviso na tela (o app não tem terminal)."""
+    if WINDOWS:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, message, title, 0x10 | 0x10000)      # ícone de erro, na frente das outras
+        return
     print(f"{title}: {message}", file=sys.stderr)
     for cmd in (["zenity", "--error", "--no-wrap", f"--title={title}", f"--text={message}"],
                 ["kdialog", "--title", title, "--error", message],

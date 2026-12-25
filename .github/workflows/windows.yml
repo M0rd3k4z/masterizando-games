@@ -1,0 +1,117 @@
+name: Windows
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  copia:
+    # Uma cópia de segurança inventada, feita no Linux, para o Windows abrir.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+      - run: "python -m pip install --only-binary=:all: pytest==9.2.0"
+      - run: python empacotar/windows/copia_de_teste.py copia
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: copia-inventada
+          path: copia
+          retention-days: 1
+
+  montar:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Montar o programa
+        run: |
+          python -m pip install --only-binary=:all: -r empacotar/windows/requirements.txt
+          if ($LASTEXITCODE) { exit 1 }
+          python -X utf8 empacotar/windows/montar.py "$env:RUNNER_TEMP/saida" "$env:RUNNER_TEMP/pecas"
+      - name: Montar o instalador
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          $versao = (Select-String -Path regras/comum.py -Pattern '^VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
+          & $iscc /Qp "/DVersao=$versao" "/DPasta=$env:RUNNER_TEMP\saida\Zerei" "/O$env:RUNNER_TEMP\instalador" empacotar\windows\instalador.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem "$env:RUNNER_TEMP\instalador" | Format-Table Name, Length
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: instalador-windows
+          path: ${{ runner.temp }}/instalador
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: programa-com-testes
+          path: ${{ runner.temp }}/saida/com-testes
+          retention-days: 1
+          compression-level: 1
+
+  testes:
+    # Com o Python e o Qt que vão dentro do programa, em partes que correm ao mesmo tempo.
+    needs: montar
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: programa-com-testes
+          path: ${{ runner.temp }}/programa
+      - name: Rodar os testes
+        env:
+          PYTHONUTF8: "1"
+          PYTHONPATH: ${{ runner.temp }}/pytest
+          BACKLOG_PARTE: ${{ matrix.parte }}/3
+        run: |
+          python -m pip install --only-binary=:all: --target "$env:RUNNER_TEMP/pytest" pytest==9.2.0
+          if ($LASTEXITCODE) { exit 1 }
+          cd "$env:RUNNER_TEMP/programa/app"
+          & ../python.exe -m pytest --tb=short --durations=8 -o faulthandler_timeout=90
+
+  uso:
+    needs: [copia, montar]
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: ${{ runner.temp }}/baixados
+          pattern: "{instalador-windows,copia-inventada}"
+      - name: Instalar, usar e remover
+        run: python -X utf8 empacotar/windows/conferir.py "$env:RUNNER_TEMP/baixados/instalador-windows/Zerei-Instalador.exe" "$env:RUNNER_TEMP/fotos" "$env:RUNNER_TEMP/baixados/copia-inventada/copia-do-linux.zip" "$env:RUNNER_TEMP/baixados/copia-inventada/resumo.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: conferencia-windows
+          path: ${{ runner.temp }}/fotos
+          retention-days: 7

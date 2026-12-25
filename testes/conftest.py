@@ -5,7 +5,6 @@ tentativa de abrir as pastas reais da pessoa ou de usar a internet pelo Python v
 """
 import atexit
 import os
-import pwd
 import shutil
 import sys
 import tempfile
@@ -15,10 +14,16 @@ import pytest
 
 sys.dont_write_bytecode = True
 
-_CASA_REAL = Path(pwd.getpwuid(os.getuid()).pw_dir)
-PASTAS_REAIS = [str(base / nome) for nome in ("backlog-local", "estante-local")
-                for base in {_CASA_REAL / ".local" / "share",
-                             Path(os.environ.get("XDG_DATA_HOME") or _CASA_REAL / ".local" / "share")}]
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    PASTAS_REAIS = [str(Path(os.environ["LOCALAPPDATA"]) / "BacklogLocal")]
+    collect_ignore = ["test_montagem.py", "test_ferramentas.py"]       # a montagem do AppImage só existe no Linux
+else:
+    import pwd
+    _CASA_REAL = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    PASTAS_REAIS = [str(base / nome) for nome in ("backlog-local", "estante-local")
+                    for base in {_CASA_REAL / ".local" / "share",
+                                 Path(os.environ.get("XDG_DATA_HOME") or _CASA_REAL / ".local" / "share")}]
 
 CASA = Path(tempfile.mkdtemp(prefix="bl-"))   # nome curto: o Qt cria um soquete aqui dentro
 atexit.register(shutil.rmtree, CASA, ignore_errors=True)
@@ -26,6 +31,10 @@ for _nome, _pasta in {"HOME": "casa", "XDG_DATA_HOME": "dados", "XDG_CACHE_HOME"
                       "XDG_CONFIG_HOME": "config", "TMPDIR": "tmp", "BACKLOG_DATA_DIR": "app"}.items():
     (CASA / _pasta).mkdir()
     os.environ[_nome] = str(CASA / _pasta)
+if WINDOWS:
+    for _nome, _pasta in {"USERPROFILE": "casa", "LOCALAPPDATA": "dados", "APPDATA": "config", "TEMP": "tmp", "TMP": "tmp"}.items():
+        os.environ[_nome] = str(CASA / _pasta)
+    os.environ["QT_QPA_FONTDIR"] = str(Path(os.environ["SystemRoot"]) / "Fonts")     # sem janela, o Qt não acha as letras sozinho
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 for _nome in ("BACKLOG_ESCALA", "BACKLOG_IR", "BACKLOG_SCREENSHOT", "QT_SCALE_FACTOR"):
     os.environ.pop(_nome, None)
@@ -81,3 +90,10 @@ def sem_avisos():
     for j, inicio in vigiadas:
         novas = j.registro.read_bytes()[inicio:].decode()
         assert " WARNING " not in novas and " ERROR " not in novas, novas
+
+
+def pytest_collection_modifyitems(items):
+    """BACKLOG_PARTE=1/3 roda um terço dos testes: serve para dividir a bateria entre computadores."""
+    if parte := os.environ.get("BACKLOG_PARTE"):
+        qual, total = map(int, parte.split("/"))
+        items[:] = items[qual - 1::total]

@@ -1,7 +1,7 @@
 """Zerei: abre a janela do app (Qt nativo, sem navegador).
 
-Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local
-(a mesma pasta das versões anteriores, então nada precisa ser copiado).
+Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local (a mesma pasta das versões
+anteriores, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
 """
 import sys
 from pathlib import Path
@@ -146,10 +146,13 @@ def _hand_over(server_name, wait_ms) -> str:
     não disse quem é: ou ele está travado, ou é uma versão de antes da 7.0 da numeração antiga (que não sabe responder).
     """
     from PySide6.QtNetwork import QLocalSocket
+
+    import desktop
     socket = QLocalSocket()
     socket.connectToServer(server_name)
     if not socket.waitForConnected(wait_ms):
         return ""
+    desktop.let_other_window_come_forward()
     socket.write(b"mostrar")
     socket.flush()
     socket.waitForBytesWritten(500)
@@ -190,6 +193,7 @@ def main() -> int:
     if os.environ.get("BACKLOG_RENDER") == "software" or render_flag.exists():
         QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
 
+    desktop.prepare_windows()
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
     app.setApplicationName("BacklogLocal")
@@ -217,14 +221,14 @@ def main() -> int:
             os.environ["BACKLOG_ESCALA_REDUZIDA"] = f"{scale}>{fits}"
             logging.shutdown()
             try:
-                os.execv(sys.executable, list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv]))
+                desktop.reopen()
             except OSError:
                 log.exception("Não consegui reabrir com o tamanho menor")
 
     # Uma janela só: abrir o app de novo traz a janela que já está aberta para a frente.
     # Quem prova que o app está vivo é o servidor local (ele responde); a trava em arquivo só
     # evita que duas aberturas ao mesmo tempo passem juntas.
-    server_name = f"{APP_KEY}-{os.getuid() if hasattr(os, 'getuid') else 'u'}"
+    server_name = f"{APP_KEY}-{desktop.user_key()}"
 
     def already_open(wait_ms) -> bool:
         answer = _hand_over(server_name, wait_ms)

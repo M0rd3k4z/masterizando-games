@@ -1,3 +1,9 @@
+# Novidades do Zerei 1.2
+
+- **Zerei para Windows 10 e 11:** um instalador que não pede senha de administrador. A cópia de segurança (.zip) feita no
+  Linux abre no Windows, e a do Windows abre no Linux.
+- As licenças do Qt (LGPL e GPL) agora vêm mesmo dentro do aplicativo, como a tela Ajustes já dizia.
+
 # Novidades do Zerei 1.1.1
 
 - **Ícone novo:** um Z metade retrô, metade futurista. Quem já tem o Zerei no menu recebe o ícone sozinho, na primeira

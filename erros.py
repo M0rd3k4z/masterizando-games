@@ -16,6 +16,8 @@ _POR_TEXTO = (("full", "acabou o espaço no disco"), ("readonly", "sem permissã
 
 
 def explicar(exc) -> str:
+    if getattr(exc, "winerror", None) in (32, 33):       # no Windows, um arquivo aberto noutro programa fica preso
+        return "o arquivo está aberto em outro programa"
     if isinstance(exc, OSError):
         return _POR_CODIGO.get(exc.errno, "")
     if isinstance(exc, sqlite3.Error):

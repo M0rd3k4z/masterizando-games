@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagens/faixa.webp" alt="Zerei: o diário dos jogos que você venceu. Para Linux, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
+  <img src="docs/imagens/faixa.webp" alt="Zerei: o diário dos jogos que você venceu. Para Linux e Windows, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
 </p>
 
 <p align="center">
@@ -65,10 +65,24 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 
 ## Como instalar
 
+### No Linux
+
 1. Baixe o `Zerei-x86_64.AppImage` na [página de versões](../../releases/latest).
 2. Clique nele com o botão direito › **Propriedades** › **Permissões** › marque **Permitir executar como programa**.
 3. Dê dois cliques.
 4. Para ter o ícone no menu: **Ajustes** › **O aplicativo** › **Colocar no menu**.
+
+### No Windows 10 ou 11 (64 bits)
+
+1. Baixe o `Zerei-Instalador.exe` na [página de versões](../../releases/latest) e dê dois cliques.
+2. O Windows pode mostrar o aviso azul "O Windows protegeu o computador", porque o instalador não tem assinatura digital
+   (um certificado pago que identifica o autor). Clique em **Mais informações** › **Executar assim mesmo**.
+3. Siga o instalador. Ele não pede senha de administrador e põe o Zerei no menu Iniciar.
+
+Para atualizar, instale a versão nova por cima. Remover o Zerei não apaga os seus jogos.
+
+> **Para levar os jogos de um computador para o outro,** faça uma cópia de segurança (.zip) num e restaure no outro.
+> Vale do Linux para o Windows e do Windows para o Linux.
 
 > **Já usava o Backlog Local?** É o mesmo aplicativo, com nome novo. Feche o antigo e abra o Zerei: seus jogos
 > aparecem sozinhos, e as cópias de segurança antigas continuam abrindo.
@@ -76,7 +90,7 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 ## Seus dados são seus
 
 O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~/.local/share/backlog-local`
-(o nome antigo ficou para nada se perder na troca).
+(o nome antigo ficou para nada se perder na troca). No Windows, a pasta é `%LOCALAPPDATA%\BacklogLocal`.
 
 - **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões e jogatinas.
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
@@ -114,7 +128,8 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
   esse modo sozinho quando a placa de vídeo falha.
 - **Quero voltar a como estava antes de atualizar:** quando uma versão muda o formato dos dados, ela guarda antes uma
   cópia na pasta `backups`, com o nome `backlog-antes-da-versao-…`. Restaure por Ajustes › Seus dados.
-- **O que aconteceu?** O registro do aplicativo fica em `~/.local/share/backlog-local/backlog.log`.
+- **O que aconteceu?** O registro do aplicativo fica no arquivo `backlog.log`, na pasta dos seus dados
+  (Ajustes › O aplicativo › "Abrir a pasta").
 
 </details>
 
@@ -135,6 +150,9 @@ O Zerei funciona **100% sem internet**. Tudo fica no seu computador, na pasta `~
   ```bash
   F=build/ferramentas; XCB_UTIL_DIR=$F/xcb empacotar/montar-appimage.sh $F/cpython-*.tar.gz $F/appimagetool-x86_64.AppImage $F/runtime-x86_64 $F/rodas $F/xcb/libxcb-cursor.so.0
   ```
+- O instalador do Windows é montado e testado pelo GitHub (`.github/workflows/windows.yml`), com os roteiros de
+  `empacotar/windows/`: `montar.py` junta o Python, o Qt e o aplicativo; `instalador.iss` faz o instalador; e
+  `conferir.py` instala, usa, atualiza e remove, com dados inventados.
 
 </details>
 

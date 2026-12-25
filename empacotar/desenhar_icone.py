@@ -1,8 +1,10 @@
 """Desenha o ícone do Zerei: um Z metade retrô, metade futurista (só para quem mexe no projeto).
 
 Uso: python empacotar/desenhar_icone.py
-O desenho é feito numa grade de 32 x 32 e gravado em recursos/icon.svg e recursos/icon-256.png.
+O desenho é feito numa grade de 32 x 32 e gravado em recursos/icon.svg, recursos/icon-256.png e, com vários
+tamanhos dentro, em empacotar/windows/zerei.ico.
 """
+import struct
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent.parent / "recursos"
@@ -81,6 +83,23 @@ def svg():
         "</svg>", ""])
 
 
+def ico(imagens):
+    """Junta imagens quadradas (QImage) num .ico. Cada uma vai como bitmap de 32 bits, que todo programa do Windows lê."""
+    from PySide6.QtGui import QTransform
+    partes = []
+    for imagem in imagens:
+        lado = imagem.width()
+        imagem = imagem.convertToFormat(imagem.Format.Format_ARGB32).transformed(QTransform().scale(1, -1))     # de baixo para cima
+        mascara = bytes((lado + 31) // 32 * 4 * lado)
+        partes.append((lado, struct.pack("<IiiHHIIiiII", 40, lado, lado * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+                       + bytes(imagem.constBits()) + mascara))
+    cabeca, inicio = struct.pack("<HHH", 0, 1, len(partes)), 6 + 16 * len(partes)
+    for lado, dados in partes:
+        cabeca += struct.pack("<BBBBHHII", lado % 256, lado % 256, 0, 0, 1, 32, len(dados), inicio)
+        inicio += len(dados)
+    return cabeca + b"".join(dados for _, dados in partes)
+
+
 if __name__ == "__main__":
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QImage, QPainter
@@ -93,6 +112,11 @@ if __name__ == "__main__":
     pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
     QSvgRenderer(str(PASTA / "icon.svg")).render(pintor)
     pintor.end()
-    pequeno = grande.scaled(256, 256, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-    pequeno.save(str(PASTA / "icon-256.png"), "PNG", 0)
+
+    def no_tamanho(lado):
+        return grande.scaled(lado, lado, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+    no_tamanho(256).save(str(PASTA / "icon-256.png"), "PNG", 0)
+    (Path(__file__).resolve().parent / "windows" / "zerei.ico").write_bytes(
+        ico([no_tamanho(lado) for lado in (16, 20, 24, 32, 40, 48, 64, 256)]))
     print("icon.svg", (PASTA / "icon.svg").stat().st_size, "icon-256.png", (PASTA / "icon-256.png").stat().st_size)

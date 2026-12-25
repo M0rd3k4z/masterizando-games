@@ -669,6 +669,7 @@ Item {
                 }
 
                 Painel {
+                    visible: !pagina.info.windows      // no Windows quem cria os atalhos é o instalador
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"

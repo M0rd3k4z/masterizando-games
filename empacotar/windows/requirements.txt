@@ -1,0 +1,2 @@
+# Só para montar a versão de Windows; não vai no aplicativo.
+pefile==2024.8.26
