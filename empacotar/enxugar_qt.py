@@ -1,4 +1,4 @@
-"""Tira do PySide6 tudo que o Zerei não usa (deixa o AppImage bem menor).
+"""Tira do PySide6 tudo que o Masterizando Games não usa (deixa o AppImage bem menor).
 
 Uso: python enxugar_qt.py PASTA_DO_PYSIDE6
 Mantém só os módulos usados, os plugins de janela (X11 e Wayland), imagens, temas do

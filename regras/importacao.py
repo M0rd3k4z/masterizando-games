@@ -167,4 +167,4 @@ class Importacao:
         return str(dest)
 
     def export_name(self):
-        return f"zerei-{date.today().isoformat()}.xlsx"
+        return f"masterizando-games-{date.today().isoformat()}.xlsx"

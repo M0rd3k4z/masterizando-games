@@ -21,7 +21,7 @@ def test_a_pasta_dos_dados_continua_a_mesma(monkeypatch, tmp_path):
 
 @so_linux
 def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
-    novo = tmp_path / "Zerei-x86_64.AppImage"
+    novo = tmp_path / "Masterizando-Games-x86_64.AppImage"
     novo.write_bytes(b"x")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     monkeypatch.setenv("APPIMAGE", str(novo))
@@ -35,13 +35,13 @@ def test_atalho_antigo_ganha_o_nome_novo(monkeypatch, tmp_path):
     icone.write_bytes(b"icone de antes")
     desktop.refresh_menu_entry(novo_icone)
     assert icone.read_bytes() == novo_icone.read_bytes()
-    assert atalho.read_text("utf-8") == ("[Desktop Entry]\nName=Zerei\nGenericName=Diário de jogos\n"
+    assert atalho.read_text("utf-8") == ("[Desktop Entry]\nName=Masterizando Games\nGenericName=Diário de jogos\n"
                                          f'Exec="{novo}"\nX-BacklogLocal=1\n')
 
 
 @so_linux
 def test_sem_atalho_no_menu_nada_e_criado(monkeypatch, tmp_path):
-    aplicativo = tmp_path / "Zerei-x86_64.AppImage"
+    aplicativo = tmp_path / "Masterizando-Games-x86_64.AppImage"
     aplicativo.write_bytes(b"x")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "dados"))
     monkeypatch.setenv("APPIMAGE", str(aplicativo))
@@ -60,13 +60,15 @@ def test_icone_e_o_do_desenho():
     assert (RAIZ / "recursos" / "icon.svg").read_text("utf-8") == desenhar_icone.svg()
     imagem = QImage(str(RAIZ / "recursos" / "icon-256.png"))
     assert (imagem.width(), imagem.height()) == (256, 256)
-    assert imagem.pixelColor(80, 70) == QColor("#ffeed6") and imagem.pixelColor(150, 70) == QColor("#fcee0a")      # as duas metades do Z
+    assert imagem.pixelColor(28, 90) == QColor("#ffeed6") and imagem.pixelColor(190, 75) == QColor("#fcee0a")      # o M e o G
     assert [imagem.pixelColor(*p).alpha() for p in ((0, 0), (0, 255), (255, 255))] == [0, 0, 0]
 
 
 def test_nenhuma_tela_mostra_o_nome_antigo():
     for arquivo in [*(RAIZ / "qml").glob("*.qml"), *RAIZ.glob("*.py"), *(RAIZ / "regras").glob("*.py")]:
         linhas = [n for n in arquivo.read_text("utf-8").splitlines() if "Backlog Local" in n and not n.lstrip().startswith("#")]
+        # "Zerei" também é o verbo dos botões ("Zerei este jogo"): esse fica
+        linhas += [n for n in arquivo.read_text("utf-8").splitlines() if re.search(r"Zerei(?!!?\"| este jogo)|[Zz]erei[-.]", n)]
         assert not linhas, f"{arquivo.name}: {linhas}"
 
 
@@ -85,7 +87,28 @@ def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
     j.pedir("tamanho", {"w": largura, "h": 700})
     j.esperar(200)
     nome = next(i for i in j.itens() if i.objectName() == "nomeDoApp")
-    assert nome.property("text") == "ZEREI" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+    assert nome.property("text") == "MASTERIZANDO\nGAMES" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+
+
+@pytest.mark.telas
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
+def test_barra_do_topo_cabe_em_qualquer_largura(janela, sem_avisos, cara):
+    j = sem_avisos(janela)
+    j.pedir("cara", {"cara": cara})
+    ruins = []
+    for contando in (False, True):
+        if contando:
+            j.ponte.startStopwatch(j.jogos["playing"])
+            j.svc._watch["seconds"] = 360000                           # 100 horas: o relógio mais largo
+        for largura in (800, 860, 1000, 1100, 1260, 1450, 1460, 1660):       # onde a barra troca de arrumação
+            j.pedir("tamanho", {"w": largura, "h": 700})
+            j.esperar(80)
+            topo = next(i for i in j.itens() if i.objectName() == "topo")
+            fim = max(i.x() + i.width() for i in topo.childItems() if i.isVisible())
+            if fim > topo.width() + 1:
+                ruins.append((contando, largura, round(fim - topo.width())))
+    j.ponte.discardStopwatch()
+    assert ruins == []
 
 
 MEDIR = """

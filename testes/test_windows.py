@@ -26,7 +26,7 @@ def test_dados_ficam_na_pasta_do_windows(finge, monkeypatch, tmp_path):
     assert desktop.default_data_dir() == tmp_path / "BacklogLocal"
 
 
-@pytest.mark.parametrize("programa, argumentos", [("Zerei.exe", ["--x"]), ("python.exe", ["-I", "C:/a b/app/nativo.py", "--x"])])
+@pytest.mark.parametrize("programa, argumentos", [("MasterizandoGames.exe", ["--x"]), ("python.exe", ["-I", "C:/a b/app/nativo.py", "--x"])])
 def test_reabrir_aceita_pasta_com_espaco_e_acento(finge, monkeypatch, tmp_path, programa, argumentos):
     """O execv do Windows partiria "João Silva" em dois."""
     exe = str(tmp_path / "João Silva" / programa)
@@ -87,11 +87,11 @@ def test_chamadas_do_windows_funcionam():
 def test_aviso_de_erro_aparece_na_tela():
     import ctypes
     import threading
-    aviso = threading.Thread(target=desktop.show_error, args=("Zerei - teste do aviso", "Mensagem inventada, com ç e ã."), daemon=True)
+    aviso = threading.Thread(target=desktop.show_error, args=("Masterizando Games - teste do aviso", "Mensagem inventada, com ç e ã."), daemon=True)
     aviso.start()
     janela = 0
     for _ in range(100):
-        janela = janela or ctypes.windll.user32.FindWindowW(None, "Zerei - teste do aviso")
+        janela = janela or ctypes.windll.user32.FindWindowW(None, "Masterizando Games - teste do aviso")
         if janela:
             ctypes.windll.user32.PostMessageW(janela, 0x10, 0, 0)       # fechar
         aviso.join(.1)
@@ -104,7 +104,7 @@ def test_aviso_de_erro_aparece_na_tela():
 def test_instalador_e_programa_combinam():
     instalador = (RAIZ / "empacotar/windows/instalador.iss").read_text("utf-8-sig")
     assert instalador.count(f'AppUserModelID: "{desktop.WINDOWS_APP_ID}"') == 2
-    assert "{{6E0B2C57-5A0E-4B0F-9C53-7B1D2F4A9E61}" in instalador           # trocar criaria um segundo Zerei no computador
+    assert "{{B96DCED6-60EA-4302-9E63-CAEF7D382B94}" in instalador           # trocar criaria um segundo Masterizando Games no computador
     apagadas = re.findall(r'Type: filesandordirs; Name: "([^"]+)"', instalador)
     assert set(apagadas) == {r"{app}\app", r"{app}\Lib", r"{app}\DLLs"}       # nunca a pasta dos dados
     assert "[UninstallDelete]" not in instalador

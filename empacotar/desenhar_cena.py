@@ -1,4 +1,4 @@
-"""Desenha as imagens das duas caras do Zerei em recursos/caras (só para quem mexe no projeto).
+"""Desenha as imagens das duas caras do Masterizando Games em recursos/caras (só para quem mexe no projeto).
 
 Uso: python empacotar/desenhar_cena.py
 Tudo é feito ponto a ponto, sem nenhuma imagem de fora. No retrô cada ponto vira 4 x 4 na tela.

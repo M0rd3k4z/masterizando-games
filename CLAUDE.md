@@ -1,4 +1,4 @@
-# Zerei: regras para trabalhar neste projeto
+# Masterizando Games: regras para trabalhar neste projeto
 
 App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quick/QML), SQLite e openpyxl (em `vendor/`).
 
@@ -12,7 +12,7 @@ App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.
 1. Nunca usar os dados reais (`~/.local/share/backlog-local` e `~/.local/share/estante-local`). Só dados inventados ou uma cópia, com `BACKLOG_DATA_DIR` apontando para outra pasta.
 2. Nunca enviar ao GitHub bancos, cópias `.zip`, capas, planilhas, vídeos ou registros da pessoa. Apagar depois não resolve.
 3. Não expor o e-mail dela: nos commits, só o endereço `noreply` do GitHub.
-4. O repositório é público (decisão dela, na 1.4), com a licença GPL-3.0: tudo o que for enviado qualquer pessoa vê, inclusive o histórico, os pedidos de junção e as issues.
+4. O repositório `masterizando-games` é para ficar público, com a licença GPL-3.0: tudo o que for enviado qualquer pessoa vê, inclusive o histórico, os pedidos de junção e as issues.
 5. Cópia e restauração em `.zip` não podem ser removidas, e cópias antigas precisam continuar abrindo.
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage e Flatpak no Linux e como instalador no Windows.
@@ -22,10 +22,10 @@ App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.
 
 ## Onde fica cada coisa
 - `servico.py` abre os dados e junta as regras; cada assunto é um arquivo em `regras/` (uma classe por arquivo, todas somadas em `Servico`). O que mais de um assunto usa fica em `regras/comum.py`, inclusive `VERSION`.
-- O app já se chamou Backlog Local (até a 7.1; a 1.0 veio depois dela). A pasta `backlog-local`, o `backlog.db`, as variáveis `BACKLOG_*` e o identificador do atalho mantêm o nome antigo de propósito: trocar faria o app não achar os dados.
+- O app já se chamou Backlog Local (até a 7.1) e Zerei (da 1.0 à 1.4). O repositório antigo, `zerei`, continua privado: não abrir nem trazer nada de lá sem conferir. "Zerei" nos botões é o verbo e fica. A pasta `backlog-local`, o `backlog.db`, as variáveis `BACKLOG_*` e o identificador do atalho mantêm o nome antigo de propósito: trocar faria o app não achar os dados.
 - Pasta nova com código do app precisa entrar na cópia de `empacotar/montar-appimage.sh` e de `empacotar/windows/montar.py`.
-- Só um Zerei por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também entre o AppImage e o Flatpak. Nunca abrir mesmo com a trava ocupada.
-- O que muda no Flatpak fica em `desktop.py` (`desktop.FLATPAK`); as permissões, em `empacotar/flatpak/montar.sh`. Nunca dar a de rede (regra 6). O ID `io.github.m0rd3k4z.Zerei` não pode mudar: viraria outro aplicativo.
+- Só uma janela por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também entre o AppImage e o Flatpak. Nunca abrir mesmo com a trava ocupada.
+- O que muda no Flatpak fica em `desktop.py` (`desktop.FLATPAK`); as permissões, em `empacotar/flatpak/montar.sh`. Nunca dar a de rede (regra 6). O ID `io.github.m0rd3k4z.MasterizandoGames` não pode mudar: viraria outro aplicativo.
 - O que muda no Windows fica em `desktop.py` (`desktop.WINDOWS`). O `AppId` de `empacotar/windows/instalador.iss` não pode mudar: a versão nova deixaria de substituir a antiga.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
 

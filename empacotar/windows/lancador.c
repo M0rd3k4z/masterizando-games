@@ -1,5 +1,5 @@
-/* Zerei.exe: abre o aplicativo com o Python que vem na mesma pasta, sem janela preta de terminal.
-   Equivale a "python -I app\nativo.py", mas aparece no Windows com o nome e o icone do Zerei. */
+/* MasterizandoGames.exe: abre o aplicativo com o Python que vem na mesma pasta, sem janela preta de terminal.
+   Equivale a "python -I app\nativo.py", mas aparece no Windows com o nome e o icone do Masterizando Games. */
 #include <windows.h>
 #include <shellapi.h>
 #include <stdlib.h>

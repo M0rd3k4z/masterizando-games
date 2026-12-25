@@ -1,4 +1,4 @@
-"""Zerei: abre a janela do app (Qt nativo, sem navegador).
+"""Masterizando Games: abre a janela do app (Qt nativo, sem navegador).
 
 Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local (a mesma pasta das versões
 anteriores e do Flatpak, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
@@ -137,7 +137,7 @@ def _clean_old_qml_cache():
 
 NO_ANSWER = "sem resposta"
 LOCK_TRIES = 12                # uns 5 segundos
-ALREADY_OPEN = ("O Zerei já está aberto, mas não respondeu.\n\n"
+ALREADY_OPEN = ("O Masterizando Games já está aberto, mas não respondeu.\n\n"
                 "Espere um instante e tente de novo. Se a janela estiver travada ou for de uma versão anterior, "
                 "feche-a e abra o aplicativo outra vez.")
 
@@ -169,9 +169,9 @@ def no_place_for_data(data_dir) -> int:
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     app = QApplication(sys.argv)  # noqa: F841 - a janela de aviso precisa dele
-    QMessageBox.critical(None, "Zerei", f"O Zerei está sem permissão para usar a pasta dos seus dados ({data_dir}).\n\n"
+    QMessageBox.critical(None, "Masterizando Games", f"O Masterizando Games está sem permissão para usar a pasta dos seus dados ({data_dir}).\n\n"
                          "Se ele abrisse assim, o que você anotasse sumiria ao fechar. Devolva a permissão nas configurações "
-                         "do Flatpak ou instale o Zerei de novo.")
+                         "do Flatpak ou instale o Masterizando Games de novo.")
     return 1
 
 
@@ -200,7 +200,7 @@ def main() -> int:
         from PySide6.QtWidgets import QApplication, QMessageBox
     except Exception as exc:  # noqa: BLE001 - sem o Qt não existe janela: avisa por outros meios
         log.exception("O Qt não carregou")
-        desktop.show_error("Zerei", "O aplicativo não conseguiu abrir a janela neste computador.\n\n"
+        desktop.show_error("Masterizando Games", "O aplicativo não conseguiu abrir a janela neste computador.\n\n"
                            f"Detalhe: {exc}\n\nO registro fica em {data_dir / 'backlog.log'}")
         return 1
 
@@ -212,7 +212,7 @@ def main() -> int:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
     app.setApplicationName("BacklogLocal")
-    app.setApplicationDisplayName("Zerei")
+    app.setApplicationDisplayName("Masterizando Games")
     app.setOrganizationName("BacklogLocal")
     app.setDesktopFileName(desktop.FLATPAK or APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
@@ -251,7 +251,7 @@ def main() -> int:
         if answer == NO_ANSWER:
             # Os dois usariam os mesmos dados: não podem ficar abertos juntos.
             log.info("Já há um aplicativo aberto que não respondeu; este não abriu")
-            QMessageBox.information(None, "Zerei", ALREADY_OPEN)
+            QMessageBox.information(None, "Masterizando Games", ALREADY_OPEN)
         else:
             log.info("Já estava aberto (versão %s): janela trazida para a frente", answer)
         return True
@@ -267,7 +267,7 @@ def main() -> int:
         time.sleep(.3)
     else:
         log.warning("Os dados estão em uso por outro aplicativo aberto; este não abriu")
-        QMessageBox.information(None, "Zerei", ALREADY_OPEN)
+        QMessageBox.information(None, "Masterizando Games", ALREADY_OPEN)
         return 0
     servers = []
     for name in server_names:
@@ -284,7 +284,7 @@ def main() -> int:
         svc = servico.Servico(data_dir)
     except Exception as exc:  # noqa: BLE001 - mostrar o erro para a pessoa, sem terminal
         log.exception("Falha ao abrir os dados")
-        QMessageBox.critical(None, "Zerei", f"Não consegui abrir os dados em {data_dir}.\n\n"
+        QMessageBox.critical(None, "Masterizando Games", f"Não consegui abrir os dados em {data_dir}.\n\n"
                              f"Motivo: {erros.explicar(exc) or 'está no arquivo backlog.log, nessa pasta'}.\n\n"
                              "As cópias automáticas ficam na pasta “backups” dessa mesma pasta.")
         return 1
@@ -292,7 +292,7 @@ def main() -> int:
     engine, bridge = build_ui(app, svc)
     if not engine.rootObjects():
         log.error("A tela principal não abriu")
-        QMessageBox.critical(None, "Zerei", "A janela do app não abriu. Veja o arquivo backlog.log "
+        QMessageBox.critical(None, "Masterizando Games", "A janela do app não abriu. Veja o arquivo backlog.log "
                                                     f"na pasta {data_dir}.")
         return 1
     window = engine.rootObjects()[0]
@@ -301,7 +301,7 @@ def main() -> int:
         # Placa de vídeo sem suporte: na próxima vez o app abre desenhando por software.
         log.error("Erro de vídeo (%s); próxima abertura usa desenho por software", message)
         render_flag.write_text("1", encoding="utf-8")
-        QMessageBox.warning(None, "Zerei", "A placa de vídeo não conseguiu desenhar a janela. "
+        QMessageBox.warning(None, "Masterizando Games", "A placa de vídeo não conseguiu desenhar a janela. "
                                                    "Abra o app de novo: ele vai usar um modo compatível.")
         app.quit()
 
@@ -360,7 +360,7 @@ def main() -> int:
             app.quit()
         QTimer.singleShot(int(os.environ.get("BACKLOG_SCREENSHOT_DELAY", "1500")), shot)
 
-    log.info("Zerei %s aberto (dados em %s)", servico.VERSION, data_dir)
+    log.info("Masterizando Games %s aberto (dados em %s)", servico.VERSION, data_dir)
     code = app.exec()
     # Fecha as telas antes da ponte, para nenhuma tela procurar a ponte que já saiu.
     import shiboken6

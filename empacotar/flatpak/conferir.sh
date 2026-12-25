@@ -1,11 +1,11 @@
 #!/bin/bash
-# Instala o Zerei.flatpak numa casa de mentira, usa e remove, com dados inventados.
+# Instala o Masterizando-Games.flatpak numa casa de mentira, usa e remove, com dados inventados.
 #
-# Uso: empacotar/flatpak/conferir.sh ZEREI.flatpak ZEREI.AppImage PASTA_DE_FOTOS [APPIMAGE_ANTIGO]
+# Uso: empacotar/flatpak/conferir.sh APLICATIVO.flatpak APLICATIVO.AppImage PASTA_DE_FOTOS [APPIMAGE_ANTIGO]
 # Não mexe nos aplicativos nem nos dados de quem roda: a instalação e a biblioteca ficam numa pasta temporária em build/.
 # Precisa da base org.freedesktop.Platform//26.08 e de um Python com PySide6 e pytest ($PYTHON, padrão python3).
 set -eu
-ID=io.github.m0rd3k4z.Zerei
+ID=io.github.m0rd3k4z.MasterizandoGames
 RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 PACOTE=$(readlink -f "$1"); APPIMAGE=$(readlink -f "$2"); mkdir -p "$3"; FOTOS=$(readlink -f "$3")
 ANTIGO=${4:+$(readlink -f "$4")}
@@ -70,14 +70,14 @@ print('   cópia:', s.make_backup(sys.argv[1] + '/copia.zip'))
 s.restore(sys.argv[1] + '/copia.zip')" "$CASA"
 [ -s "$CASA/copia.zip" ] || falhou "a cópia não apareceu fora do Flatpak"
 
-passo "o Zerei comum aberto: o do Flatpak não abre junto"
+passo "o Masterizando Games comum aberto: o do Flatpak não abre junto"
 rm -f "$REG"; comum um 9000 & A=$!
 esperar " aberto (dados em" 1
 isolado $(foto dois) $ID
 [ ! -e "$FOTOS/dois.png" ] && [ "$(quantas ' aberto (dados em')" = 1 ] && [ "$(quantas 'janela trazida para a frente')" = 1 ] || falhou "abriram juntos"
 wait $A
 
-passo "o do Flatpak aberto: o Zerei comum não abre junto"
+passo "o do Flatpak aberto: o Masterizando Games comum não abre junto"
 rm -f "$REG"; isolado $(foto tres 12000) $ID & A=$!
 esperar " aberto (dados em" 1
 comum quatro 1500

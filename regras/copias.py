@@ -24,7 +24,7 @@ LIBRARY_SETTINGS = ("journey_start", "note", "profile_name", "profile_avatar", "
 class Copias:
     # Cópia de segurança -------------------------------------------------
     def backup_name(self):
-        return f"zerei-copia-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
+        return f"masterizando-games-copia-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
 
     def make_backup(self, dest, remember=True) -> dict:
         """Grava com nome provisório ao lado do destino, confere e só então troca o nome.
@@ -124,7 +124,7 @@ class Copias:
                 elif head == b"SQLite format 3\x00":
                     found = {"db": source, "covers": None}
                 else:
-                    raise ValueError("Escolha uma cópia .zip do Zerei (ou um arquivo .db).")
+                    raise ValueError("Escolha uma cópia .zip do Masterizando Games (ou um arquivo .db).")
                 backup.check_db(found["db"])      # só troca alguma coisa depois de conferir a cópia
                 if had_games:
                     previous = self.backups_dir / f"backlog-antes-de-restaurar-{datetime.now():%Y-%m-%d_%H%M%S}.zip"
@@ -177,7 +177,7 @@ class Copias:
             raise ValueError(f"Para limpar tudo, escreva {WIPE_WORD}.")
         with self.db() as db:
             if not self.has_library(db):
-                raise ValueError("O Zerei já está vazio.")
+                raise ValueError("O Masterizando Games já está vazio.")
         self.save_stopwatch()
         copy = self.backups_dir / f"{WIPE_PREFIX}{datetime.now():%Y-%m-%d_%H%M%S}.zip"
         try:

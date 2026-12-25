@@ -143,7 +143,7 @@ def test_o_botao_so_libera_com_a_palavra_e_da_para_desfazer(janela, sem_avisos):
     j.esperar(300)
     assert nomes(j.svc) == [] and j.aberta("Inicio")
     aviso = j.pedir("avisos")
-    assert "o Zerei está vazio" in aviso
+    assert "o Masterizando Games está vazio" in aviso
     j.ponte.runAction("undoRestore:" + j.svc.wiped_copy()["name"])
     j.esperar(300)
     assert nomes(j.svc) == antes

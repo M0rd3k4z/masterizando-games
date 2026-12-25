@@ -1,4 +1,4 @@
-"""O que muda quando o Zerei roda dentro do Flatpak. Aqui o Flatpak é de mentira; o de verdade é testado em empacotar/flatpak."""
+"""O que muda quando o Masterizando Games roda dentro do Flatpak. Aqui o Flatpak é de mentira; o de verdade é testado em empacotar/flatpak."""
 import configparser
 import re
 import xml.etree.ElementTree as ET
@@ -10,7 +10,7 @@ import desktop
 
 RAIZ = Path(desktop.__file__).parent
 PASTA = RAIZ / "empacotar" / "flatpak"
-ID = "io.github.m0rd3k4z.Zerei"
+ID = "io.github.m0rd3k4z.MasterizandoGames"
 pytestmark = pytest.mark.skipif(desktop.WINDOWS, reason="o Flatpak é do Linux")
 com_o_projeto = pytest.mark.skipif(not PASTA.exists(), reason="a montagem não vai dentro do pacote")
 
@@ -31,8 +31,8 @@ def test_usa_a_mesma_pasta_de_dados_do_appimage(finge, monkeypatch, tmp_path):
 
 def test_nao_mexe_no_menu(finge, monkeypatch, tmp_path):
     """Mesmo aberto a partir de um AppImage (que deixa APPIMAGE no ambiente), quem cuida do menu é o Flatpak."""
-    (tmp_path / "Zerei.AppImage").write_bytes(b"x")
-    monkeypatch.setenv("APPIMAGE", str(tmp_path / "Zerei.AppImage"))
+    (tmp_path / "Masterizando-Games.AppImage").write_bytes(b"x")
+    monkeypatch.setenv("APPIMAGE", str(tmp_path / "Masterizando-Games.AppImage"))
     assert not desktop.can_integrate()
 
 

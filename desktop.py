@@ -15,9 +15,9 @@ FLATPAK = os.environ.get("FLATPAK_ID", "") if Path("/.flatpak-info").exists() el
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
-APP_NAME = "Zerei"
+APP_NAME = "Masterizando Games"
 WM_CLASS = "BacklogLocal"
-WINDOWS_APP_ID = "BacklogLocal.Zerei"        # o mesmo do atalho criado em empacotar/windows/instalador.iss
+WINDOWS_APP_ID = "BacklogLocal.MasterizandoGames"        # o mesmo do atalho criado em empacotar/windows/instalador.iss
 
 
 def default_data_dir() -> Path:
@@ -26,7 +26,7 @@ def default_data_dir() -> Path:
         return base / "BacklogLocal"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BacklogLocal"
-    # No Flatpak, XDG_DATA_HOME é uma pasta só dele. O Zerei usa a de sempre, a mesma do AppImage.
+    # No Flatpak, XDG_DATA_HOME é uma pasta só dele. O Masterizando Games usa a de sempre, a mesma do AppImage.
     base = os.environ.get("HOST_XDG_DATA_HOME" if FLATPAK else "XDG_DATA_HOME") or ""
     return (Path(base) if base.startswith("/") else Path.home() / ".local" / "share") / APP_ID
 
@@ -191,9 +191,9 @@ def user_key() -> str:
 
 
 class DataLock:
-    """Só um Zerei por vez em cada pasta de dados.
+    """Só um Masterizando Games por vez em cada pasta de dados.
 
-    Quem segura a trava é o sistema, e não o conteúdo do arquivo: ela vale também entre o Zerei comum e o do
+    Quem segura a trava é o sistema, e não o conteúdo do arquivo: ela vale também entre o Masterizando Games comum e o do
     Flatpak (que não enxergam os processos um do outro) e some sozinha se o aplicativo cair. As versões até a 1.2
     seguram este mesmo arquivo enquanto estão abertas, então também são percebidas.
     """
@@ -202,7 +202,7 @@ class DataLock:
         self.path, self._file = Path(path), None
 
     def acquire(self) -> bool:
-        """False quando outro Zerei está usando os dados. Num disco que não sabe travar, segue sem a trava."""
+        """False quando outro Masterizando Games está usando os dados. Num disco que não sabe travar, segue sem a trava."""
         for _ in range(5):
             try:
                 file = open(self.path, "ab")
@@ -249,9 +249,9 @@ class DataLock:
 
 
 def socket_names(data_dir) -> list:
-    """Onde o Zerei aberto escuta quem é aberto depois dele.
+    """Onde o Masterizando Games aberto escuta quem é aberto depois dele.
 
-    O primeiro é o de todas as versões. O segundo fica junto dos dados, para o Zerei comum e o do Flatpak se
+    O primeiro é o de todas as versões. O segundo fica junto dos dados, para o Masterizando Games comum e o do Flatpak se
     acharem: cada um tem a sua pasta temporária.
     """
     names = [f"{APP_ID}-{user_key()}"]
@@ -262,7 +262,7 @@ def socket_names(data_dir) -> list:
 
 
 def prepare_windows() -> None:
-    """A barra de tarefas junta a janela com o atalho do Zerei e usa o ícone dele."""
+    """A barra de tarefas junta a janela com o atalho do Masterizando Games e usa o ícone dele."""
     if WINDOWS:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(WINDOWS_APP_ID))
@@ -279,8 +279,8 @@ def reopen() -> None:
     """Fecha este processo e abre o aplicativo de novo, com o ambiente atual. Só volta se não conseguir."""
     if not WINDOWS:
         os.execv(sys.executable, list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv]))
-    # No Windows o execv não trata espaços no caminho. O Zerei.exe já sabe qual é o seu programa.
-    own = Path(sys.executable).stem.lower() == APP_NAME.lower()
+    # No Windows o execv não trata espaços no caminho. O MasterizandoGames.exe já sabe qual é o seu programa.
+    own = Path(sys.executable).stem.lower() == APP_NAME.replace(" ", "").lower()
     subprocess.Popen([sys.executable, *(sys.argv[1:] if own else sys.orig_argv[1:])])
     os._exit(0)
 

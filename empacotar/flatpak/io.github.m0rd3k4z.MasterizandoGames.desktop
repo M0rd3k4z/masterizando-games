@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Zerei
+Name=Masterizando Games
 GenericName=Diário de jogos
 Comment=Seu diário de jogos, sem internet
-Exec=zerei
-Icon=io.github.m0rd3k4z.Zerei
+Exec=masterizando-games
+Icon=io.github.m0rd3k4z.MasterizandoGames
 Terminal=false
 Categories=Game;
 StartupWMClass=BacklogLocal

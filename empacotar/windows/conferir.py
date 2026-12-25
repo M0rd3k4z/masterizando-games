@@ -1,4 +1,4 @@
-"""Instala o Zerei neste Windows, usa e remove, com dados inventados. Só para o computador de testes do GitHub.
+"""Instala o Masterizando Games neste Windows, usa e remove, com dados inventados. Só para o computador de testes do GitHub.
 
 Uso: python conferir.py INSTALADOR.exe PASTA_DE_FOTOS COPIA_FEITA_NO_LINUX.zip RESUMO_DO_LINUX.json
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 
 INSTALADOR, FOTOS, COPIA, RESUMO = (Path(a).resolve() for a in sys.argv[1:5])
 LOCAL = Path(os.environ["LOCALAPPDATA"])
-PROGRAMA, DADOS = LOCAL / "Programs" / "Zerei", LOCAL / "BacklogLocal"
-MENU = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Zerei.lnk"
+PROGRAMA, DADOS = LOCAL / "Programs" / "Masterizando Games", LOCAL / "BacklogLocal"
+MENU = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Masterizando Games.lnk"
 FOTOS.mkdir(parents=True, exist_ok=True)
 
 
@@ -31,7 +31,7 @@ def abrir(nome, dados=None, espera=4000, **ambiente):
     env = os.environ | {"BACKLOG_SCREENSHOT": str(FOTOS / f"{nome}.png"), "BACKLOG_SCREENSHOT_DELAY": str(espera)} | ambiente
     if dados:
         env["BACKLOG_DATA_DIR"] = str(dados)
-    return subprocess.Popen([PROGRAMA / "Zerei.exe"], env=env)
+    return subprocess.Popen([PROGRAMA / "MasterizandoGames.exe"], env=env)
 
 
 def usar(nome, dados=None, **ambiente):
@@ -63,7 +63,7 @@ assert not PROGRAMA.exists()
 
 passo("instalar")
 instalar()
-assert (PROGRAMA / "Zerei.exe").exists() and MENU.exists()
+assert (PROGRAMA / "MasterizandoGames.exe").exists() and MENU.exists()
 
 passo("primeira abertura, na pasta normal")
 registro, ruins = usar("primeira")

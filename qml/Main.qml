@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "Zerei"
+    title: "Masterizando Games"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -38,10 +38,10 @@ ApplicationWindow {
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
-    readonly property bool apertada: width < (contando ? 1400 : 1220)      // o menu fica só com os ícones
-    // na janela bem pequena o nome do app vira só a primeira letra
+    readonly property bool apertada: width < (contando ? 1460 : 1260)      // o menu fica só com os ícones
+    // na janela bem pequena o nome do app vira só as iniciais
     readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : 0)
-    readonly property bool comNomeSorteio: width >= (contando ? 1620 : 1440)
+    readonly property bool comNomeSorteio: width >= (contando ? 1660 : 1450)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
 
@@ -204,25 +204,27 @@ ApplicationWindow {
             anchors.leftMargin: janela.apertada ? 14 : 22
             anchors.rightMargin: janela.apertada ? 14 : 22
             spacing: 6
-            // O nome, com a letra e a sombra de cada cara. Na janela apertada vira só o Z.
+            // O nome, com a letra e a sombra de cada cara. Na janela bem pequena vira só MG.
             Item {
                 Layout.preferredWidth: nomeDoApp.implicitWidth + 6
                 Layout.preferredHeight: 48
                 Layout.rightMargin: janela.apertada ? 6 : 14
                 Repeater {
-                    model: Tema.retro ? [{ x: 3, y: 3, cor: "#8a2d50" }] : [{ x: 2, y: 0, cor: "#ff2a4d" }, { x: -2, y: 0, cor: "#3df2e4" }]
-                    Text { required property var modelData; x: nomeDoApp.x + modelData.x; y: nomeDoApp.y + modelData.y; text: nomeDoApp.text; font: nomeDoApp.font; color: modelData.cor }
+                    readonly property int passo: 2
+                    model: Tema.retro ? [{ x: passo, y: passo, cor: "#8a2d50" }] : [{ x: passo - 1, y: 0, cor: "#ff2a4d" }, { x: 1 - passo, y: 0, cor: "#3df2e4" }]
+                    Text { required property var modelData; x: nomeDoApp.x + modelData.x; y: nomeDoApp.y + modelData.y; text: nomeDoApp.text; font: nomeDoApp.font; lineHeight: nomeDoApp.lineHeight; color: modelData.cor }
                 }
                 Rotulo {
                     id: nomeDoApp
                     objectName: "nomeDoApp"
                     anchors.verticalCenter: parent.verticalCenter
                     x: 2
-                    text: janela.estreita ? "Z" : "ZEREI"
+                    text: janela.estreita ? "MG" : "MASTERIZANDO\nGAMES"
+                    lineHeight: Tema.retro ? .72 : .92
                     elide: Text.ElideNone
                     titulo: true
                     color: Tema.retro ? "#ffc857" : Tema.accent
-                    font.pixelSize: Tema.retro ? 46 : 30
+                    font.pixelSize: janela.estreita ? (Tema.retro ? 34 : 18) : (Tema.retro ? 27 : 17)
                     font.weight: Tema.peso(Font.ExtraBold)
                 }
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }

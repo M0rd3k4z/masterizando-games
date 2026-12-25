@@ -1,5 +1,5 @@
-﻿; Instalador do Zerei para Windows (Inno Setup 6). Instala só para a pessoa, sem pedir senha de administrador.
-; Uso: iscc /DVersao=1.2 /DPasta=C:\saida\Zerei instalador.iss
+﻿; Instalador do Masterizando Games para Windows (Inno Setup 6). Instala só para a pessoa, sem pedir senha de administrador.
+; Uso: iscc /DVersao=1.2 /DPasta=C:\saida\MasterizandoGames instalador.iss
 #ifndef Versao
   #error Falta /DVersao
 #endif
@@ -8,23 +8,23 @@
 #endif
 
 [Setup]
-; Este código identifica o Zerei no Windows: se mudar, a versão nova não substitui a antiga.
-AppId={{6E0B2C57-5A0E-4B0F-9C53-7B1D2F4A9E61}
-AppName=Zerei
+; Este código identifica o Masterizando Games no Windows: se mudar, a versão nova não substitui a antiga.
+AppId={{B96DCED6-60EA-4302-9E63-CAEF7D382B94}
+AppName=Masterizando Games
 AppVersion={#Versao}
-AppVerName=Zerei {#Versao}
-AppPublisher=Zerei
+AppVerName=Masterizando Games {#Versao}
+AppPublisher=Masterizando Games
 VersionInfoVersion={#Versao}
-DefaultDirName={localappdata}\Programs\Zerei
+DefaultDirName={localappdata}\Programs\Masterizando Games
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputBaseFilename=Zerei-Instalador
-SetupIconFile=zerei.ico
-UninstallDisplayIcon={app}\Zerei.exe
+OutputBaseFilename=Masterizando-Games-Instalador
+SetupIconFile=icone.ico
+UninstallDisplayIcon={app}\MasterizandoGames.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -50,8 +50,8 @@ Type: filesandordirs; Name: "{app}\DLLs"
 Source: "{#Pasta}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Zerei"; Filename: "{app}\Zerei.exe"; AppUserModelID: "BacklogLocal.Zerei"; Comment: "Seu diário de jogos, sem internet"
-Name: "{autodesktop}\Zerei"; Filename: "{app}\Zerei.exe"; AppUserModelID: "BacklogLocal.Zerei"; Tasks: areadetrabalho
+Name: "{autoprograms}\Masterizando Games"; Filename: "{app}\MasterizandoGames.exe"; AppUserModelID: "BacklogLocal.MasterizandoGames"; Comment: "Seu diário de jogos, sem internet"
+Name: "{autodesktop}\Masterizando Games"; Filename: "{app}\MasterizandoGames.exe"; AppUserModelID: "BacklogLocal.MasterizandoGames"; Tasks: areadetrabalho
 
 [Run]
-Filename: "{app}\Zerei.exe"; Description: "Abrir o Zerei"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\MasterizandoGames.exe"; Description: "Abrir o Masterizando Games"; Flags: nowait postinstall skipifsilent

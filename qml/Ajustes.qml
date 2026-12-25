@@ -363,8 +363,8 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         color: Tema.text2
-                        text: pagina.info.canWipe ? "Apaga tudo o que você catalogou e deixa o Zerei vazio, como na primeira vez. Antes de limpar, ele pede confirmação e guarda uma cópia de tudo."
-                                                  : "O Zerei já está vazio. É só começar a catalogar."
+                        text: pagina.info.canWipe ? "Apaga tudo o que você catalogou e deixa o Masterizando Games vazio, como na primeira vez. Antes de limpar, ele pede confirmação e guarda uma cópia de tudo."
+                                                  : "O Masterizando Games já está vazio. É só começar a catalogar."
                     }
                     Botao { visible: pagina.info.canWipe; text: "Limpar tudo"; icone: "trash-2"; tipo: "perigo"; onClicked: limparTudo.open() }
                     Rectangle { visible: guardada.visible; Layout.fillWidth: true; height: 1; color: Tema.line; Layout.topMargin: 4 }
@@ -429,7 +429,7 @@ Item {
                                         clip: true
                                         Image { visible: opcaoCara.modelData.key === "retro"; source: visible ? "../recursos/caras/retro-tarde.png" : ""; smooth: false; width: 1920; height: 208; anchors.bottom: parent.bottom }
                                         Image { visible: opcaoCara.modelData.key !== "retro"; source: visible ? "../recursos/caras/futurista-cidade.png" : ""; width: 800; height: 210; y: 10 }
-                                        Text { x: 14; y: 8; text: "ZEREI"; color: opcaoCara.modelData.tx; font.family: opcaoCara.modelData.fonte; font.pixelSize: opcaoCara.modelData.tamanho
+                                        Text { x: 14; y: 8; text: "MG"; color: opcaoCara.modelData.tx; font.family: opcaoCara.modelData.fonte; font.pixelSize: opcaoCara.modelData.tamanho
                                                font.variableAxes: opcaoCara.modelData.key === "retro" ? ({}) : ({ "wght": 800 }) }
                                         Row {
                                             x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 8
@@ -489,7 +489,7 @@ Item {
                                 return o
                             })
                             onEscolhido: function(k) {
-                                if (pagina.resposta(app.setUi("scale", k))) Nav.toast("info", "O tamanho novo vale a partir da próxima vez que você abrir o Zerei.")
+                                if (pagina.resposta(app.setUi("scale", k))) Nav.toast("info", "O tamanho novo vale a partir da próxima vez que você abrir o Masterizando Games.")
                             }
                         }
                         Item { Layout.fillWidth: true }
@@ -711,8 +711,8 @@ Item {
                         elide: Text.ElideNone
                         color: Tema.text2
                         text: !pagina.info.canIntegrate ? "Disponível quando o aplicativo é aberto pelo arquivo .AppImage."
-                              : (pagina.info.menuInstalled ? "O Zerei está no menu de aplicativos. Se você mover o arquivo .AppImage, o atalho acompanha na próxima abertura."
-                                                           : "Coloque o Zerei no menu de aplicativos, para abrir sem procurar o arquivo.")
+                              : (pagina.info.menuInstalled ? "O Masterizando Games está no menu de aplicativos. Se você mover o arquivo .AppImage, o atalho acompanha na próxima abertura."
+                                                           : "Coloque o Masterizando Games no menu de aplicativos, para abrir sem procurar o arquivo.")
                     }
                     Botao {
                         visible: pagina.info.canIntegrate
@@ -736,7 +736,7 @@ Item {
                     Interruptor {
                         text: "Usar o modo compatível"
                         checked: pagina.info.softwareRender
-                        onToggled: { pagina.resposta(app.setSoftwareRender(checked)); Nav.toast("info", "Vale a partir da próxima vez que você abrir o Zerei.") }
+                        onToggled: { pagina.resposta(app.setSoftwareRender(checked)); Nav.toast("info", "Vale a partir da próxima vez que você abrir o Masterizando Games.") }
                     }
                 }
 
@@ -763,7 +763,7 @@ Item {
                     Layout.fillWidth: true
                     titulo: "Sobre"
                     icone: "info"
-                    Rotulo { text: "Zerei " + pagina.info.version; font.weight: Tema.peso(Font.Bold) }
+                    Rotulo { text: "Masterizando Games " + pagina.info.version; font.weight: Tema.peso(Font.Bold) }
                     component Frase: Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2 }
                     Frase { text: "O diário dos seus jogos: guarde a sua coleção, cronometre cada jogatina, dê nota, escreva o que achou e veja o seu ano em jogos. Para Linux e Windows." }
                     Frase { text: "Não coleta nenhum dado seu e funciona 100% sem internet. Não tem conta, anúncio nem rastreador: o que você escreve fica só neste computador." }
@@ -771,7 +771,7 @@ Item {
                     Frase { text: "Achou um defeito ou teve uma ideia? Conte na página do projeto:" }
                     TextEdit {
                         objectName: "enderecoDoProjeto"
-                        text: "https://github.com/M0rd3k4z/zerei/issues"
+                        text: "https://github.com/M0rd3k4z/masterizando-games/issues"
                         readOnly: true
                         selectByMouse: true
                         color: Tema.accent

@@ -17,7 +17,7 @@ body:
     id: motivo
     attributes:
       label: Em que ela ajudaria?
-      description: O que você queria fazer no Zerei e não conseguiu, ou deu trabalho?
+      description: O que você queria fazer no Masterizando Games e não conseguiu, ou deu trabalho?
     validations:
       required: true
   - type: textarea

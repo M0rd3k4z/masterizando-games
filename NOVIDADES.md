@@ -1,3 +1,9 @@
+# Próxima versão
+
+- **Nome novo: Masterizando Games.** O Zerei continua o mesmo aplicativo, com os mesmos jogos e as mesmas cópias de
+  segurança. O botão "Zerei!" continua: ali ele quer dizer que você terminou o jogo.
+- **Ícone novo:** MG, com o M em pixel art e o G futurista.
+
 # Novidades do Zerei 1.4
 
 - **Começar do zero:** em Ajustes › Seus dados, o botão "Limpar tudo" apaga o que você catalogou e deixa o Zerei vazio.

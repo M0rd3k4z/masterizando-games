@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagens/faixa.webp" alt="Zerei: o diário dos jogos que você venceu. Para Linux e Windows, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
+  <img src="docs/imagens/faixa.webp" alt="Masterizando Games: o diário dos jogos que você venceu. Para Linux e Windows, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 ## Duas caras, um botão
 
 Escolha entre **Retrô** e **Futurista** e troque quando quiser, em qualquer tela, pelo botão do topo ou com
-<kbd>Ctrl</kbd>+<kbd>T</kbd>. O Zerei lembra a sua escolha.
+<kbd>Ctrl</kbd>+<kbd>T</kbd>. O Masterizando Games lembra a sua escolha.
 
 <img src="docs/imagens/inicio.webp" alt="Início na cara Retrô: o jogo do momento com o cronômetro, uma cena em pixel art com o jogo na TV, a meta do ano e os últimos zerados" width="100%">
 
@@ -49,7 +49,7 @@ quando o cronômetro está contando.
 </table>
 
 <sub>As notas, os tempos e as opiniões das imagens são inventados. As capas são dos donos de cada jogo e aparecem só como
-exemplo: o Zerei não vem com capas, você põe as suas.</sub>
+exemplo: o Masterizando Games não vem com capas, você põe as suas.</sub>
 
 ## O que ele faz
 
@@ -69,17 +69,17 @@ exemplo: o Zerei não vem com capas, você põe as suas.</sub>
 
 ### No Linux, com o AppImage
 
-1. Baixe o `Zerei-x86_64.AppImage` na [página de versões](../../releases/latest).
+1. Baixe o `Masterizando-Games-x86_64.AppImage` na [página de versões](../../releases/latest).
 2. Clique nele com o botão direito › **Propriedades** › **Permissões** › marque **Permitir executar como programa**.
 3. Dê dois cliques.
 4. Para ter o ícone no menu: **Ajustes** › **O aplicativo** › **Colocar no menu**.
 
 ### No Linux, com o Flatpak
 
-O Flatpak instala aplicativos numa área separada do sistema. Nele, o próprio Linux bloqueia a internet do Zerei.
+O Flatpak instala aplicativos numa área separada do sistema. Nele, o próprio Linux bloqueia a internet do Masterizando Games.
 
-1. Baixe o `Zerei.flatpak` na [página de versões](../../releases/latest).
-2. Dê dois cliques, para abrir na loja de aplicativos, ou use o terminal: `flatpak install --user ./Zerei.flatpak`.
+1. Baixe o `Masterizando-Games.flatpak` na [página de versões](../../releases/latest).
+2. Dê dois cliques, para abrir na loja de aplicativos, ou use o terminal: `flatpak install --user ./Masterizando-Games.flatpak`.
 3. Abra pelo menu de aplicativos. Para atualizar, instale o arquivo novo do mesmo jeito.
 
 Na primeira vez, o Flatpak pode baixar a base que os aplicativos dele dividem (uns 700 MB).
@@ -89,22 +89,22 @@ Na primeira vez, o Flatpak pode baixar a base que os aplicativos dele dividem (u
 
 ### No Windows 10 ou 11 (64 bits)
 
-1. Baixe o `Zerei-Instalador.exe` na [página de versões](../../releases/latest) e dê dois cliques.
+1. Baixe o `Masterizando-Games-Instalador.exe` na [página de versões](../../releases/latest) e dê dois cliques.
 2. O Windows pode mostrar o aviso azul "O Windows protegeu o computador", porque o instalador não tem assinatura digital
    (um certificado pago que identifica o autor). Clique em **Mais informações** › **Executar assim mesmo**.
-3. Siga o instalador. Ele não pede senha de administrador e põe o Zerei no menu Iniciar.
+3. Siga o instalador. Ele não pede senha de administrador e põe o Masterizando Games no menu Iniciar.
 
-Para atualizar, instale a versão nova por cima. Remover o Zerei não apaga os seus jogos.
+Para atualizar, instale a versão nova por cima. Remover o Masterizando Games não apaga os seus jogos.
 
 > **Para levar os jogos de um computador para o outro,** faça uma cópia de segurança (.zip) num e restaure no outro.
 > Vale do Linux para o Windows e do Windows para o Linux.
 
-> **Já usava o Backlog Local?** É o mesmo aplicativo, com nome novo. Feche o antigo e abra o Zerei: seus jogos
+> **Já usava o Zerei ou o Backlog Local?** É o mesmo aplicativo, com nome novo. Feche o antigo e abra este: seus jogos
 > aparecem sozinhos, e as cópias de segurança antigas continuam abrindo.
 
 ## Seus dados são seus
 
-**O Zerei não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
+**O Masterizando Games não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
 **100% sem internet**: não existe nele nenhuma parte que envie ou baixe alguma coisa. Um teste automático confere isso a
 cada mudança no código, e no Flatpak o próprio Linux bloqueia a internet do aplicativo.
 
@@ -116,7 +116,7 @@ mesmo resolva mostrar. Tudo o que você escreve fica no seu computador, na pasta
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
-- **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Zerei. Ele pede que você escreva LIMPAR e
+- **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Masterizando Games. Ele pede que você escreva LIMPAR e
   guarda uma cópia de tudo antes; o botão "Trazer de volta" desfaz.
 - **Planilha:** dá para exportar e importar. O histórico de jogatinas vai só na cópia .zip.
 
@@ -139,7 +139,7 @@ A resposta aparece no mesmo recado, e o GitHub avisa você por e-mail.
 
 ## Código aberto
 
-O Zerei é um programa livre, com a licença [GPL-3.0](LICENSE): você pode usar, estudar, mudar e passar adiante. Quem
+O Masterizando Games é um programa livre, com a licença [GPL-3.0](LICENSE): você pode usar, estudar, mudar e passar adiante. Quem
 distribuir uma versão modificada precisa deixar o código dela aberto também. As capas dos jogos nas imagens desta página são
 dos seus donos e não fazem parte da licença.
 

@@ -1,6 +1,6 @@
 """Cópia de segurança completa (.zip com o banco e as imagens) e a restauração.
 
-Restaura cópias feitas por qualquer versão do Zerei: o banco da cópia é
+Restaura cópias feitas por qualquer versão do Masterizando Games: o banco da cópia é
 conferido e atualizado para a versão atual antes de entrar no lugar do banco em uso.
 """
 import errno
@@ -25,13 +25,13 @@ MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_MEMBERS = 50_000
 SPACE_MARGIN = 10 * 1024 * 1024      # folga ao conferir o espaço livre
 COMPUTER_SETTINGS = ("auto_backup_on", "auto_backup_dir", "auto_backup_last", "last_zip_backup", "ui_window")
-README = """Cópia de segurança do Zerei
+README = """Cópia de segurança do Masterizando Games
 ===================================
 
 backlog.db  -> seus jogos, notas, favoritos, próximos, rejogadas, jogatinas, conquistas, selos de 100% e ajustes
 capas/      -> as imagens das capas e do seu perfil
 
-Para voltar esta cópia: abra o Zerei, vá em Ajustes > Seus dados e escolha
+Para voltar esta cópia: abra o Masterizando Games, vá em Ajustes > Seus dados e escolha
 "Restaurar uma cópia" com este arquivo .zip (não precisa descompactar).
 """
 
@@ -92,18 +92,18 @@ def verify_zip(path) -> None:
 # Ler (.zip ou .db)
 # --------------------------------------------------------------------------
 def check_db(path) -> int:
-    """Confere se o arquivo é um banco do Zerei em bom estado. Devolve quantos jogos tem."""
+    """Confere se o arquivo é um banco do Masterizando Games em bom estado. Devolve quantos jogos tem."""
     path = Path(path)
     with open(path, "rb") as fh:
         if fh.read(16) != b"SQLite format 3\x00":
-            raise BackupError("Esse arquivo não é um banco do Zerei.")
+            raise BackupError("Esse arquivo não é um banco do Masterizando Games.")
     try:
         db = store.connect_readonly(path)
         try:
             if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 raise BackupError("O banco dessa cópia está corrompido.")
             if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='games'").fetchone():
-                raise BackupError("Esse banco não tem jogos do Zerei.")
+                raise BackupError("Esse banco não tem jogos do Masterizando Games.")
             return db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
         finally:
             db.close()
@@ -176,7 +176,7 @@ def unpack_zip(source, work_dir: Path, extra_space=0) -> dict:
                     (cover_dir / base).write_bytes(data)
         except NotImplementedError:
             raise BackupError("Esse .zip foi compactado de um jeito que o aplicativo não abre. "
-                              "Use o arquivo original, feito pelo Zerei.") from None
+                              "Use o arquivo original, feito pelo Masterizando Games.") from None
         except (zipfile.BadZipFile, zlib.error, OSError, EOFError) as exc:
             reason = erros.explicar(exc)
             if reason:        # o problema é do disco, e não da cópia

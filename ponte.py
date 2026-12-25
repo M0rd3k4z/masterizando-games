@@ -390,7 +390,7 @@ class Ponte(QObject):
             notes.append({"kind": "error", "text": f"A cópia diária dos seus dados não foi feita: {self.svc.daily_problem}. "
                                                    "Resolva isso antes de cadastrar coisas novas."})
         if self.svc.newer_data:
-            notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Zerei. "
+            notes.append({"kind": "info", "text": "Estes dados já foram usados numa versão mais nova do Masterizando Games. "
                                                   "Tudo continua funcionando, mas prefira abrir a versão mais nova."})
         reduced = os.environ.pop("BACKLOG_ESCALA_REDUZIDA", "")
         if ">" in reduced:
@@ -790,7 +790,7 @@ class Ponte(QObject):
             return self._image_from_clipboard()
         text = str(source or "")
         if re.match(r"^(https?|ftp):", text, re.I):
-            raise ValueError("Essa imagem está na internet, e o Zerei trabalha sem internet. "
+            raise ValueError("Essa imagem está na internet, e o Masterizando Games trabalha sem internet. "
                              "Salve a imagem no computador (ou copie a imagem) e use Ctrl+V.")
         return self.svc.save_cover_file(_local_path(text))
 
@@ -975,7 +975,7 @@ class Ponte(QObject):
     @Slot(result="QVariant")
     @_safe
     def makeBackup(self):
-        files = self._ask("backup", "Salvar a cópia de segurança", "Cópia do Zerei (*.zip)",
+        files = self._ask("backup", "Salvar a cópia de segurança", "Cópia do Masterizando Games (*.zip)",
                           save_name=self.svc.backup_name())
         if not files:
             return {"cancelled": True}
@@ -991,7 +991,7 @@ class Ponte(QObject):
 
     @Slot(result=str)
     def chooseBackup(self):
-        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Zerei (*.zip *.db)")
+        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Masterizando Games (*.zip *.db)")
         return files[0] if files else ""
 
     def _after_restore(self):
@@ -1023,7 +1023,7 @@ class Ponte(QObject):
         with self._busy():
             result = self.svc.wipe(word)
         self._after_restore()
-        self.notice.emit("undo", "Pronto: o Zerei está vazio. O que havia antes ficou guardado neste computador.", "Desfazer",
+        self.notice.emit("undo", "Pronto: o Masterizando Games está vazio. O que havia antes ficou guardado neste computador.", "Desfazer",
                          f"undoRestore:{result['undo']}")
         return result
 
@@ -1092,7 +1092,7 @@ class Ponte(QObject):
         try:
             if install:
                 desktop.install_menu_entry(RESOURCES / "icon-256.png")
-                self.notice.emit("ok", "Pronto: o Zerei está no menu de aplicativos.", "", "")
+                self.notice.emit("ok", "Pronto: o Masterizando Games está no menu de aplicativos.", "", "")
             else:
                 desktop.remove_menu_entry()
                 self.notice.emit("ok", "Atalho removido do menu de aplicativos.", "", "")

@@ -1,8 +1,8 @@
-"""Desenha o ícone do Zerei: um Z metade retrô, metade futurista (só para quem mexe no projeto).
+"""Desenha o ícone do Masterizando Games: um M retrô e um G futurista (só para quem mexe no projeto).
 
 Uso: python empacotar/desenhar_icone.py
 O desenho é feito numa grade de 32 x 32 e gravado em recursos/icon.svg, recursos/icon-256.png e, com vários
-tamanhos dentro, em empacotar/windows/zerei.ico.
+tamanhos dentro, em empacotar/windows/icone.ico.
 """
 import struct
 from pathlib import Path
@@ -11,11 +11,12 @@ PASTA = Path(__file__).resolve().parent.parent / "recursos"
 GRADE, PONTO = 32, 16                                    # 32 x 32 pontos de 16: o desenho tem 512 de lado
 CEU = ["#24123c", "#43194f", "#6a2058", "#97305a", "#c94a56", "#ee7350"]
 TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+M = ["###.....###", "####...####", "#####.#####", "###########", "###.###.###", "###..#..###", *["###.....###"] * 9]
 CANTOS = (5, 3, 2, 1, 1)                                 # pontos que faltam em cada linha dos cantos
 
 
 def retro():
-    """Os pontos do lado retrô: fim de tarde, sombra e Z creme."""
+    """Os pontos do lado retrô: fim de tarde, sombra e M creme."""
     pontos = {}
     for y in range(GRADE):
         altura = y / GRADE * (len(CEU) - 1)
@@ -24,11 +25,10 @@ def retro():
             seguinte = (altura - cor) * 16 > TRAMA[y % 4 * 4 + x % 4] + .5
             pontos[x, y] = CEU[cor + seguinte]
     for desvio, cor in ((1, "#1a1024"), (0, "#ffeed6")):
-        for linha in range(17):
-            perna = 5 <= linha < 12
-            comeco = round(9 * (1 - (linha - 4.5) / 7)) if perna else 0
-            for x in range(comeco, comeco + 7 if perna else 16):
-                pontos[8 + desvio + x, 7 + desvio + linha] = cor
+        for linha, desenho in enumerate(M):
+            for x, ponto in enumerate(desenho):
+                if ponto == "#":
+                    pontos[2 + desvio + x, 8 + desvio + linha] = cor
     for y, faltam in enumerate(CANTOS):
         for x in range(faltam):
             for canto in ((x, y), (31 - x, y), (x, 31 - y), (31 - x, 31 - y)):
@@ -38,7 +38,7 @@ def retro():
 
 def divisa(y):
     """Onde a linha inclinada que separa os dois lados passa, em cada altura."""
-    return 196 + 120 * y / 512
+    return 214 + 74 * y / 512
 
 
 def so_a_direita(forma, folga):
@@ -70,16 +70,16 @@ def svg():
             if cor:
                 quadros.append(f'<rect x="{inicio * PONTO}" y="{y * PONTO}" width="{(x - inicio) * PONTO}" '
                                f'height="{PONTO}" fill="{cor}"/>')
-    z = [(128, 112), (384, 112), (384, 192), (240, 304), (384, 304), (384, 340), (340, 384), (128, 384), (128, 304),
-         (272, 192), (128, 192)]
+    g = [(314, 128), (472, 128), (472, 184), (344, 184), (344, 312), (416, 312), (416, 280), (376, 280), (376, 228), (472, 228),
+         (472, 332), (436, 368), (288, 368), (288, 154)]
     borda = 9.25
     return "\n".join([
         '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">',
         '<g shape-rendering="crispEdges">', *quadros, "</g>",
-        poligono([(196, 0), (512, 0), (512, 394), (394, 512), (316, 512)], "#fcee0a"),
+        poligono([(divisa(0), 0), (512, 0), (512, 394), (394, 512), (divisa(512), 512)], "#fcee0a"),
         poligono([(divisa(9) + borda, 9), (503, 9), (503, 390.3), (390.3, 503), (divisa(503) + borda, 503)], "#0b0a0d"),
-        poligono(so_a_direita([(x + 14, y) for x, y in z], borda), "#ff2e4e"),
-        poligono(so_a_direita(z, 0), "#fcee0a"),
+        poligono(so_a_direita([(x + 12, y + 8) for x, y in g], borda), "#ff2e4e"),
+        poligono(so_a_direita(g, 0), "#fcee0a"),
         "</svg>", ""])
 
 
@@ -117,6 +117,6 @@ if __name__ == "__main__":
         return grande.scaled(lado, lado, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
 
     no_tamanho(256).save(str(PASTA / "icon-256.png"), "PNG", 0)
-    (Path(__file__).resolve().parent / "windows" / "zerei.ico").write_bytes(
+    (Path(__file__).resolve().parent / "windows" / "icone.ico").write_bytes(
         ico([no_tamanho(lado) for lado in (16, 20, 24, 32, 40, 48, 64, 256)]))
     print("icon.svg", (PASTA / "icon.svg").stat().st_size, "icon-256.png", (PASTA / "icon-256.png").stat().st_size)

@@ -52,7 +52,7 @@ jobs:
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           $versao = (Select-String -Path regras/comum.py -Pattern '^VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
-          & $iscc /Qp "/DVersao=$versao" "/DPasta=$env:RUNNER_TEMP\saida\Zerei" "/O$env:RUNNER_TEMP\instalador" empacotar\windows\instalador.iss
+          & $iscc /Qp "/DVersao=$versao" "/DPasta=$env:RUNNER_TEMP\saida\MasterizandoGames" "/O$env:RUNNER_TEMP\instalador" empacotar\windows\instalador.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem "$env:RUNNER_TEMP\instalador" | Format-Table Name, Length
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -108,7 +108,7 @@ jobs:
           path: ${{ runner.temp }}/baixados
           pattern: "{instalador-windows,copia-inventada}"
       - name: Instalar, usar e remover
-        run: python -X utf8 empacotar/windows/conferir.py "$env:RUNNER_TEMP/baixados/instalador-windows/Zerei-Instalador.exe" "$env:RUNNER_TEMP/fotos" "$env:RUNNER_TEMP/baixados/copia-inventada/copia-do-linux.zip" "$env:RUNNER_TEMP/baixados/copia-inventada/resumo.json"
+        run: python -X utf8 empacotar/windows/conferir.py "$env:RUNNER_TEMP/baixados/instalador-windows/Masterizando-Games-Instalador.exe" "$env:RUNNER_TEMP/fotos" "$env:RUNNER_TEMP/baixados/copia-inventada/copia-do-linux.zip" "$env:RUNNER_TEMP/baixados/copia-inventada/resumo.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:

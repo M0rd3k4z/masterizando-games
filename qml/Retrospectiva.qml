@@ -339,7 +339,7 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
                 Icone { nome: "gamepad-2"; cor: Tema.muted; tamanho: 16; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Zerei"; color: Tema.muted; font.family: Tema.fonteTitulo; font.variableAxes: Tema.eixosTitulo; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Masterizando Games"; color: Tema.muted; font.family: Tema.fonteTitulo; font.variableAxes: Tema.eixosTitulo; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.Bold); anchors.verticalCenter: parent.verticalCenter }
             }
         }
         }

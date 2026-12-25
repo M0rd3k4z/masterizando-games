@@ -46,7 +46,7 @@ def test_conversa_com_o_app_aberto(aberto, resposta, esperado):
 
 
 def test_ninguem_aberto():
-    assert nativo._hand_over(f"zerei-ninguem-{os.getpid()}", 200) == ""
+    assert nativo._hand_over(f"mg-ninguem-{os.getpid()}", 200) == ""
 
 
 def test_mensagem_serve_para_travado_e_para_versao_anterior():
