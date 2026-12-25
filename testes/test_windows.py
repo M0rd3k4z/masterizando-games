@@ -106,3 +106,10 @@ def test_instalador_e_programa_combinam():
     apagadas = re.findall(r'Type: filesandordirs; Name: "([^"]+)"', instalador)
     assert set(apagadas) == {r"{app}\app", r"{app}\Lib", r"{app}\DLLs"}       # nunca a pasta dos dados
     assert "[UninstallDelete]" not in instalador
+
+
+def test_licencas_que_a_tela_promete_vem_no_aplicativo():
+    textos = [p.read_text("utf-8") for p in (RAIZ / "recursos").glob("LICENCA-*.txt")]
+    for titulo in ("GNU LESSER GENERAL PUBLIC LICENSE", "GNU GENERAL PUBLIC LICENSE", "ISC License"):
+        assert any(titulo in t for t in textos), titulo
+    assert len(list((RAIZ / "fontes").glob("LICENCA-*OFL.txt"))) == 3

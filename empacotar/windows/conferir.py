@@ -53,6 +53,14 @@ def tela(nome):
 
 
 assert not DADOS.exists() and not PROGRAMA.exists()
+passo("a tela do instalador")
+assistente = subprocess.Popen([INSTALADOR])
+time.sleep(6)
+tela("instalador.png")
+subprocess.run(["taskkill", "/F", "/T", "/PID", str(assistente.pid)], check=False, capture_output=True, timeout=30)
+time.sleep(1)
+assert not PROGRAMA.exists()
+
 passo("instalar")
 instalar()
 assert (PROGRAMA / "Zerei.exe").exists() and MENU.exists()
