@@ -17,7 +17,7 @@ App pessoal de Linux para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quic
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("1.1") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("1.1.1") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
