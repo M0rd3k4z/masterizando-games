@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 import nativo
 import servico
+import store
 from apoio import dados_antigos, jogo
 
 
@@ -46,6 +47,12 @@ class Janela:
         while time.monotonic() < fim:
             self.app.processEvents()
             time.sleep(.004)
+
+    def dia(self, monkeypatch, texto):
+        """Finge que hoje é `texto` (AAAA-MM-DD) e deixa o app perceber, como faz de tempos em tempos."""
+        monkeypatch.setattr(store, "today_iso", lambda: texto)
+        self.ponte._check_season()
+        self.esperar(200)
 
     def pedir(self, acao, valor=None):
         return QMetaObject.invokeMethod(self.janela, "testar", Qt.ConnectionType.DirectConnection, Q_RETURN_ARG("QVariant"),

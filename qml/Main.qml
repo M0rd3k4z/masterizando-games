@@ -180,6 +180,7 @@ ApplicationWindow {
     }
     Connections {
         target: app
+        function onRetrospectiveSeasonChanged() { if (!app.retrospectiveSeason) Nav.closeRetrospective() }
         function onNotice(kind, text, label, action) { janela.aviso(kind, text, label, action) }
         // Um aviso com botão deixa de valer quando a ação dele já foi feita por outro caminho.
         function onNoticesGone(acao) {

@@ -14,7 +14,8 @@ Popup {
     anchors.centerIn: parent
     modal: true
     focus: true
-    width: Math.min(largura, (parent ? parent.width : 800) - 40)
+    // `largura` é a preferida: cresce quando o conteúdo precisa de mais (a letra de cada cara tem uma largura diferente)
+    width: Math.min(Math.max(largura, Math.ceil(corpo.Layout.minimumWidth) + leftPadding + rightPadding), (parent ? parent.width : 800) - 40)
     padding: 24
     closePolicy: fechaFora ? (Popup.CloseOnEscape | Popup.CloseOnPressOutside) : Popup.CloseOnEscape
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }

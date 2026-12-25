@@ -1,3 +1,12 @@
+# Novidades do Zerei 1.3.2
+
+- **Retrospectiva só em dezembro:** os botões dela aparecem no dia 1º de dezembro e somem no dia 1º de janeiro,
+  sozinhos, mesmo com o aplicativo aberto. Nada do que você anotou é apagado, e em dezembro as setas da tela continuam
+  mostrando os anos anteriores.
+- **Janelas que passavam da moldura:** em "Concluir a jogatina" e "Sobrou um tempo no cronômetro", na cara Retrô, os
+  campos e os botões saíam para fora. Agora toda janela cresce conforme o que tem dentro.
+- **Cartões de "Também jogando":** com a janela em torno de 1200 pontos de largura, passavam um pouco da moldura.
+
 # Novidades do Zerei 1.3.1
 
 - **Capa nítida na TV do Início (cara Retrô):** antes ela era refeita em pixel art e virava um borrão. Agora aparece com

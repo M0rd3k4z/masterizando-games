@@ -60,7 +60,7 @@ Item {
             Item { Layout.fillHeight: true }
             RowLayout {
                 spacing: 8
-                Botao { compacto: true; tipo: "sobreAmarelo"; text: "Retrospectiva"; dica: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
+                Botao { visible: app.retrospectiveSeason; compacto: true; tipo: "sobreAmarelo"; text: "Retrospectiva"; dica: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
                 Botao { compacto: true; tipo: "sobreAmarelo"; text: m.ano.goal > 0 ? "Mudar a meta" : "Definir meta"; onClicked: m.mudarMeta() }
             }
         }
@@ -92,7 +92,7 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Rotulo { Layout.fillWidth: true; fraco: true; text: m.faltam + (m.detalhes ? ". " + m.detalhes + "." : ".") }
-            Botao { compacto: true; tipo: "fantasma"; icone: "calendar-days"; text: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
+            Botao { visible: app.retrospectiveSeason; compacto: true; tipo: "fantasma"; icone: "calendar-days"; text: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
             Botao { compacto: true; tipo: "fantasma"; icone: "target"; text: m.ano.goal > 0 ? "Mudar a meta" : "Definir meta"; onClicked: m.mudarMeta() }
         }
     }

@@ -54,6 +54,11 @@ class Estatisticas:
                  "time": catalog.fmt_duration(e["seconds"]),
                  "avg": catalog.fmt_number(e["avg"]) if e.get("avg") else ""} for e in entries]
 
+    @staticmethod
+    def retrospective_season() -> bool:
+        """A Retrospectiva é um resumo do ano que termina: só é oferecida em dezembro, do dia 1º ao 31."""
+        return store.today_iso()[5:7] == "12"
+
     def retrospective(self, year=None) -> dict:
         """Retrospectiva de um ano: o que você zerou, jogou, nota, meses, memórias e comparação com o ano anterior."""
         today = date.today()
