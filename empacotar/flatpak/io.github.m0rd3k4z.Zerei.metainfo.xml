@@ -4,7 +4,7 @@
   <name>Zerei</name>
   <summary>Seu diário de jogos, sem internet</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.m0rd3k4z"><name>Zerei</name></developer>
   <description>
     <p>O diário dos jogos que você venceu: o que você zerou, está jogando, abandonou ou ainda quer jogar.</p>

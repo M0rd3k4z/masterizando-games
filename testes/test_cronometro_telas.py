@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QMetaObject, Qt
 from PySide6.QtTest import QTest
 
 import servico
@@ -202,3 +202,31 @@ def test_ao_abrir_pergunta_sobre_o_tempo_que_sobrou(tmp_path):
         assert consulta(j.svc, "SELECT game_id, day, seconds FROM sessions") == [(alvo, "2026-01-02", 3661)]
     finally:
         j.fechar()
+
+
+@pytest.mark.telas
+@pytest.mark.parametrize("falha", [False, True])
+def test_ligar_por_um_cartao_do_inicio_que_a_tela_refaz(janela, sem_avisos, monkeypatch, falha):
+    """Ligar o cronômetro refaz os cartões: a resposta chega quando o botão clicado já não existe."""
+    j = janela
+    j.pedir("ir", {"page": "library"})
+    j.esperar(150)
+    j.pedir("ir", {"page": "home"})
+    j.esperar(300)
+    if falha:
+        def recusar(_id):
+            j.ponte.dataChanged.emit()
+            raise ValueError("Motivo inventado")
+        monkeypatch.setattr(j.svc, "start_stopwatch", recusar)
+    else:
+        sem_avisos(j)
+    botoes = [i for i in j.itens() if i.isVisible() and i.metaObject().className().startswith("Botao_QML")
+              and i.property("text") == "Iniciar"]
+    assert len(botoes) > 1
+    QMetaObject.invokeMethod(botoes[-1], "click")       # o cartão pode estar mais embaixo do que cabe na janela
+    j.esperar(300)
+    if falha:
+        assert "Motivo inventado" in j.pedir("avisos")
+    else:
+        assert j.svc.stopwatch()["running"]
+        j.ponte.discardStopwatch()

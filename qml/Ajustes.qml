@@ -764,7 +764,24 @@ Item {
                     titulo: "Sobre"
                     icone: "info"
                     Rotulo { text: "Zerei " + pagina.info.version; font.weight: Tema.peso(Font.Bold) }
-                    Rotulo { text: "Funciona 100% sem internet. Nada sai deste computador."; color: Tema.text2 }
+                    component Frase: Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2 }
+                    Frase { text: "O diário dos seus jogos: guarde a sua coleção, cronometre cada jogatina, dê nota, escreva o que achou e veja o seu ano em jogos. Para Linux e Windows." }
+                    Frase { text: "Não coleta nenhum dado seu e funciona 100% sem internet. Não tem conta, anúncio nem rastreador: o que você escreve fica só neste computador." }
+                    Frase { text: "É um programa de código aberto (licença GPL-3.0): qualquer pessoa pode ler como ele é feito, conferir e melhorar." }
+                    Frase { text: "Achou um defeito ou teve uma ideia? Conte na página do projeto:" }
+                    TextEdit {
+                        objectName: "enderecoDoProjeto"
+                        text: "https://github.com/M0rd3k4z/zerei/issues"
+                        readOnly: true
+                        selectByMouse: true
+                        color: Tema.accent
+                        selectionColor: Tema.accent
+                        selectedTextColor: Tema.accentInk
+                        font.family: Tema.fonte
+                        font.pixelSize: Tema.tTexto
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
+                    }
                     Rotulo {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap

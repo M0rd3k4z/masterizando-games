@@ -3,6 +3,9 @@
 - **Começar do zero:** em Ajustes › Seus dados, o botão "Limpar tudo" apaga o que você catalogou e deixa o Zerei vazio.
   Para não acontecer por engano, ele só funciona depois de você escrever LIMPAR, e guarda antes uma cópia de tudo.
   Mudou de ideia? "Trazer de volta", no mesmo lugar, devolve jogos, capas e histórico.
+- **Sobre, mais claro:** em Ajustes › O aplicativo, o texto explica o que o Zerei faz, que ele não coleta dados, que é de
+  código aberto e onde contar um defeito ou uma ideia.
+- **Cronômetro:** se não der para iniciar ou pausar por um cartão do Início, o motivo agora sempre aparece na tela.
 
 # Novidades do Zerei 1.3.2
 
