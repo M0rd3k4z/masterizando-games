@@ -77,23 +77,27 @@ Item {
             columns: 4
             columnSpacing: 18
             rowSpacing: 8
-            Rotulo { text: "Zerados em " + m.ano.year; titulo: true; color: Tema.titulo; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold) }
-            Caixa {
+            Rotulo { text: m.ano.year; titulo: true; color: Tema.muted; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold) }
+            Item {
+                id: trilha
                 visible: m.ano.goal > 0
-                Layout.row: 0
-                Layout.column: 1
-                Layout.columnSpan: 1
-                Layout.fillWidth: true
-                Layout.preferredHeight: 34
-                color: Tema.surface
-                border.width: 2
-                border.color: Tema.text
-                Barra8 { anchors.fill: parent; anchors.margins: 6; altura: 22 }
+                Layout.row: 0; Layout.column: 1; Layout.fillWidth: true; Layout.preferredHeight: 34
+                Rectangle { y: 16; x: 14; width: parent.width - 28; height: 1; color: "#45423d" }
+                readonly property int pontos: m.ano.goal > 40 ? 0 : m.ano.goal
+                readonly property real passo: pontos > 1 ? (width - 28) / (pontos - 1) : 0
+                Rectangle { y: 16; x: 14; height: 2; color: Tema.accent
+                            width: trilha.pontos > 1 ? trilha.passo * Math.max(0, Math.min(trilha.pontos, m.ano.finished) - 1) : (trilha.width - 28) * Math.min(100, m.ano.goalPct) / 100 }
+                Repeater {
+                    model: trilha.pontos
+                    Rectangle { required property int index; width: 9; height: 9; radius: 5; y: 12; x: 14 + index * trilha.passo - 4
+                                color: index < m.ano.finished ? Tema.accent : "#000000"; border.width: index < m.ano.finished ? 0 : 1; border.color: "#6e6960" }
+                }
             }
             Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: 2}
             Item { visible: m.ano.goal <= 0; Layout.fillWidth: true; Layout.row: 0; Layout.column: 3}
         }
         Linha {
+            visible: Tema.mais || m.ano.goal <= 0
             Layout.fillWidth: true
             spacing: 8
             Rotulo { Layout.fillWidth: true; wrapMode: Text.NoWrap; fraco: true; text: m.faltam + (m.detalhes ? ". " + m.detalhes + "." : ".") }

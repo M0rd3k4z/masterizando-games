@@ -15,7 +15,7 @@ Item {
     readonly property bool noite: hora >= 19 || hora < 6
     readonly property int u: 4 // pontos da tela para cada ponto do desenho
     readonly property int alturaCena: 104 * u
-    implicitHeight: Tema.retro ? 416 : 392
+    implicitHeight: 480
 
     // ---------------- Retrô: a cena ----------------
     Loader {
@@ -30,43 +30,7 @@ Item {
                 component Ponto: Image { smooth: false; width: implicitWidth * d.u; height: implicitHeight * d.u }
                 readonly property string pasta: "../recursos/caras/retro-"
                 readonly property real xTv: width - d.sobra - 60 * 4 - Math.max(0, Math.min(120, (d.width - 1000) / 2))
-                // a cidade se repete nas telas muito largas
-                Row {
-                    Repeater {
-                        model: Math.ceil(cena.width / (960 * d.u))
-                        Ponto { source: cena.pasta + (d.noite ? "noite" : "tarde") + ".png" }
-                    }
-                }
-                Ponto {
-                    x: Math.max(cena.xTv - 210, d.sobra + quadroTexto.width + 16); y: 14 * d.u
-                    source: cena.pasta + (d.noite ? "lua" : "sol") + ".png"
-                }
-                Row {       // o sol se põe atrás dos prédios
-                    visible: !d.noite
-                    Repeater {
-                        model: d.noite ? 0 : Math.ceil(cena.width / (960 * d.u))
-                        Ponto { source: cena.pasta + "tarde-predios.png" }
-                    }
-                }
-                Ponto { x: cena.xTv - Math.round(32.5 * d.u); y: 88 * d.u; source: cena.pasta + "brilho.png"; visible: d.temJogo }
-                Rectangle { x: cena.xTv + 5 * d.u; y: 43 * d.u; width: 43 * d.u; height: 35 * d.u; color: "#0c0712" }
-                Image {
-                    visible: d.temJogo && !!d.jogo.cover
-                    objectName: "capaNaTv"
-                    x: cena.xTv + 5 * d.u; y: 43 * d.u; width: 43 * d.u; height: 35 * d.u
-                    // nítida, e não em pixel art: uma foto em 43 x 35 pontos virava um borrão
-                    source: d.temJogo && d.jogo.cover ? "image://capa/0/0/" + d.jogo.cover.split("/").pop() + "?foco=0.08" : ""
-                    sourceSize: Qt.size(width, height)
-                    opacity: d.meu && !d.contando ? .45 : 1
-                    Repeater {      // linhas de TV antiga
-                        model: parent.visible ? 35 : 0
-                        Rectangle { required property int index; y: index * d.u + Math.floor(d.u / 2); width: parent.width; height: Math.floor(d.u / 2); color: "#0c0712"; opacity: .28 }
-                    }
-                }
-                Ponto { x: cena.xTv; y: 24 * d.u; source: cena.pasta + "tv.png" }
-                Ponto { x: cena.xTv + 43 * d.u; y: 28 * d.u; source: cena.pasta + (d.contando ? "gato-acordado" : "gato-dormindo") + ".png" }
-                Ponto { x: cena.xTv - 22 * d.u; y: 86 * d.u; source: cena.pasta + "console.png" }
-                Ponto { x: cena.xTv - 70 * d.u; y: 57 * d.u; source: cena.pasta + "jogador.png"; visible: d.width >= 960 }
+                Image { source: "../recursos/caras/linhas-home.png"; x: cena.width - width; width: Math.max(1480, cena.width); height: 480; mipmap: true; opacity: d.width < 1000 ? .3 : 1 }
             }
         }
     }
@@ -127,19 +91,20 @@ Item {
     Caixa {
         id: quadroTexto
         x: Tema.retro ? 3 : 0
-        y: Tema.retro ? 22 : 0
-        width: Tema.retro ? Math.min(590, d.width * .6) : d.width
-        height: Tema.retro ? d.height - 44 : d.height
+        y: 54
+        width: Math.min(640, d.width)
+        height: 372
         radius: 18
-        color: Tema.retro ? Tema.alfa(Tema.bg, .95) : "transparent"
-        border.width: Tema.retro ? 2 : 0
+        color: "transparent"
+        border.width: 0
         border.color: Tema.text
+        Capa { visible: d.temJogo; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 178; height: 267; raio: 10; url: d.temJogo ? d.jogo.cover : ""; nome: d.temJogo ? d.jogo.name : "" }
         ColumnLayout {
             id: coisas
             anchors.left: parent.left
-            anchors.leftMargin: 28
+            anchors.leftMargin: d.temJogo ? 214 : 4
             anchors.verticalCenter: parent.verticalCenter
-            width: Tema.retro ? parent.width - 52 : Math.min(parent.width - 56, 620)
+            width: Tema.retro ? parent.width - 230 : Math.min(parent.width - 56, 620)
             spacing: Tema.retro ? 6 : 10
             Caixa {
                 visible: d.temJogo
@@ -151,7 +116,7 @@ Item {
                     id: etiqueta
                     anchors.centerIn: parent
                     text: d.temJogo ? "Jogando agora" + (d.jogo.console ? ", " + d.jogo.console : "") : ""
-                    color: Tema.retro ? Tema.muted : Tema.bg
+                    color: Tema.muted
                     font.weight: Tema.peso(Font.Bold)
                 }
             }
@@ -170,11 +135,11 @@ Item {
                     width: parent.width
                     text: d.temJogo ? d.jogo.name : "Nada em andamento"
                     titulo: Tema.retro
-                    font.pixelSize: Tema.retro ? 60 : 52
-                    font.weight: Tema.peso(Font.Bold)
+                    font.pixelSize: 48
+                    font.weight: Font.Light
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
-                    lineHeight: Tema.retro ? .8 : .88
+                    lineHeight: 1
                 }
                 Clique { nome: d.temJogo ? "Abrir " + d.jogo.name : ""; enabled: d.temJogo; onClicked: Nav.openGame(d.jogo.id) }
             }
@@ -190,9 +155,9 @@ Item {
             Rotulo {
                 visible: d.temJogo
                 text: d.meu ? app.stopwatchText : (d.temJogo && d.jogo.playtime ? d.jogo.playtime : "0h")
-                titulo: true
+                font.family: "Jersey 10"
                 color: d.meu && !d.contando ? Tema.muted : (Tema.retro ? Tema.accent : Tema.accent)
-                font.pixelSize: Tema.retro ? 92 : 66
+                font.pixelSize: 104
                 font.weight: Tema.peso(Font.ExtraBold)
                 font.features: ({ "tnum": 1 })
                 lineHeight: Tema.retro ? .78 : 1
@@ -203,13 +168,14 @@ Item {
                 spacing: 14
                 Rectangle {
                     visible: d.temJogo && d.jogo.progress >= 0
-                    Layout.preferredWidth: 200
+                    Layout.preferredWidth: Tema.mais ? 140 : 330
                     Layout.fillWidth: false
-                    Layout.preferredHeight: 8
+                    Layout.preferredHeight: 2
                     color: Tema.surface3
                     Rectangle { width: parent.width * Math.min(100, d.temJogo ? d.jogo.progress : 0) / 100; height: parent.height; color: Tema.dado }
                 }
                 Rotulo {
+                    visible: Tema.mais
                     Layout.fillWidth: true
                     color: Tema.retro ? Tema.muted : Tema.dado
                     text: {
@@ -225,7 +191,7 @@ Item {
                 spacing: 8
                 Cronometro { visible: d.temJogo; jogoId: d.temJogo ? d.jogo.id : 0; compacto: false; destaque: true; semAnotar: false }
                 Botao { visible: d.temJogo && !d.meu; icone: "flag"; text: "Zerei!"; onClicked: Nav.askFinish(d.jogo.id) }
-                Botao { visible: d.temJogo; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: d.acoes.abrir(d.jogo, this) }
+                Botao { visible: d.temJogo && Tema.mais; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: d.acoes.abrir(d.jogo, this) }
                 Botao { visible: !d.temJogo; tipo: "primario"; text: "O que jogar agora"; icone: "dices"; onClicked: Nav.askSuggest() }
             }
         }

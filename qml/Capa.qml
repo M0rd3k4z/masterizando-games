@@ -69,7 +69,7 @@ Item {
         visible: status === Image.Ready
     }
     Caixa {      // moldura: por fora da imagem no retrô, em cima dela no futurista
-        visible: capa.moldura && (Tema.retro || capa.temImagem)
+        visible: false
         anchors.fill: parent
         anchors.margins: Tema.retro ? -3 : 0
         corte: Tema.retro ? 3 : capa.corte

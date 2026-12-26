@@ -46,8 +46,8 @@ Item {
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                Rotulo { text: "Diário"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                Rotulo { text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Rotulo { text: "Diário"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
+                Rotulo { visible: Tema.mais; text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
         }
 
@@ -61,7 +61,8 @@ Item {
 
             Fileira {
                 id: controles
-                visible: pagina.d.hasAny
+                visible: pagina.d.hasAny && (Tema.mais || pagina.d.kind !== "" || pagina.d.years.length > 1)
+                height: visible ? implicitHeight : 0
                 width: parent.width
                 spacing: 10
                 Segmentos {
@@ -142,7 +143,7 @@ Item {
                         Accessible.name: "Dia " + modelData.day + ", " + modelData.what + " " + modelData.name + (modelData.time ? ", " + modelData.time : "")
                         required property var modelData
                         required property int index
-                        width: lista.width - 14
+                        width: Tema.mais ? lista.width - 14 : Math.min(lista.width - 14, 820)
                         readonly property var anterior: index > 0 ? pagina.d.entries[index - 1] : null
                         readonly property bool novoMes: !anterior || anterior.month !== modelData.month
                         readonly property bool novoDia: novoMes || anterior.day !== modelData.day
@@ -151,17 +152,17 @@ Item {
                             width: parent.width
                             height: 62
                             Rotulo { id: nomeMes; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: entrada.modelData.month
-                                     titulo: true; font.pixelSize: Tema.px(20); font.weight: Tema.peso(Font.Bold) }
+                                     color: Tema.muted; font.pixelSize: 15 }
                             Rotulo { anchors.left: nomeMes.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.baseline: nomeMes.baseline
-                                     text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: Tema.px(13) }
-                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
+                                     visible: Tema.mais; text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: Tema.px(13) }
+
                         }
                         Caixa {
                             width: parent.width
-                            height: 66
+                            height: 74
                             radius: 10
                             readonly property bool escolhida: entrada.ListView.isCurrentItem && lista.activeFocus
-                            color: areaEntrada.containsMouse || escolhida ? Tema.surface : "transparent"
+                            color: areaEntrada.containsMouse || escolhida ? Tema.surface2 : "transparent"
                             border.width: escolhida ? 2 : 0
                             border.color: Tema.accent
                             MouseArea { id: areaEntrada; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -175,7 +176,7 @@ Item {
                                 Text { text: entrada.modelData.day; color: Tema.text; font.family: Tema.fonteTitulo; font.variableAxes: Tema.eixosTitulo; font.pixelSize: Tema.px(22); font.weight: Tema.peso(Font.ExtraBold) }
                                 Text { text: entrada.modelData.weekday; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                             }
-                            Capa { id: capaEntrada; x: 60; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 54; raio: 5
+                            Capa { id: capaEntrada; x: 80; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 54; raio: 5
                                    url: entrada.modelData.cover; nome: ""; corBase: entrada.modelData.consoleColor || Tema.surface3 }
                             RowLayout {
                                 anchors.left: capaEntrada.right
@@ -184,13 +185,13 @@ Item {
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 10
-                                Icone { nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
-                                Rotulo { text: entrada.modelData.what; color: Tema.text2; font.pixelSize: Tema.px(14) }
+                                Icone { visible: Tema.mais; nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
+                                Rotulo { text: entrada.modelData.what; color: entrada.modelData.kind === "started" ? Tema.accent : Tema.muted; font.pixelSize: 15; Layout.preferredWidth: 78 }
                                 Rotulo { text: entrada.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
-                                Rotulo { visible: entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
-                                Etiqueta2 { pequena: true; texto: entrada.modelData.console; fundo: entrada.modelData.consoleColor || Tema.surface3
+                                Rotulo { visible: Tema.mais && entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
+                                Etiqueta2 { pequena: true; texto: Tema.mais ? entrada.modelData.console : ""; fundo: entrada.modelData.consoleColor || Tema.surface3
                                             tinta: app.inkOn(entrada.modelData.consoleColor) }
-                                Nota { visible: entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
+                                Nota { visible: Tema.mais && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
                             }
                         }
                     }

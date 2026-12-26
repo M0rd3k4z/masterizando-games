@@ -4,14 +4,14 @@ import QtQuick
 Caixa {
     id: selo
     property bool grande: false
-    implicitWidth: linha.implicitWidth + (grande ? 20 : 14)
-    implicitHeight: grande ? 28 : 22
-    radius: 8
-    color: Tema.gold
-    border.width: 1
+    implicitWidth: 12
+    implicitHeight: 12
+    radius: 6
+    color: Tema.accent
+    border.width: 0
     border.color: Tema.goldHi
     Row {
-        id: linha
+        id: linha; visible: false
         anchors.centerIn: parent
         spacing: 4
         Icone { nome: "trophy"; cor: Tema.goldInk; tamanho: selo.grande ? 15 : 12; anchors.verticalCenter: parent.verticalCenter }

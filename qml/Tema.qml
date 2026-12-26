@@ -7,12 +7,12 @@ QtObject {
     id: t
     // definidos pela janela (Main.qml) a partir dos Ajustes
     property string cara: "retro"
+    property bool mais: false       // o botão "Mais" do topo: mostra o que a tela deixa de lado
     property string capas: "m"
     property real larguraJanela: 1320
-    readonly property bool retro: cara !== "futurista"
+    readonly property bool retro: true      // só no teste: a Futurista fica de fora
 
-    readonly property var paletaRetro: ({ bg: "#1a1024", bgDeep: "#120a1a", surface: "#24172f", surface2: "#30203f", surface3: "#45305a",
-        line: "#3d2a4f", line2: "#7a5790", text: "#ffeed6", text2: "#ecd0c6", muted: "#c9a6b8", faint: "#bd9bb0", apagado: "#80658c" })
+    readonly property var paletaRetro: ({ bg: "#000000", bgDeep: "#000000", surface: "#050505", surface2: "#0f0e0d", surface3: "#2b2926", line: "#2b2926", line2: "#5a5650", text: "#f4efe4", text2: "#d6d0c2", muted: "#9b958a", faint: "#8d877c", apagado: "#5a5650" })
     readonly property var paletaFuturista: ({ bg: "#0b0a0d", bgDeep: "#060508", surface: "#160e13", surface2: "#23131b", surface3: "#3b1b26",
         line: "#4d2230", line2: "#a0324a", text: "#f6f2e4", text2: "#dfd0cc", muted: "#e08f9b", faint: "#cf8b97", apagado: "#7c4c57" })
     readonly property var p: retro ? paletaRetro : paletaFuturista
@@ -32,26 +32,26 @@ QtObject {
     readonly property color faint: p.faint
     readonly property color apagado: p.apagado      // só para o que está desligado
     // destaque e avisos
-    readonly property color accent: retro ? "#6ff0b5" : "#fcee0a"
+    readonly property color accent: retro ? "#ff7a66" : "#fcee0a"
     readonly property color accentStrong: Qt.lighter(accent, retro ? 1.12 : 1.3)
-    readonly property color accentInk: retro ? "#12301f" : "#0b0a0d"
+    readonly property color accentInk: retro ? "#1c0805" : "#0b0a0d"
     readonly property color accentSoft: alfa(accent, .14)
-    readonly property color titulo: retro ? "#ffc857" : "#ff4a66"        // títulos das seções
-    readonly property color principal: retro ? "#ff7d5c" : "#fcee0a"      // o botão mais importante da tela
-    readonly property color principalInk: retro ? "#1a1024" : "#0b0a0d"
-    readonly property color dado: retro ? "#ffc857" : "#3df2e4"           // números e barras de progresso
-    readonly property color danger: retro ? "#ff8a80" : "#ff5c75"
+    readonly property color titulo: retro ? "#f4efe4" : "#ff4a66"        // títulos das seções
+    readonly property color principal: retro ? "#f4efe4" : "#fcee0a"      // o botão mais importante da tela
+    readonly property color principalInk: retro ? "#000000" : "#0b0a0d"
+    readonly property color dado: retro ? "#ff7a66" : "#3df2e4"           // números e barras de progresso
+    readonly property color danger: retro ? "#ff7a66" : "#ff5c75"
     readonly property color dangerSoft: alfa(danger, .14)
-    readonly property color ok: retro ? "#6ff0b5" : "#3df2e4"
-    readonly property color warn: retro ? "#ffc857" : "#ffb02e"
+    readonly property color ok: retro ? "#f4efe4" : "#3df2e4"
+    readonly property color warn: retro ? "#ff7a66" : "#ffb02e"
     // dourado do 100%
-    readonly property color goldHi: "#fff1bf"
-    readonly property color gold: "#f2c14e"
+    readonly property color goldHi: "#ff7a66"
+    readonly property color gold: "#000000"
     readonly property color goldLo: "#c98f2a"
-    readonly property color goldInk: "#3a2604"
-    readonly property color goldText: "#f2c14e"
+    readonly property color goldInk: "#ff7a66"
+    readonly property color goldText: "#f4efe4"
     // ícone de nota
-    readonly property color star: "#ffc247"
+    readonly property color star: "#f4efe4"
 
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     // Garante que uma cor (de console, por exemplo) apareça sobre o fundo dos painéis.
@@ -64,11 +64,11 @@ QtObject {
 
     function statusColor(s) {
         switch (s) {
-        case "played": return retro ? "#6ff0b5" : "#3df2e4"
-        case "playing": return retro ? "#ffc857" : "#fcee0a"
-        case "dropped": return retro ? "#ff8a80" : "#ff5c75"
-        case "backlog": return retro ? "#c3a8e0" : "#c9b2b8"
-        case "wishlist": return retro ? "#ff9ad5" : "#ff8cf0"
+        case "played": return retro ? "#f4efe4" : "#3df2e4"
+        case "playing": return retro ? "#ff7a66" : "#fcee0a"
+        case "dropped": return retro ? "#6e6960" : "#ff5c75"
+        case "backlog": return retro ? "#a8a296" : "#c9b2b8"
+        case "wishlist": return retro ? "#a8a296" : "#ff8cf0"
         }
         return muted
     }
@@ -79,15 +79,15 @@ QtObject {
     }
 
     // tipografia: as letras das duas caras são menores que o normal, por isso os tamanhos passam por px()
-    readonly property string fonte: retro ? "Jersey 10" : "Rajdhani"
-    readonly property string fonteTitulo: retro ? "Jersey 10" : "Oxanium"
+    readonly property string fonte: retro ? "Adwaita Sans" : "Rajdhani"
+    readonly property string fonteTitulo: retro ? "Adwaita Sans" : "Oxanium"
     readonly property var eixosTitulo: retro ? ({}) : ({ "wght": 800 })
     function px(n) {
-        if (retro) return Math.round(n * (n >= 20 ? 1.34 : 1.48))
+        if (retro) return Math.round(n * (n >= 20 ? 1 : 1.02))
         return Math.round(n * (n >= 20 ? 1 : 1.16))
     }
     // a letra de pixel só tem um peso; engrossar por conta própria borra os quadradinhos
-    function peso(w) { return retro ? Font.Normal : (w <= Font.Medium ? Font.Medium : (w === Font.DemiBold ? Font.DemiBold : Font.Bold)) }
+    function peso(w) { return retro ? (w <= Font.Medium ? Font.Normal : (w === Font.DemiBold ? Font.Medium : Font.DemiBold)) : (w <= Font.Medium ? Font.Medium : (w === Font.DemiBold ? Font.DemiBold : Font.Bold)) }
     readonly property int tTexto: px(15)
     readonly property int tTitulo: px(30)
 

@@ -9,8 +9,8 @@ Caixa {
     implicitWidth: linhaRelogio.implicitWidth + 18
     implicitHeight: 40
     radius: 10
-    color: Tema.accentSoft
-    border.width: 1
+    color: "transparent"
+    border.width: 0
     border.color: Tema.alfa(Tema.accent, app.stopwatch.running ? .8 : .3)
     HoverHandler { id: sobreRelogio; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: Nav.openGame(app.stopwatch.gameId) }
@@ -22,7 +22,7 @@ Caixa {
         id: linhaRelogio
         anchors.centerIn: parent
         spacing: 6
-        Icone { nome: "timer"; cor: app.stopwatch.running ? Tema.accent : Tema.muted; tamanho: 18; Layout.leftMargin: 3 }
+        Rectangle { width: 7; height: 7; radius: 4; color: app.stopwatch.running ? Tema.accent : Tema.muted; Layout.rightMargin: 4 }
         Rotulo {
             id: horaRelogio
             text: app.stopwatchText

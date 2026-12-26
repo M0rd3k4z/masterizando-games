@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "Masterizando Games"
+    title: "Masterizando Games (teste)"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -38,9 +38,11 @@ ApplicationWindow {
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
-    readonly property bool apertada: width < (contando ? 1460 : 1260)      // o menu fica só com os ícones
+    readonly property bool apertada: false      // o menu fica só com os ícones
     // na janela bem pequena o nome do app vira só as iniciais
-    readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : 0)
+    readonly property bool estreita: width < 940
+    property bool comBusca: false      // a busca só aparece quando é chamada
+    property string ultimaTela: ""
     readonly property bool comNomeSorteio: width >= (contando ? 1660 : 1450)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
@@ -51,6 +53,7 @@ ApplicationWindow {
     }
     function abrirPagina() {
         Qt.inputMethod.commit()
+        if (Nav.page !== ultimaTela) { Tema.mais = false; ultimaTela = Nav.page }
         // antes de trocar de tela, grava o que estava sendo digitado na tela atual
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         var manterBusca = busca.activeFocus && Nav.page === "library"
@@ -139,7 +142,7 @@ ApplicationWindow {
     }
 
     function trocarCara() {
-        var r = app.setUi("cara", Tema.retro ? "futurista" : "retro")
+        var r = null      // no teste só existe este visual
         if (r && r.error) aviso("error", r.error)
     }
 
@@ -171,7 +174,7 @@ ApplicationWindow {
         function onPageChanged() { Qt.callLater(janela.abrirPagina) }
         function onParamsChanged() { Qt.callLater(janela.abrirPagina) }
         function onToast(kind, text) { janela.aviso(kind, text) }
-        function onFocusSearch() { busca.forceActiveFocus(); busca.selectAll() }
+        function onFocusSearch() { janela.comBusca = true; busca.forceActiveFocus(); busca.selectAll() }
         // Zerou com o cronômetro ligado neste jogo: primeiro o tempo é guardado, para entrar no total.
         function onAskFinish(id) {
             if (app.stopwatch.active && app.stopwatch.gameId === id) tempo.guardarCronometro(function() { zerar.abrir(id) })
@@ -205,7 +208,7 @@ ApplicationWindow {
     header: Rectangle {
         height: linhaTopo.height
         color: Tema.bg
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "transparent" }
         RowLayout {
             id: linhaTopo
             objectName: "topo"
@@ -223,7 +226,7 @@ ApplicationWindow {
                 Layout.rightMargin: janela.apertada ? 6 : 14
                 Repeater {
                     readonly property int passo: 2
-                    model: Tema.retro ? [{ x: passo, y: passo, cor: "#8a2d50" }] : [{ x: passo - 1, y: 0, cor: "#ff2a4d" }, { x: 1 - passo, y: 0, cor: "#3df2e4" }]
+                    model: Tema.retro ? [{ x: passo, y: passo, cor: "transparent" }] : [{ x: passo - 1, y: 0, cor: "#ff2a4d" }, { x: 1 - passo, y: 0, cor: "#3df2e4" }]
                     Text { required property var modelData; x: nomeDoApp.x + modelData.x; y: nomeDoApp.y + modelData.y; text: nomeDoApp.text; font: nomeDoApp.font; lineHeight: nomeDoApp.lineHeight; color: modelData.cor }
                 }
                 Rotulo {
@@ -234,19 +237,18 @@ ApplicationWindow {
                     text: janela.estreita ? "MG" : "MASTERIZANDO\nGAMES"
                     lineHeight: Tema.retro ? .72 : .92
                     elide: Text.ElideNone
-                    titulo: true
-                    color: Tema.retro ? "#ffc857" : Tema.accent
+                    color: Tema.text; font.family: "Jersey 10"
                     font.pixelSize: janela.estreita ? (Tema.retro ? 34 : 18) : (Tema.retro ? 27 : 17)
                     font.weight: Tema.peso(Font.ExtraBold)
                 }
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
             Repeater {
-                model: janela.menu
+                model: janela.comBusca && janela.width < 1180 ? [] : janela.menu
                 Botao {
                     required property var modelData
                     text: janela.apertada ? "" : modelData.label
-                    icone: modelData.icon
+                    icone: ""
                     dica: janela.apertada ? modelData.label : ""
                     tipo: janela.donos[Nav.page] === modelData.page ? "ativo" : "fantasma"
                     onClicked: Nav.go(modelData.page, {})
@@ -255,8 +257,11 @@ ApplicationWindow {
             Item { Layout.fillWidth: true; Layout.minimumWidth: 6 }
             // O cronômetro ligado aparece em qualquer tela.
             Relogio { visible: janela.contando; Layout.rightMargin: 4; onErro: function(texto) { janela.aviso("error", texto) } }
+            Botao { visible: !janela.comBusca; tipo: "fantasma"; icone: "search"; dica: "Procurar jogo (/)"; onClicked: Nav.focusSearch() }
             Campo {
                 id: busca
+                visible: janela.comBusca
+                onActiveFocusChanged: if (!activeFocus && escrito.trim() === "") janela.comBusca = false
                 Layout.preferredWidth: 300
                 Layout.maximumWidth: 300
                 Layout.minimumWidth: 150
@@ -298,7 +303,8 @@ ApplicationWindow {
                 }
             }
             Botao {
-                tipo: "secundario"
+                visible: Tema.mais && Nav.page === "home"
+                tipo: "fantasma"
                 icone: "dices"
                 text: janela.comNomeSorteio ? "O que jogar" : ""
                 dica: "O que jogar agora (Ctrl+J)"
@@ -306,7 +312,7 @@ ApplicationWindow {
                 onClicked: sugerir.abrir()
             }
             Botao {
-                objectName: "trocarCara"
+                objectName: "trocarCara"; visible: false
                 tipo: "secundario"
                 icone: Tema.retro ? "zap" : "gamepad-2"
                 text: janela.comNomeSorteio ? (Tema.retro ? "Futurista" : "Retrô") : ""
@@ -315,12 +321,20 @@ ApplicationWindow {
                 onClicked: janela.trocarCara()
             }
             Botao {
-                text: janela.apertada ? "" : "Adicionar jogo"
-                dica: janela.apertada ? "Adicionar jogo (N)" : ""
+                text: ""
+                dica: "Adicionar jogo (N)"
                 icone: "plus"
-                tipo: "primario"
+                tipo: "fantasma"
                 Layout.leftMargin: 2
                 onClicked: Nav.go("add", { status: Nav.page === "library" ? (Nav.libraryArgs.status || "") : "" })
+            }
+            Botao {
+                objectName: "mais"
+                visible: Nav.page !== "add"
+                tipo: Tema.mais ? "ativo" : "fantasma"
+                text: Tema.mais ? "Menos" : "Mais"
+                dica: Tema.mais ? "Voltar ao essencial" : "Mostrar o resto desta tela"
+                onClicked: Tema.mais = !Tema.mais
             }
         }
     }
@@ -332,6 +346,23 @@ ApplicationWindow {
         anchors.fill: parent
         asynchronous: false
         focus: true
+        Image {      // uma forma de linhas para cada tela
+            parent: carregador.parent
+            z: -1
+            anchors.fill: parent
+            readonly property var formas: ({ library: "library", add: "library", game: "game", diary: "diary", stats: "stats", retro: "retro", favorites: "favorites", settings: "settings" })
+            visible: Nav.page in formas
+            source: visible ? "../recursos/caras/linhas-" + formas[Nav.page] + ".png" : ""
+            // as linhas esticam com a janela; círculos e rodas, não
+            fillMode: ["library", "add", "diary", "stats"].indexOf(Nav.page) >= 0 ? Image.Stretch : Image.PreserveAspectFit
+            horizontalAlignment: Image.AlignRight
+            verticalAlignment: Image.AlignBottom
+            mipmap: true
+            // onde há texto por cima, as linhas ficam bem fracas
+            readonly property var tela: carregador.item
+            readonly property bool cheia: Tema.mais || Nav.page === "add" || (!!tela && (tela.editando === true || (tela.aba !== undefined && ["dados", "app", "generos", "consoles", "fila"].indexOf(tela.aba) >= 0)))
+            opacity: cheia ? .16 : (janela.width < 1150 || janela.height < 720 ? .3 : 1)
+        }
         Image {      // a cidade ao fundo do futurista
             parent: carregador.parent
             z: -1

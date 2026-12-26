@@ -275,6 +275,9 @@ def main() -> int:
         import erros
         import servico
         svc = servico.Servico(data_dir)
+        if os.environ.get("BACKLOG_TESTE") == "1":
+            import amostra
+            amostra.semear(svc)
     except Exception as exc:  # noqa: BLE001 - mostrar o erro para a pessoa, sem terminal
         log.exception("Falha ao abrir os dados")
         QMessageBox.critical(None, "Masterizando Games", f"Não consegui abrir os dados em {data_dir}.\n\n"

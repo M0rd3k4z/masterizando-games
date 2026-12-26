@@ -146,8 +146,9 @@ Item {
                 spacing: 10
                 ColumnLayout {
                     spacing: 0
-                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
+                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
                     Rotulo {
+                        visible: Tema.mais
                         fraco: true
                         // "34 de 52 jogos" sempre que a aba ou um filtro esconde parte da biblioteca
                         text: (dados.games.length !== dados.total ? dados.games.length + " de " : "")
@@ -156,7 +157,7 @@ Item {
                 }
                 Item { Layout.fillWidth: true }
                 Botao {
-                    visible: pagina.dados.total > 0
+                    visible: pagina.dados.total > 0 && (Tema.mais || pagina.escolhendo)
                     text: "Escolher vários"
                     icone: "list-checks"
                     dica: "Mudar a situação, o console ou o gênero de vários jogos de uma vez"
@@ -164,7 +165,7 @@ Item {
                     onClicked: if (pagina.escolhendo) pagina.pararDeEscolher(); else pagina.escolhendo = true
                 }
                 Segmentos {
-                    visible: pagina.vista === "grid"
+                    visible: Tema.mais && pagina.vista === "grid"
                     compacto: true
                     atual: app.ui.coverSize
                     opcoes: [{ key: "p", label: "P", dica: "Capas pequenas" }, { key: "m", label: "M", dica: "Capas médias" },
@@ -172,6 +173,7 @@ Item {
                     onEscolhido: function(k) { app.setUi("coverSize", k) }
                 }
                 Segmentos {
+                    visible: Tema.mais
                     compacto: true
                     atual: pagina.vista
                     opcoes: [{ key: "grid", label: "Capas", icon: "layout-grid" }, { key: "table", label: "Tabela", icon: "table-2" }]
@@ -190,32 +192,32 @@ Item {
                         required property var modelData
                         readonly property bool marcada: pagina.aba === modelData.key
                         readonly property int quantos: modelData.key ? (pagina.dados.counts[modelData.key] || 0) : (pagina.dados.allCount || 0)
-                        implicitWidth: linhaAba.implicitWidth + 26
+                        implicitWidth: linhaAba.implicitWidth + 18
                         implicitHeight: 38
                         radius: 19
-                        color: marcada ? Tema.surface3 : (areaAba.containsMouse ? Tema.surface2 : Tema.surface)
-                        border.width: 1
+                        color: "transparent"
+                        border.width: 0
                         border.color: marcada ? Tema.line2 : Tema.line
                         Row {
                             id: linhaAba
                             anchors.centerIn: parent
                             spacing: 8
                             Rectangle {
-                                visible: abaItem.modelData.key !== ""
-                                width: 8; height: 8; radius: 0
-                                color: Tema.statusColor(abaItem.modelData.key)
+                                visible: abaItem.marcada
+                                width: 7; height: 7; radius: 4
+                                color: Tema.accent
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: abaItem.modelData.label
-                                color: Tema.text
+                                color: abaItem.marcada ? Tema.text : Tema.muted
                                 font.family: Tema.fonte
                                 font.pixelSize: Tema.px(14)
                                 font.weight: abaItem.marcada ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
-                                text: abaItem.quantos
+                                visible: Tema.mais; text: abaItem.quantos
                                 color: Tema.muted
                                 font.family: Tema.fonte
                                 font.pixelSize: Tema.px(13)
@@ -247,6 +249,7 @@ Item {
 
             // Filtros, etiquetas e ordem
             GridLayout {
+                visible: Tema.mais || pagina.filtrosAbertos || (!!pagina.dados.chips && pagina.dados.chips.length > 0)
                 Layout.fillWidth: true
                 columns: 4
                 columnSpacing: 10
@@ -412,7 +415,7 @@ Item {
                 Accessible.name: "Lista de jogos"
                 readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
                 cellWidth: Math.floor(width / colunas)
-                readonly property int vao: 22
+                readonly property int vao: 40
                 cellHeight: Math.round((cellWidth - vao) * 1.5) + 86
                 model: pagina.vista === "grid" ? pagina.dados.games : []
                 boundsBehavior: Flickable.StopAtBounds
@@ -441,6 +444,7 @@ Item {
                         height: parent.height - 22
                         y: sobre.hovered ? -3 : 0
                         Behavior on y { NumberAnimation { duration: 120 } }
+                        Rectangle { z: -2; x: -20; y: -8; width: parent.width + 40; height: capa.height + (Tema.mais ? 78 : 50); color: "#000000" }
                         Capa {
                             id: capa
                             width: parent.width
@@ -461,7 +465,7 @@ Item {
                             }
                             // lugar na fila "Próximos"
                             Caixa {
-                                visible: cartao.modelData.queuePos > 0
+                                visible: cartao.modelData.queuePos > 0 && Tema.mais
                                 anchors.left: parent.left
                                 anchors.bottom: parent.bottom
                                 anchors.margins: 8
@@ -513,16 +517,16 @@ Item {
                             anchors.topMargin: 10
                             width: parent.width
                             text: cartao.modelData.name
-                            font.weight: Tema.peso(Font.Bold)
-                            font.pixelSize: Tema.px(15)
+                            color: Tema.text2; font.pixelSize: 15
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.clicado(cartao.modelData) }
                         }
                         RowLayout {
+                            visible: Tema.mais
                             anchors.top: nomeJogo.bottom
                             anchors.topMargin: 5
                             width: parent.width
                             spacing: 6
-                            Rectangle { width: 8; height: 8; radius: 0; color: Tema.statusColor(cartao.modelData.status) }
+                            Rectangle { width: 7; height: 7; radius: 4; color: cartao.modelData.status === "played" || cartao.modelData.status === "playing" ? Tema.statusColor(cartao.modelData.status) : "transparent"; border.width: 1; border.color: Tema.statusColor(cartao.modelData.status) }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
                                 font.pixelSize: Tema.px(13); color: Tema.text2; Layout.fillWidth: false; Layout.maximumWidth: implicitWidth

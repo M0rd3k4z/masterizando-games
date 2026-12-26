@@ -11,7 +11,7 @@ Item {
         playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
         hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
-    readonly property bool larga: coluna.width >= 1040
+    readonly property bool larga: Tema.mais && coluna.width >= 1040
     // no topo vai o jogo do cronômetro; sem ele, o último em que se mexeu
     readonly property var principalJogo: {
         var lista = h.playing
@@ -44,7 +44,7 @@ Item {
             id: coluna
             x: Math.max(Tema.margem, (rolagem.availableWidth - width) / 2)
             width: Math.min(rolagem.availableWidth - Tema.margem * 2, Tema.larguraMax)
-            spacing: 30
+            spacing: 56
 
             // ---------------- O jogo do momento e o ano ----------------
             RowLayout {
@@ -126,7 +126,7 @@ Item {
 
                     // ---- Jogando agora ----
                     ColumnLayout {
-                        visible: pagina.mostra("playing") && pagina.outros.length > 0
+                        visible: Tema.mais && pagina.mostra("playing") && pagina.outros.length > 0
                         Layout.fillWidth: true
                         spacing: 14
                         Secao {
@@ -218,9 +218,9 @@ Item {
                         Secao {
                             Layout.fillWidth: true
                             titulo: "Próximos"
-                            detalhe: pagina.h.queue.length === 0 ? "Até " + pagina.h.queueMax + " jogos, na ordem em que você quer jogar"
+                            detalhe: true ? "" : pagina.h.queue.length === 0 ? "Até " + pagina.h.queueMax + " jogos, na ordem em que você quer jogar"
                                      : (pagina.h.queueTime !== "" ? pagina.h.queueTime + " pela frente" : "")
-                            acao: "Ver a fila"
+                            acao: Tema.mais ? "Ver a fila" : ""
                             iconeAcao: "list"
                             onAcionado: Nav.openLibrary({ status: "backlog" })
                         }
@@ -230,10 +230,10 @@ Item {
                             spacing: 12
                             readonly property int porLinha: Math.max(1, pagina.h.queueMax)
                             readonly property int larguraVaga: Math.floor((principal.width - (porLinha - 1) * spacing) / porLinha)
-                            readonly property int larguraCapa: Math.max(84, Math.min(126, larguraVaga - 38))
+                            readonly property int larguraCapa: Math.max(84, Math.min(150, larguraVaga - 38))
                             readonly property int alturaCapa: Math.round(larguraCapa * 1.5)
                             Repeater {
-                                model: pagina.h.queueMax
+                                model: Math.min(pagina.h.queueMax, pagina.h.queue.length + 1)
                                 Item {
                                     id: vaga
                                     required property int index
@@ -247,18 +247,18 @@ Item {
                                         x: -3
                                         anchors.bottom: moldura.bottom
                                         anchors.bottomMargin: -Math.round(font.pixelSize * .17)
-                                        text: vaga.index + 1
+                                        text: ""
                                         font.family: Tema.fonteTitulo
                                         font.variableAxes: Tema.eixosTitulo
                                         font.pixelSize: Math.round(fila.alturaCapa * .66)
                                         font.weight: Tema.peso(Font.ExtraBold)
-                                        color: vaga.jogo ? Qt.tint(Tema.bg, Tema.alfa(Tema.accent, .3)) : Qt.tint(Tema.bg, Tema.alfa(Tema.muted, .16))
+                                        color: "#000000"
                                         style: Text.Outline
-                                        styleColor: vaga.jogo ? Qt.tint(Tema.bg, Tema.alfa(Tema.accent, .78)) : Qt.tint(Tema.bg, Tema.alfa(Tema.muted, .4))
+                                        styleColor: vaga.jogo ? "#6e6960" : "#2b2926"
                                     }
                                     Item {
                                         id: moldura
-                                        x: parent.width - width
+                                        x: 0
                                         width: fila.larguraCapa
                                         height: fila.alturaCapa
                                         Capa {
@@ -294,7 +294,7 @@ Item {
                                             spacing: 6
                                             Icone { nome: "plus"; cor: sobreVaga.hovered ? Tema.accent : Tema.muted; tamanho: 22; anchors.horizontalCenter: parent.horizontalCenter }
                                             Text {
-                                                visible: vaga.primeiraVazia
+                                                visible: pagina.h.queue.length === 0
                                                 text: "Escolher"
                                                 color: sobreVaga.hovered ? Tema.accent : Tema.muted
                                                 font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.DemiBold)
@@ -361,9 +361,9 @@ Item {
                                         anchors.topMargin: 2
                                         spacing: 5
                                         visible: vaga.jogo !== null
-                                        Icone { visible: !!vaga.jogo && vaga.jogo.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
+                                        Icone { visible: Tema.mais && !!vaga.jogo && vaga.jogo.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
-                                            text: vaga.jogo ? (vaga.jogo.estimate || vaga.jogo.console) : ""
+                                            text: Tema.mais && vaga.jogo ? (vaga.jogo.estimate || vaga.jogo.console) : ""
                                             color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12)
                                         }
                                     }
@@ -541,6 +541,7 @@ Item {
 
                 // ================= Coluna lateral =================
                 ColumnLayout {
+                    visible: Tema.mais
                     id: lateral
                     Layout.alignment: Qt.AlignTop
                     Layout.fillWidth: !pagina.larga
@@ -621,7 +622,7 @@ Item {
 
             // ---------------- Totais ----------------
             RowLayout {
-                visible: pagina.h.hasData
+                visible: pagina.h.hasData && Tema.mais
                 Layout.fillWidth: true
                 Layout.bottomMargin: 34
                 Flow {

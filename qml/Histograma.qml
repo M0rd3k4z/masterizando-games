@@ -33,10 +33,10 @@ Item {
                     id: barra
                     anchors.bottom: rotulo.top
                     anchors.bottomMargin: 5
-                    width: parent.width
+                    width: 6; anchors.horizontalCenter: parent.horizontalCenter
                     height: col.modelData.games > 0 ? Math.max(4, col.alturaMax * col.modelData.pct / 100) : 3
-                    radius: 0
-                    color: col.modelData.games > 0 ? col.modelData.color : Tema.surface3
+                    radius: 3
+                    color: col.modelData.games > 0 ? (col.modelData.value === 11 ? Tema.accent : Tema.text) : Tema.surface3
                     opacity: sobre.hovered ? 1 : .92
                 }
                 Text {

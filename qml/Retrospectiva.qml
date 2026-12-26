@@ -36,7 +36,9 @@ Item {
     // cartão comprido passaria dele. As mais simples param na metade: se não der, tenta de novo com ela.
     function gerarImagem(caminho, limite) {
         var escala = Math.min(2, limite / (Math.max(cartao.width, cartao.height) * Screen.devicePixelRatio))
+        cartao.color = Tema.bg; Tema.mais = true      // na imagem salva entram o fundo e o ano inteiro
         var ok = cartao.grabToImage(function(foto) {
+            cartao.color = "transparent"
             if (String(foto.url) === "" && limite > 4096) { gerarImagem(caminho, 4096); return }
             if (foto.saveToFile(caminho)) Nav.toast("ok", "Imagem salva em " + caminho)
             else Nav.toast("error", "Não consegui salvar a imagem em " + caminho)
@@ -65,7 +67,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, Tema.larguraMax + Tema.margem * 2)
             height: coluna.implicitHeight + 44
-            color: Tema.bg
+            color: "transparent"
         ColumnLayout {
             id: coluna
             x: Tema.margem
@@ -78,8 +80,8 @@ Item {
                 Layout.fillWidth: true
                 Layout.rightMargin: controles.width
                 Layout.bottomMargin: 0
-                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold); Layout.fillWidth: true }
-                Rotulo { text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
+                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: 38; font.weight: Font.Light; Layout.fillWidth: true }
+                Rotulo { visible: Tema.mais; text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
 
             // Sem dados no ano
@@ -121,17 +123,17 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             spacing: 2
-                            Rotulo { text: modelData.big; font.pixelSize: Tema.px(34); font.weight: Tema.peso(Font.ExtraBold); titulo: true; color: Tema.accent }
+                            Rotulo { text: modelData.big; font.pixelSize: 76; font.family: "Jersey 10"; lineHeight: .8 }
                             Rotulo { text: modelData.label; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold) }
                             Item { Layout.fillHeight: true }
-                            Rotulo { text: modelData.sub; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                            Rotulo { visible: Tema.mais; text: modelData.sub; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true; wrapMode: Text.WordWrap }
                         }
                     }
                 }
             }
 
             Rotulo {
-                visible: text !== "" && pagina.r.hasData
+                visible: Tema.mais && text !== "" && pagina.r.hasData
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -149,11 +151,13 @@ Item {
 
             // Zerados por mês
             Painel {
+                Layout.maximumWidth: Tema.mais ? 100000 : 620; Layout.topMargin: Tema.mais ? 10 : 60
                 visible: pagina.r.hasData
                 Layout.fillWidth: true
                 titulo: "Zerados por mês"
                 icone: "chart-column"
                 Rotulo {
+                    visible: Tema.mais
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     fraco: true
@@ -178,7 +182,7 @@ Item {
                             spacing: 4
                             Rotulo {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: modelData.games > 0 ? modelData.games : ""
+                                text: ""
                                 font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold)
                                 color: modelData.top ? Tema.accent : Tema.text2
                             }
@@ -186,13 +190,12 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
+                                    width: 6; anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.bottom: parent.bottom
                                     height: Math.max(modelData.games > 0 ? 6 : 2, parent.height * modelData.pct / 100)
-                                    radius: 0
-                                    color: modelData.games > 0 ? Tema.accent : Tema.surface3
-                                    opacity: modelData.top ? 1 : (modelData.games > 0 ? 0.5 : 0.6)
+                                    radius: 3
+                                    color: modelData.games > 0 ? (index === 11 ? Tema.accent : Tema.text) : Tema.surface3
+                                    opacity: 1
                                     ToolTip.visible: barra.hovered
                                     ToolTip.text: modelData.games + " zerado(s) · " + (modelData.time || "sem horas")
                                     HoverHandler { id: barra }
@@ -223,7 +226,7 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     spacing: 16
                     Painel {
-                        visible: pagina.r.best !== null
+                        visible: Tema.mais && (pagina.r.best !== null)
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         titulo: "Melhor do ano"
@@ -248,6 +251,7 @@ Item {
                         }
                     }
                     Painel {
+                        visible: Tema.mais
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         titulo: "Momentos"
@@ -269,6 +273,7 @@ Item {
                     }
                 }
                 Painel {
+                    visible: Tema.mais
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop
@@ -299,7 +304,7 @@ Item {
                 columnSpacing: 16
                 rowSpacing: 16
                 Painel {
-                    visible: pagina.ano.genres.length > 0
+                    visible: Tema.mais && (pagina.ano.genres.length > 0)
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop
@@ -312,7 +317,7 @@ Item {
                     }
                 }
                 Painel {
-                    visible: pagina.ano.consoles.length > 0
+                    visible: Tema.mais && (pagina.ano.consoles.length > 0)
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.alignment: Qt.AlignTop

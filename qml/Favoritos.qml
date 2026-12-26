@@ -73,8 +73,8 @@ Item {
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                Rotulo { text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
+                Rotulo { visible: Tema.mais; text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
 
             GridLayout {
@@ -87,7 +87,7 @@ Item {
                     id: estante
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
-                    columns: 5
+                    columns: 5; Layout.maximumWidth: 860; Layout.preferredWidth: 860
                     columnSpacing: 18
                     rowSpacing: 22
                     readonly property int larguraVaga: Math.max(110, Math.min(180, Math.floor((width - (columns - 1) * columnSpacing) / columns)))
@@ -112,7 +112,7 @@ Item {
                                 cem: !!vaga.modelData.hundred
                             }
                             Caixa { visible: !vaga.ocupada; width: parent.width; height: capaVaga.height; radius: Tema.raio
-                                        color: sobreVaga.hovered ? Tema.surface : "transparent" }
+                                        color: sobreVaga.hovered ? Tema.surface2 : "#cc000000" }
                             Tracejado { visible: !vaga.ocupada; width: parent.width; height: capaVaga.height; raio: Tema.raio
                                         cor: sobreVaga.hovered ? Tema.accent : Tema.line2 }
                             Column {
@@ -120,7 +120,7 @@ Item {
                                 anchors.centerIn: capaVaga
                                 spacing: 6
                                 Icone { nome: "plus"; cor: sobreVaga.hovered ? Tema.accent : Tema.muted; tamanho: 24; anchors.horizontalCenter: parent.horizontalCenter }
-                                Text { text: "Escolher"; color: sobreVaga.hovered ? Tema.accent : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13)
+                                Text { visible: sobreVaga.hovered; text: "Escolher"; color: sobreVaga.hovered ? Tema.accent : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13)
                                        font.weight: Tema.peso(Font.DemiBold); anchors.horizontalCenter: parent.horizontalCenter }
                             }
                             Clique {
@@ -197,7 +197,7 @@ Item {
                                 anchors.top: nomeVaga.bottom
                                 anchors.topMargin: 1
                                 width: parent.width
-                                visible: vaga.ocupada
+                                visible: vaga.ocupada && Tema.mais
                                 fraco: true
                                 font.pixelSize: Tema.px(12)
                                 text: vaga.ocupada ? [vaga.modelData.console, vaga.modelData.score ? "nota " + vaga.modelData.score : ""].filter(function(x) { return !!x }).join(", ") : ""
@@ -207,6 +207,7 @@ Item {
                 }
 
                 Painel {
+                    visible: Tema.mais
                     Layout.preferredWidth: pagina.larga ? 310 : -1
                     Layout.maximumWidth: pagina.larga ? 310 : 100000
                     Layout.fillWidth: !pagina.larga

@@ -52,12 +52,12 @@ Item {
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
         ColumnLayout {
-            x: Math.max(Tema.margem, (rolagem.availableWidth - width) / 2)
+            x: Math.max(Tema.margem, 40)
             width: Math.min(rolagem.availableWidth - Tema.margem * 2, 1080)
             spacing: 20
 
             Item { Layout.preferredHeight: 2 }
-            Rotulo { text: "Ajustes"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
+            Rotulo { text: "Ajustes"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
             Abas {
                 Layout.fillWidth: true
                 atual: pagina.aba
@@ -409,10 +409,8 @@ Item {
                         Layout.fillWidth: true
                         spacing: 16
                         Repeater {
-                            model: [{ key: "retro", label: "Retrô", texto: "Pixel art, fim de tarde e TV de tubo", icon: "gamepad-2",
-                                      bg: "#1a1024", caixa: "#45305a", tx: "#ffeed6", um: "#6ff0b5", dois: "#ff7d5c", fonte: "Jersey 10", tamanho: 44 },
-                                    { key: "futurista", label: "Futurista", texto: "Preto, amarelo e vermelho, com falhas de sinal", icon: "zap",
-                                      bg: "#0b0a0d", caixa: "#3b1b26", tx: "#fcee0a", um: "#fcee0a", dois: "#3df2e4", fonte: "Oxanium", tamanho: 32 }]
+                            model: [{ key: "retro", label: "Linhas", texto: "", icon: "gamepad-2",
+                                      bg: "#000000", caixa: "#2b2926", tx: "#ffeed6", um: "#f4efe4", dois: "#ff7a66", fonte: "Jersey 10", tamanho: 44 }]
                             Caixa {
                                 id: opcaoCara
                                 required property var modelData
@@ -433,7 +431,7 @@ Item {
                                         Layout.fillHeight: true
                                         color: opcaoCara.modelData.bg
                                         clip: true
-                                        Image { visible: opcaoCara.modelData.key === "retro"; source: visible ? "../recursos/caras/retro-tarde.png" : ""; smooth: false; width: 1920; height: 208; anchors.bottom: parent.bottom }
+                                        Image { visible: opcaoCara.modelData.key === "retro"; source: "../recursos/caras/linhas-home.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; horizontalAlignment: Image.AlignRight; mipmap: true }
                                         Image { visible: opcaoCara.modelData.key !== "retro"; source: visible ? "../recursos/caras/futurista-cidade.png" : ""; width: 800; height: 210; y: 10 }
                                         Text { x: 14; y: 8; text: "MG"; color: opcaoCara.modelData.tx; font.family: opcaoCara.modelData.fonte; font.pixelSize: opcaoCara.modelData.tamanho
                                                font.variableAxes: opcaoCara.modelData.key === "retro" ? ({}) : ({ "wght": 800 }) }
@@ -448,7 +446,7 @@ Item {
                                         spacing: 8
                                         Icone { nome: opcaoCara.modelData.icon; cor: opcaoCara.marcado ? Tema.accent : Tema.text2; tamanho: 18 }
                                         Rotulo { text: opcaoCara.modelData.label; font.weight: Tema.peso(Font.Bold) }
-                                        Rotulo { text: opcaoCara.modelData.texto; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
+                                        Rotulo { visible: Tema.mais; text: opcaoCara.modelData.texto; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
                                         Icone { visible: opcaoCara.marcado; nome: "circle-check"; cor: Tema.accent; tamanho: 18 }
                                     }
                                 }
@@ -457,7 +455,7 @@ Item {
                             }
                         }
                     }
-                    Rotulo { Layout.fillWidth: true; fraco: true; text: "Para trocar de qualquer tela, use o botão no topo" + " ou Ctrl+T."; wrapMode: Text.WordWrap }
+                    Rotulo { visible: Tema.mais; Layout.fillWidth: true; fraco: true; text: "Para trocar de qualquer tela, use o botão no topo" + " ou Ctrl+T."; wrapMode: Text.WordWrap }
 
                     // Tamanhos
                     Linha {
@@ -467,7 +465,7 @@ Item {
                             Layout.preferredWidth: 250
                             spacing: 0
                             Rotulo { text: "Capas da Biblioteca"; font.weight: Tema.peso(Font.Bold) }
-                            Rotulo { text: "Quantas cabem em cada linha"; fraco: true; font.pixelSize: Tema.px(13) }
+                            Rotulo { visible: Tema.mais; text: "Quantas cabem em cada linha"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.coverSize
@@ -483,7 +481,7 @@ Item {
                             Layout.preferredWidth: 250
                             spacing: 0
                             Rotulo { text: "Tamanho de tudo"; font.weight: Tema.peso(Font.Bold) }
-                            Rotulo { text: "Letras e botões. Vale ao reabrir"; fraco: true; font.pixelSize: Tema.px(13) }
+                            Rotulo { visible: Tema.mais; text: "Letras e botões. Vale ao reabrir"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.scale
@@ -514,7 +512,7 @@ Item {
                             Layout.preferredWidth: 250
                             spacing: 0
                             Rotulo { text: "Ao abrir o aplicativo"; font.weight: Tema.peso(Font.Bold) }
-                            Rotulo { text: "A primeira tela que aparece"; fraco: true; font.pixelSize: Tema.px(13) }
+                            Rotulo { visible: Tema.mais; text: "A primeira tela que aparece"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Segmentos {
                             atual: app.ui.start
@@ -530,7 +528,7 @@ Item {
                             Layout.preferredWidth: 250
                             spacing: 0
                             Rotulo { text: "Meta de " + pagina.info.year; font.weight: Tema.peso(Font.Bold) }
-                            Rotulo { text: "Jogos para zerar no ano (vazio = sem meta)"; fraco: true; font.pixelSize: Tema.px(13) }
+                            Rotulo { visible: Tema.mais; text: "Jogos para zerar no ano (vazio = sem meta)"; fraco: true; font.pixelSize: Tema.px(13) }
                         }
                         Campo {
                             id: campoMeta
@@ -548,7 +546,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 8
                         Rotulo { text: "O que aparece no Início"; font.weight: Tema.peso(Font.Bold) }
-                        Rotulo { text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(14) }
+                        Rotulo { visible: Tema.mais; text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(14) }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: Math.max(2, Math.floor(width / 300))
@@ -571,6 +569,7 @@ Item {
                 }
 
                 Painel {
+                    visible: Tema.mais
                     Layout.fillWidth: true
                     titulo: "Jornada"
                     icone: "calendar"
@@ -589,6 +588,7 @@ Item {
                 }
 
                 Painel {
+                    visible: Tema.mais
                     Layout.fillWidth: true
                     titulo: "Listas de sugestões"
                     icone: "list"
@@ -606,7 +606,7 @@ Item {
                         visible: active
                         sourceComponent: ColumnLayout {
                             spacing: 14
-                            Rotulo { text: "Um item por linha. Valores que já estão em jogos continuam aparecendo."; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(13) }
+                            Rotulo { visible: Tema.mais; text: "Um item por linha. Valores que já estão em jogos continuam aparecendo."; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(13) }
                             Linha {
                                 Layout.fillWidth: true
                                 spacing: 16
@@ -642,7 +642,7 @@ Item {
                                         Layout.preferredWidth: 1
                                         Layout.alignment: Qt.AlignTop
                                         spacing: 4
-                                        Rotulo { text: tipo.modelData.genre; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
+                                        Rotulo { visible: Tema.mais; text: tipo.modelData.genre; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                                         AreaTexto { id: areaTipo; Layout.fillWidth: true; alturaMinima: 110; text: tipo.modelData.values }
                                     }
                                 }
@@ -707,7 +707,7 @@ Item {
                 }
 
                 Painel {
-                    visible: !pagina.info.menuReady      // no Windows, o instalador já põe no menu
+                    visible: false && !pagina.info.menuReady      // no Windows, o instalador já põe no menu
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"

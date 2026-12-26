@@ -41,12 +41,12 @@ Item {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                    Rotulo { text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
+                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
+                    Rotulo { visible: Tema.mais; text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
                 }
                 Botao {
                     compacto: true; tipo: "contorno"; icone: "sparkles"; text: "Retrospectiva " + pagina.s.year
-                    visible: pagina.s.hasData && app.retrospectiveSeason
+                    visible: pagina.s.hasData && app.retrospectiveSeason && Tema.mais
                     dica: "Ver como foi o ano"
                     onClicked: Nav.go("retro", {})
                 }
@@ -66,9 +66,10 @@ Item {
                 spacing: 20
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: Math.max(2, Math.floor(width / 230))
-                    columnSpacing: 14
-                    rowSpacing: 14
+                    columns: width >= 900 ? 4 : 2
+                    columnSpacing: 30
+                    rowSpacing: 26
+                    Layout.topMargin: 14
                     Numero { Layout.fillWidth: true; legenda: "Zerados"; icone: "circle-check"; corIcone: Tema.statusColor("played")
                              valor: pagina.s.counts.played || 0; detalhe: (pagina.s.finishedYear || 0) + " em " + (pagina.s.year || "") }
                     Numero { Layout.fillWidth: true; legenda: "Jogando agora"; icone: "circle-play"; corIcone: Tema.statusColor("playing")
@@ -97,13 +98,14 @@ Item {
                     Painel {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
+                        Layout.maximumWidth: Tema.mais ? 100000 : 620
                         Layout.alignment: Qt.AlignTop
                         titulo: "Notas que você deu"
                         icone: "star"
                         Rotulo { visible: !pagina.s.scored; fraco: true; text: "Nenhum jogo com nota ainda." }
                         Histograma { visible: pagina.s.scored > 0; Layout.fillWidth: true; Layout.preferredHeight: 170; barras: pagina.s.scores }
                         Flow {
-                            visible: pagina.s.scored > 0
+                            visible: pagina.s.scored > 0 && Tema.mais
                             Layout.fillWidth: true
                             spacing: 6
                             Repeater {
@@ -115,7 +117,7 @@ Item {
                                     width: textoLegenda.implicitWidth + 30
                                     radius: 13
                                     color: Tema.surface2
-                                    Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 0; color: legenda.modelData.color }
+                                    Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: legenda.modelData.value === 11 ? Tema.accent : Tema.text }
                                     Text { id: textoLegenda; x: 24; anchors.verticalCenter: parent.verticalCenter
                                            text: legenda.modelData.value + " " + legenda.modelData.label; color: Tema.text2; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                                 }
@@ -123,6 +125,7 @@ Item {
                         }
                     }
                     Painel {
+                        visible: Tema.mais
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.alignment: Qt.AlignTop

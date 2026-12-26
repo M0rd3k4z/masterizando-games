@@ -32,7 +32,7 @@ Button {
         case "primario": return Tema.principalInk
         case "destaque": return Tema.accentInk
         case "perigo": return Tema.danger
-        case "ativo": return Tema.retro ? Tema.bg : Tema.accentInk
+        case "ativo": return Tema.text
         case "contorno": return (hovered || down) ? Tema.accentInk : Tema.accent
         case "dourado": return Tema.goldInk
         case "sobreAmarelo": return Tema.accent
@@ -81,20 +81,20 @@ Button {
             case "destaque": return b.hovered && !b.down ? Tema.accentStrong : Tema.accent
             case "fantasma": return b.down ? Tema.surface3 : (b.hovered ? Tema.surface2 : "transparent")
             case "perigo": return b.hovered ? Tema.dangerSoft : "transparent"
-            case "ativo": return Tema.retro ? Tema.text : Tema.accent
+            case "ativo": return "transparent"
             case "contorno": return b.down ? Tema.accentStrong : (b.hovered ? Tema.accent : "transparent")
             case "dourado": return b.hovered ? Tema.goldHi : Tema.gold
             case "sobreAmarelo": return b.hovered ? Tema.surface3 : Tema.bg
             }
-            return b.hovered ? Tema.surface3 : Tema.surface2
+            return b.hovered ? Tema.surface2 : "transparent"
         }
         border.width: b.tipo === "contorno" ? 1.5 : ((b.tipo === "secundario" || b.tipo === "perigo") ? 1 : 0)
-        border.color: b.tipo === "contorno" ? Tema.accent : (b.tipo === "perigo" ? Tema.alfa(Tema.danger, .5) : (b.hovered ? Tema.line2 : Tema.line))
+        border.color: b.tipo === "contorno" ? Tema.accent : (b.tipo === "perigo" ? Tema.alfa(Tema.danger, .5) : (b.hovered ? Tema.line2 : "#45423d"))
         Rectangle {      // o degrau de baixo dos botões em pixel art; some quando se aperta
-            visible: Tema.retro && fundo.cheio && !b.down
-            x: 3; width: parent.width - 6
-            y: parent.height - 3; height: 3
-            color: Qt.darker(fundo.color, 1.4)
+            visible: b.tipo === "ativo"
+            x: 16; width: parent.width - 32
+            y: parent.height - 1; height: 2; radius: 1
+            color: Tema.accent
         }
         Caixa {
             anchors.fill: parent

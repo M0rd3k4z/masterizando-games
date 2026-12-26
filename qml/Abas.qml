@@ -8,7 +8,7 @@ Item {
     signal escolhida(string chave)
     implicitHeight: 44
     implicitWidth: linha.implicitWidth
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
+    
     Flickable {
       anchors.fill: parent
       contentWidth: linha.width
@@ -19,7 +19,7 @@ Item {
       Row {
         id: linha
         height: a.height
-        spacing: 4
+        spacing: 6
         Repeater {
             model: a.lista
             Item {
@@ -41,7 +41,7 @@ Item {
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width - 16
-                    height: 3
+                    height: 1
                     radius: 0
                     color: Tema.accent
                     visible: aba.marcada

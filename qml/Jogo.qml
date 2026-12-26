@@ -156,30 +156,6 @@ Item {
             width: rolagem.availableWidth
             implicitHeight: conteudo.implicitHeight + 60
 
-            // Fundo com a capa desfocada
-            Item {
-                width: parent.width
-                height: 460
-                clip: true
-                Capa {
-                    anchors.fill: parent
-                    raio: 0
-                    desfoque: 30
-                    url: pagina.jogo.cover || ""
-                    nome: ""
-                    corBase: pagina.jogo.consoleColor || Tema.surface3
-                    opacity: .42
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Tema.alfa(Tema.bg, .5) }
-                        GradientStop { position: .75; color: Tema.alfa(Tema.bg, .92) }
-                        GradientStop { position: 1; color: Tema.bg }
-                    }
-                }
-            }
-
             ColumnLayout {
                 id: conteudo
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -190,19 +166,19 @@ Item {
                 // Voltar e Anterior/Próximo
                 RowLayout {
                     Layout.fillWidth: true
-                    Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                    Botao { text: ""; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
                     Item { Layout.fillWidth: true }
-                    Botao { text: "Anterior"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
+                    Botao { text: ""; tipo: "fantasma"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
                             dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
-                    Rotulo { visible: pagina.nav.total > 0; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
-                    Botao { text: "Próximo"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
+                    Rotulo { visible: pagina.nav.total > 0 && Tema.mais; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
+                    Botao { text: ""; tipo: "fantasma"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
                             dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
                 }
 
                 // ---------------- Capa e dados principais ----------------
                 Linha {
                     Layout.fillWidth: true
-                    spacing: 32
+                    spacing: 56; Layout.topMargin: 30
                     ColumnLayout {
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: capaGrande.larga
@@ -210,7 +186,7 @@ Item {
                         spacing: 10
                         Capa {
                             id: capaGrande
-                            readonly property int larga: 240
+                            readonly property int larga: 320
                             Layout.preferredWidth: larga
                             Layout.preferredHeight: larga * 1.5
                             url: pagina.jogo.cover || ""
@@ -259,12 +235,12 @@ Item {
                                 Layout.fillWidth: true
                                 text: pagina.jogo.name || ""
                                 titulo: true
-                                font.pixelSize: Tema.px(34)
-                                font.weight: Tema.peso(Font.ExtraBold)
+                                font.pixelSize: 48
+                                font.weight: Font.Light
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
-                            Botao { Layout.alignment: Qt.AlignTop; text: "Editar"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
+                            Botao { Layout.alignment: Qt.AlignTop; text: ""; tipo: "fantasma"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
                         }
                         RowLayout {
                             visible: pagina.editando
@@ -330,6 +306,7 @@ Item {
                             }
                         }
                         Flow {
+                            visible: Tema.mais || pagina.editando || pagina.jogo.status !== "playing"
                             Layout.fillWidth: true
                             spacing: 10
                             Caixa {
@@ -502,6 +479,7 @@ Item {
 
                 // ---------------- Campos e lateral ----------------
                 GridLayout {
+                    visible: Tema.mais || pagina.editando
                     Layout.fillWidth: true
                     columns: pagina.larga ? 2 : 1
                     columnSpacing: 22

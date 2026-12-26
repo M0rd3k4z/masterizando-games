@@ -14,26 +14,26 @@ Caixa {
     implicitWidth: 200
     implicitHeight: 114
     radius: Tema.raioG
-    color: dourado ? Tema.alfa(Tema.gold, .10) : Tema.surface
-    border.width: 1
-    border.color: dourado ? Tema.alfa(Tema.gold, .5) : Tema.line
+    color: "transparent"
+    border.width: 0
+    border.color: Tema.line
+    Icone { visible: false; anchors.right: parent.right; anchors.rightMargin: 16; y: 16; nome: n.icone; cor: n.icone === "circle-play" ? Tema.accent : Tema.line2; tamanho: 20 }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
+        anchors.margins: 0
         spacing: 2
         RowLayout {
             spacing: 8
-            Icone { visible: n.icone !== ""; nome: n.icone; cor: n.dourado ? Tema.goldText : n.corIcone; tamanho: 16 }
+            Icone { visible: false; nome: n.icone; cor: n.dourado ? Tema.goldText : n.corIcone; tamanho: 16 }
             Rotulo { text: n.legenda; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
         }
         Rotulo {
             text: n.valor
-            titulo: true
-            font.pixelSize: Tema.px(30)
-            font.weight: Tema.peso(Font.ExtraBold)
+            font.family: "Jersey 10"
+            font.pixelSize: 68; lineHeight: .8
             color: n.dourado ? Tema.goldText : Tema.text
             Layout.fillWidth: true
         }
-        Rotulo { text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
+        Rotulo { visible: Tema.mais; text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
     }
 }
