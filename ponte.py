@@ -418,6 +418,9 @@ class Ponte(QObject):
 
     def run_background_tasks(self):
         """Chamado pelo nativo.py depois que a janela abriu: cópia automática da semana, fora da tela."""
+        if desktop.MOBILE:       # no celular não há pasta para ela (e a de uma cópia vinda do computador não existe aqui)
+            return
+
         def work():
             try:
                 done = self.svc.auto_backup_if_due()

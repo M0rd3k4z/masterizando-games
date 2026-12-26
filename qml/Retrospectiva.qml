@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
@@ -29,8 +30,14 @@ Item {
     function salvarImagem() {
         var caminho = app.askImagePath("meu-" + r.year + "-nos-jogos.png")
         if (!caminho) return
-        var escala = cartao.width * 2 <= 4096 ? 2 : 1
+        gerarImagem(caminho, 8192)
+    }
+    // `limite`: o maior lado que a placa de vídeo desenha de uma vez. A tela do celular tem quase 3 pontos por ponto daqui, e um
+    // cartão comprido passaria dele. As mais simples param na metade: se não der, tenta de novo com ela.
+    function gerarImagem(caminho, limite) {
+        var escala = Math.min(2, limite / (Math.max(cartao.width, cartao.height) * Screen.devicePixelRatio))
         var ok = cartao.grabToImage(function(foto) {
+            if (String(foto.url) === "" && limite > 4096) { gerarImagem(caminho, 4096); return }
             var r = foto.saveToFile(caminho) ? app.deliver(caminho) : { error: true }
             if (!r.error) Nav.toast("ok", "Imagem salva em " + r.path)
             else Nav.toast("error", "Não consegui salvar a imagem" + (app.mobile ? "." : " em " + caminho))

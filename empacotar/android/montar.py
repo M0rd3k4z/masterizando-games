@@ -166,6 +166,12 @@ def preparar_p4a(pasta, testes):
     (qt / "src/main/res/mipmap-anydpi-v26/.gitkeep").touch()
     if testes:
         trocar(atividade, '"PYTHONOPTIMIZE", "2"', '"PYTHONOPTIMIZE", "0"')        # senão o Python pula as verificações
+    # As ligações do Python (QtCore.abi3.so...) já vão na pasta do Python, que é de onde ele as carrega. A segunda cópia, na pasta de
+    # bibliotecas, não tem o nome começado por "lib": o Android 10 não a instala, e o aplicativo não abria.
+    trocar(qt / "templates/libs.tmpl.xml", "        <item>{{ arch }};Qt{{ qt_lib }}.abi3.so</item>\n", "")
+    # O tradutor de ARM dos computadores não repassa ao Python as variáveis que a atividade define; num celular isto não muda nada.
+    inicio_c = pasta / "pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
+    trocar(inicio_c, "int main(int argc, char *argv[]) {", (AQUI / "variaveis.c").read_text("utf-8") + "\nint main(int argc, char *argv[]) {\n  variaveis_que_faltam();")
     # a tela já nasce escura, da cor do aplicativo, e as janelas do próprio Android combinam
     trocar(qt / "templates/strings.tmpl.xml", '<style name="KivySupportCutout">\n',
            '<style name="KivySupportCutout" parent="android:Theme.Material.NoActionBar">\n'
@@ -210,7 +216,11 @@ def main():
           "--name", nome, "--wheel-pyside", enxugar(baixar_roda("pyside6", op.arquitetura, rodas), obra, ndk, op.testes),
           "--wheel-shiboken", baixar_roda("shiboken6", op.arquitetura, rodas), "--ndk-path", ndk, "--sdk-path", sdk,
           "--extra-ignore-dirs", "vendor,testes", cwd=app)
-    trocar(app / "deployment/recipes/PySide6/__init__.py",
+    receita = app / "deployment/recipes/PySide6/__init__.py"
+    receita.write_text(re.sub(r'shutil\.copyfile\(lib_dir\.parent\.parent / f"Qt\w+\.abi3\.so",\s+Path\(self\.ctx\.get_libs_dir\(arch\.arch\)\) / "Qt\w+\.abi3\.so"\)', "",
+                              receita.read_text("utf-8")), "utf-8")
+    print(receita.read_text("utf-8")[1800:])
+    trocar(receita,
            'libcpp_path = f"{self.ctx.ndk.sysroot_lib_dir}/{arch.command_prefix}/libc++_shared.so"',
            f'libcpp_path = "{libcpp_nova(sdk, op.arquitetura)}"')
     spec = app / "buildozer.spec"

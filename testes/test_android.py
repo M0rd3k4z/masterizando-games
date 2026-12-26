@@ -6,7 +6,7 @@ import pytest
 
 import aparelho
 import desktop
-from apoio import consulta, jogo, nomes, png
+from apoio import consulta, jogo, nomes, png, so_no_computador
 from regras import cronometro
 
 
@@ -74,6 +74,7 @@ def test_copia_restaurada_nunca_volta_contando(novo, relogio, tmp_path):
     assert outro.stopwatch()["recovered"] and not outro.stopwatch()["running"]
 
 
+@so_no_computador
 def test_no_computador_continua_voltando_pausado(novo):
     s = novo()
     s.start_stopwatch(jogo(s, "Alvo", "playing"))
@@ -240,3 +241,34 @@ def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     j.esperar(100)
     assert not j.janela.isVisible(), "no começo, voltar sai do aplicativo"
     QMetaObject.invokeMethod(j.janela, "show")
+
+
+def test_retrospectiva_comprida_cabe_na_placa_de_video(celular, sem_avisos, tmp_path, monkeypatch):
+    """A imagem do ano é bem mais alta que larga, e a tela do celular multiplica o tamanho: passava do que a placa desenha."""
+    from PySide6.QtGui import QImage
+    j = sem_avisos(celular)
+    j.dia(monkeypatch, "2026-12-10")
+    j.janela.setWidth(412)
+    j.janela.setHeight(800)
+    for n in range(60):
+        jogo(j.svc, f"Zerado {n}", "played", capa=n, finished_on="05/03/2026", playtime="1h", score="8")
+    j.pedir("ir", {"page": "retro", "params": {"ano": "2026"}})
+    j.esperar(400)
+    cartao = next(i for i in j.itens() if i.objectName() == "cartao")
+    monkeypatch.setattr(j.ponte, "dialog_override", lambda *_: str(tmp_path / "ano.png"))
+    j.pedir("prop", {"p": "objectName", "v": "retro"})
+    j.pedir("pagina", {"f": "gerarImagem", "a": [str(tmp_path / "ano.png"), 2000]})
+    j.esperar(900)
+    imagem = QImage(str(tmp_path / "ano.png"))
+    assert cartao.height() > 1000 and 1990 <= imagem.height() <= 2001
+    assert abs(imagem.width() / imagem.height() - cartao.width() / cartao.height()) < .01
+
+
+def test_copia_automatica_do_computador_nao_incomoda_no_celular(celular, sem_avisos):
+    """Uma cópia vinda do computador traz a pasta de lá, que não existe aqui."""
+    j = sem_avisos(celular)
+    j.svc.set_setting("auto_backup_dir", "/pasta/do/computador")
+    j.svc.set_setting("auto_backup_on", "1")
+    j.ponte.run_background_tasks()
+    j.esperar(500)
+    assert json.loads(j.pedir("avisos")) == []

@@ -11,7 +11,7 @@ Button {
     property bool compacto: false
     property bool soIcone: text === ""
     property string dica: ""
-    hoverEnabled: true
+    hoverEnabled: !Tema.toque      // sem mouse, o botão tocado ficaria aceso
     Accessible.name: text || dica
     Accessible.description: text ? dica : ""
     focusPolicy: Qt.StrongFocus

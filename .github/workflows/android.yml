@@ -76,12 +76,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: swiftshader }
-          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: swangle }
+          # o desenho "lavapipe" é o único que mostra as imagens inteiras; nos outros, o simulador corta metade de cada uma
           - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: lavapipe }
-          - { api: 29, imagem: google_apis, arquitetura: x86_64, desenho: swiftshader_indirect }
-          - { api: 34, imagem: google_apis, arquitetura: aarch64, desenho: swiftshader }
-          - { api: 34, imagem: google_apis, arquitetura: testes, desenho: swiftshader }
+          - { api: 29, imagem: google_apis, arquitetura: x86_64, desenho: lavapipe }
+          - { api: 34, imagem: google_apis, arquitetura: aarch64, desenho: lavapipe }
+          - { api: 34, imagem: google_apis, arquitetura: testes, desenho: lavapipe }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

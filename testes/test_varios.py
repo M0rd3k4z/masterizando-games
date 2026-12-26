@@ -2,7 +2,7 @@
 import pytest
 
 import store
-from apoio import consulta, jogo
+from apoio import consulta, jogo, so_no_computador
 
 
 def tudo(s):
@@ -74,6 +74,7 @@ def test_desfazer_respeita_o_que_mudou_depois(s, quatro):
 
 @pytest.mark.telas
 @pytest.mark.parametrize("vista", ["grid", "table"])
+@so_no_computador
 def test_pela_tela(janela, sem_avisos, vista):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest

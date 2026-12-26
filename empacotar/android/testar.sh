@@ -4,7 +4,7 @@ set -uo pipefail
 APK=$1; SAIDA=$2; ID=io.github.m0rd3k4z.masterizandogamestestes; mkdir -p "$SAIDA"
 adb() { "$ANDROID_HOME/platform-tools/adb" "$@"; }
 adb root; sleep 3; adb wait-for-device
-adb install -r "$APK" || exit 1
+adb install --no-incremental -r "$APK" || exit 1
 sleep 15      # depois de instalar, o Android ainda refaz a tela dos aplicativos
 adb logcat -c
 adb shell am start -W -n "$ID/org.kivy.android.PythonActivity"
