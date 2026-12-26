@@ -41,8 +41,18 @@ jobs:
           sudo apt-get install -qy --no-install-recommends autoconf automake autopoint libtool libltdl-dev pkg-config ccache libffi-dev libssl-dev zlib1g-dev >/dev/null
           python -m venv "$RUNNER_TEMP/ferramentas"
           "$RUNNER_TEMP/ferramentas/bin/pip" install -q -r empacotar/android/requirements.txt
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        id: compilado
+        with:
+          path: ${{ runner.temp }}/obra/compilado
+          key: compilado-1-${{ matrix.nome }}-${{ hashFiles('empacotar/android/requirements.txt') }}
       - name: Montar
         run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/sem-assinatura.apk" ${{ matrix.opcao }}'
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
+        if: ${{ !cancelled() && steps.compilado.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/obra/compilado
+          key: ${{ steps.compilado.outputs.cache-primary-key }}
       - name: Assinar
         run: |
           mkdir -p "$RUNNER_TEMP/saida"

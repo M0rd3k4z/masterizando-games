@@ -154,6 +154,8 @@ def preparar_p4a(pasta, testes):
     texto = atividade.read_text("utf-8")
     inicio, fim = texto.index("    long lastBackClick"), texto.index("    // ----", texto.index("    long lastBackClick"))
     atividade.write_text(texto[:inicio] + texto[fim:], "utf-8")
+    (qt / "src/main/res/mipmap-anydpi-v26").mkdir(exist_ok=True)        # o molde do Qt não tem a pasta do ícone recortável
+    (qt / "src/main/res/mipmap-anydpi-v26/.gitkeep").touch()
     if testes:
         trocar(atividade, '"PYTHONOPTIMIZE", "2"', '"PYTHONOPTIMIZE", "0"')        # senão o Python pula as verificações
     # a tela já nasce escura, da cor do aplicativo, e as janelas do próprio Android combinam
@@ -205,7 +207,19 @@ def main():
         "android.debug_artifact": "apk", "android.release_artifact": "apk",
     })
     print(spec.read_text("utf-8")[:3500])
-    rodar(sys.executable, "-m", "buildozer", "-v", "android", "release", cwd=app)
+    # O Python e as bibliotecas dele levam minutos para compilar e não mudam: ficam guardados entre uma montagem e outra.
+    compilado = app / ".buildozer/android/platform" / f"build-{'arm64-v8a' if op.arquitetura == 'aarch64' else 'x86_64'}"
+    partes = [("packages", compilado / "packages"), ("other_builds", compilado / "build/other_builds")]
+    for nome_parte, lugar in partes:
+        if (obra / "compilado" / nome_parte).is_dir():
+            shutil.copytree(obra / "compilado" / nome_parte, lugar, symlinks=True)
+    try:
+        rodar(sys.executable, "-m", "buildozer", "-v", "android", "release", cwd=app)
+    finally:
+        inteiro = any((compilado / "build/other_builds").glob("python3/**/libpython3.*.so"))
+        for nome_parte, lugar in partes:
+            if inteiro and lugar.is_dir() and not (obra / "compilado" / nome_parte).exists():
+                shutil.copytree(lugar, obra / "compilado" / nome_parte, symlinks=True)
     prontos = [a for a in app.rglob("*.apk") if ".buildozer" not in a.parts]
     print(prontos)
     op.saida.parent.mkdir(parents=True, exist_ok=True)
