@@ -219,6 +219,54 @@ def test_nada_passa_da_borda_no_celular(celular, sem_avisos, cara, largura):
     assert ruins == {}
 
 
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
+def test_nenhuma_janela_passa_da_borda_no_celular(celular, cara):
+    """Abre cada janela de cada tela, como estiver, num celular estreito."""
+    import shiboken6
+    from PySide6.QtCore import QMetaObject, QObject, Qt
+    from PySide6.QtTest import QTest
+    j = celular
+    j.ponte.setUi("cara", cara)
+    j.janela.setWidth(360)
+    j.janela.setHeight(760)
+    alvo, ruins, abertas = j.jogos["playing"], {}, set()
+
+    def janelas():
+        """As janelas que a tela de agora tem, abertas ou não. Procura de novo a cada vez: a tela pode ter sido refeita."""
+        tipos = ("Janela", "Confirmar", "Meta", "MudarVarios", "EscolherJogo", "LimparTudo", "AcoesRapidas")
+        for o in j.janela.findChildren(QObject):
+            if shiboken6.isValid(o) and (tipo := o.metaObject().className().split("_QML")[0]) in tipos and o.property("titulo") != "Atalhos de teclado":
+                yield f"{tipo} {o.property('titulo')}", o
+
+    def medir(nome):
+        j.esperar(120)
+        j.janela.grabWindow()
+        abertas.add(nome.split(" ")[0])
+        if fora := passam_da_borda(j):
+            ruins[nome] = fora
+    for tela, params in [("home", {}), ("library", {}), ("game", {"id": alvo}), ("game", {"id": j.jogos["played"], "editar": True}), ("add", {}),
+                         ("favorites", {}), ("settings", {"aba": "dados"}), ("settings", {"aba": "personalizar"})]:
+        j.pedir("ir", {"page": tela, "params": params})
+        j.esperar(150)
+        for nome in [n for n, _o in janelas()]:
+            if (janela := dict(janelas()).get(nome)) is None:       # era da tela anterior, que acabou de sair
+                continue
+            QMetaObject.invokeMethod(janela, "open")
+            medir(f"{nome} {tela}")
+            if (janela := dict(janelas()).get(nome)) is not None:
+                QMetaObject.invokeMethod(janela, "close")
+            j.esperar(30)
+    j.ponte.startStopwatch(alvo)
+    j.svc._watch["seconds"] = 36000
+    for acao in ("zerar", "sugerir", "anotarTempo", "pararCronometro"):
+        j.pedir(acao, {"id": j.jogos["backlog"] if acao == "zerar" else alvo})
+        medir(acao)
+        QTest.keyClick(j.janela, Qt.Key.Key_Escape)
+        j.esperar(60)
+    assert ruins == {}
+    assert len(abertas) >= 9, abertas
+
+
 def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     from PySide6.QtCore import QMetaObject
     j = sem_avisos(celular)

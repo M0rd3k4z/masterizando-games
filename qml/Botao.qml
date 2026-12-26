@@ -12,7 +12,8 @@ Button {
     property bool soIcone: text === ""
     property string dica: ""
     hoverEnabled: !Tema.toque      // sem mouse, o botão tocado ficaria aceso
-    Accessible.name: text || dica
+    // sem teclado, os atalhos não fazem sentido no que o leitor de tela fala
+    Accessible.name: text || (Tema.toque ? dica.replace(/ \((Ctrl\+.|N|Esc)\)$/, "") : dica)
     Accessible.description: text ? dica : ""
     focusPolicy: Qt.StrongFocus
     font.family: Tema.fonte

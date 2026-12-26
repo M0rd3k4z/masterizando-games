@@ -23,7 +23,7 @@ Janela {
         campo.text = ""
         dia.text = app.today()
         open()
-        campo.comecar()
+        if (!Tema.toque) campo.comecar()
     }
     // Para de contar e mostra o tempo para conferir. Fechar sem guardar deixa o cronômetro pausado, com o tempo nele.
     function guardarCronometro(aoGuardar) {
@@ -37,7 +37,7 @@ Janela {
         campo.text = p.h + ":" + p.m + ":" + p.s
         dia.text = c.day
         open()
-        campo.comecar()
+        if (!Tema.toque) campo.comecar()
     }
     function corrigir(vez, nome) {
         modo = "corrigir"; alvo = vez.id; total = false; depois = null
@@ -45,7 +45,7 @@ Janela {
         campo.text = vez.time
         dia.text = vez.day
         open()
-        campo.comecar()
+        if (!Tema.toque) campo.comecar()
     }
     function salvar() {
         var dados = Object.assign(campo.partes(), { day: dia.text, total: total })
@@ -61,7 +61,7 @@ Janela {
         // o total atual já vem escrito, para só ajustar; ao voltar, o campo fica limpo de novo
         if (total && campo.text === "") campo.text = totalAtual
         else if (!total && campo.text === totalAtual) campo.text = ""
-        campo.comecar()
+        if (!Tema.toque) campo.comecar()
     }
 
     CampoTempo { id: campo; objectName: "campoTempo"; grande: true; Layout.fillWidth: true; onEnter: q.salvar() }
@@ -85,13 +85,15 @@ Janela {
         Rotulo { text: "Dia em que jogou"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         CampoData { nomeLeitor: "Dia em que jogou"; id: dia; Layout.fillWidth: true }
     }
+    // no celular, o botão principal vem primeiro e ocupa a largura toda
+    Botao { visible: Tema.celular; Layout.fillWidth: true; Layout.topMargin: 4; text: guardar.text; icone: "check"; tipo: "primario"; onClicked: q.salvar() }
     RowLayout {
         Layout.fillWidth: true
-        Layout.topMargin: 4
+        Layout.topMargin: Tema.celular ? 0 : 4
         Botao { visible: q.modo === "cronometro"; text: "Descartar"; tipo: "perigo"; icone: "trash-2"; onClicked: q.pergunta.open() }
         Item { Layout.fillWidth: true }
         Botao { text: q.modo === "cronometro" ? "Agora não" : "Cancelar"; tipo: "fantasma"; onClicked: q.close() }
-        Botao { text: q.modo === "cronometro" ? "Guardar no histórico" : "Guardar"; icone: "check"; tipo: "primario"; onClicked: q.salvar() }
+        Botao { id: guardar; visible: !Tema.celular; text: q.modo === "cronometro" ? "Guardar no histórico" : "Guardar"; icone: "check"; tipo: "primario"; onClicked: q.salvar() }
     }
     property Confirmar pergunta: Confirmar {
         titulo: "Descartar este tempo?"

@@ -519,17 +519,20 @@ ApplicationWindow {
         largura: 500
         fechaFora: false
         Rotulo { text: app.stopwatchText; titulo: true; font.pixelSize: Tema.px(38); font.weight: Tema.peso(Font.ExtraBold); Layout.alignment: Qt.AlignHCenter }
-        RowLayout {
+        Linha {
             Layout.fillWidth: true
             Layout.topMargin: 4
-            Botao { text: "Decidir depois"; tipo: "fantasma"; onClicked: sobrou.close() }
-            Item { Layout.fillWidth: true }
+            Botao { Layout.fillWidth: Tema.celular; Layout.row: Tema.celular ? 2 : 0; text: "Decidir depois"; tipo: "fantasma"; onClicked: sobrou.close() }
+            Item { visible: !Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: 1 }
             Botao {
+                Layout.fillWidth: Tema.celular
+                Layout.row: Tema.celular ? 1 : 0
+                Layout.column: Tema.celular ? 0 : 2
                 text: "Continuar contando"
                 icone: "play"
                 onClicked: { sobrou.close(); var r = app.startStopwatch(app.stopwatch.gameId); if (r.error) janela.aviso("error", r.error) }
             }
-            Botao { text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: { sobrou.close(); Nav.askStop() } }
+            Botao { Layout.fillWidth: Tema.celular; Layout.row: 0; Layout.column: Tema.celular ? 0 : 3; text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: { sobrou.close(); Nav.askStop() } }
         }
     }
     Sugerir { id: sugerir }

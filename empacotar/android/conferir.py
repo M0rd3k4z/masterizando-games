@@ -5,6 +5,7 @@ Uso: python empacotar/android/conferir.py ARQUIVO.apk PASTA_DAS_FOTOS
 Toca nos botões pelo nome que eles têm para o leitor de tela, passa pelas janelas de arquivo do próprio Android e confere o
 resultado nos dados. Só funciona em celular virtual: precisa ler a área particular do aplicativo.
 """
+import json
 import os
 import re
 import sqlite3
@@ -204,10 +205,11 @@ try:
     time.sleep(12)
     abrir()
     foto("05-voltou")
-    relogios = [i[0] for i in itens() if re.fullmatch(r"\d+:\d\d:\d\d", i[0])]
-    conferir(any(int(r[-2:]) + 60 * int(r[-5:-3]) >= 16 for r in relogios), f"continuou contando fechado: {relogios}")
+    conferir(any(i[0].startswith("Pausar") for i in itens()), "voltou contando")
     tocar("Concluir", inteiro=True)
     foto("06-concluir")
+    contado = json.loads(banco("SELECT value FROM settings WHERE key = 'stopwatch'")[0][0])["seconds"]
+    conferir(16 <= contado < 180, f"o tempo com o aplicativo fechado entrou na conta: {contado} segundos")
     tocar("Guardar no histórico")
     conferir(len(banco("SELECT 1 FROM sessions")) == 1, "a jogatina foi para o histórico")
 
