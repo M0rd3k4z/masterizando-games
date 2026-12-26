@@ -111,6 +111,7 @@ def main():
     copiar_app(app)
     preparar_p4a(p4a)
     os.environ["PATH"] = f"{Path(sys.executable).parent}:{os.environ['PATH']}"      # as peças chamam umas às outras pelo nome
+    os.environ["VIRTUAL_ENV"] = str(Path(sys.executable).parents[1])                 # e instalam o que falta aqui, não na conta
     ndk, sdk = os.environ["NDK_28C"], os.environ["ANDROID_HOME"]
     rodar(Path(sys.executable).with_name("pyside6-android-deploy"), "--init", "--keep-deployment-files", "--force", "--verbose",
           "--name", PACOTE[1], "--wheel-pyside", baixar_roda("pyside6", op.arquitetura, rodas),
