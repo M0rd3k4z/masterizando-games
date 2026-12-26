@@ -1,7 +1,7 @@
 """Masterizando Games: abre a janela do app (Qt nativo, sem navegador).
 
 Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local (a mesma pasta das versões
-anteriores e do Flatpak, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
+anteriores, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
 """
 import sys
 from pathlib import Path
@@ -165,16 +165,6 @@ def _hand_over(server_name, wait_ms) -> str:
     return text.rpartition(" ")[2] if text.startswith(APP_KEY + " ") else NO_ANSWER
 
 
-def no_place_for_data(data_dir) -> int:
-    from PySide6.QtWidgets import QApplication, QMessageBox
-
-    app = QApplication(sys.argv)  # noqa: F841 - a janela de aviso precisa dele
-    QMessageBox.critical(None, "Masterizando Games", f"O Masterizando Games está sem permissão para usar a pasta dos seus dados ({data_dir}).\n\n"
-                         "Se ele abrisse assim, o que você anotasse sumiria ao fechar. Devolva a permissão nas configurações "
-                         "do Flatpak ou instale o Masterizando Games de novo.")
-    return 1
-
-
 def data_folder() -> Path:
     import desktop
     return Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
@@ -184,8 +174,6 @@ def main() -> int:
     import desktop
 
     data_dir = data_folder()
-    if desktop.data_would_vanish(data_dir):
-        return no_place_for_data(data_dir)
     log = setup_logging(data_dir)
     render_flag = data_dir / "desenho-por-software"
 
@@ -218,7 +206,7 @@ def main() -> int:
     app.setApplicationName("BacklogLocal")
     app.setApplicationDisplayName("Masterizando Games")
     app.setOrganizationName("BacklogLocal")
-    app.setDesktopFileName(desktop.FLATPAK or APP_KEY)
+    app.setDesktopFileName(APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
     if desktop.ANDROID:
         app.styleHints().setColorScheme(Qt.ColorScheme.Dark)      # hora e bateria em branco, no alto da tela escura

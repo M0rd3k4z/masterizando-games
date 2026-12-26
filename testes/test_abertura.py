@@ -108,7 +108,7 @@ def test_trava_nao_fica_num_arquivo_ja_apagado(tmp_path, monkeypatch):
 
 @pytest.fixture
 def abrir_app():
-    """O aplicativo inteiro, com uma pasta temporária só dele, como acontece no Flatpak."""
+    """O aplicativo inteiro, com uma pasta temporária só dele, como acontecia no Flatpak."""
     processos = []
 
     def abrir(pasta, temporaria):

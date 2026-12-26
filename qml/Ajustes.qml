@@ -719,7 +719,7 @@ Item {
                 }
 
                 Painel {
-                    visible: !pagina.info.menuReady && !app.mobile      // no Windows e no Flatpak, a instalação já põe no menu
+                    visible: !pagina.info.menuReady && !app.mobile      // no Windows, o instalador já põe no menu
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"

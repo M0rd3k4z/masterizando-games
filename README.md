@@ -74,25 +74,12 @@ exemplo: o Masterizando Games não vem com capas, você põe as suas.</sub>
 
 ## Como instalar
 
-### No Linux, com o AppImage
+### No Linux
 
 1. Baixe o `Masterizando-Games-x86_64.AppImage` na [página de versões](../../releases/latest).
 2. Clique nele com o botão direito › **Propriedades** › **Permissões** › marque **Permitir executar como programa**.
 3. Dê dois cliques.
 4. Para ter o ícone no menu: **Ajustes** › **O aplicativo** › **Colocar no menu**.
-
-### No Linux, com o Flatpak
-
-O Flatpak instala aplicativos numa área separada do sistema. Nele, o próprio Linux bloqueia a internet do Masterizando Games.
-
-1. Baixe o `Masterizando-Games.flatpak` na [página de versões](../../releases/latest).
-2. Dê dois cliques, para abrir na loja de aplicativos, ou use o terminal: `flatpak install --user ./Masterizando-Games.flatpak`.
-3. Abra pelo menu de aplicativos. Para atualizar, instale o arquivo novo do mesmo jeito.
-
-Na primeira vez, o Flatpak pode baixar a base que os aplicativos dele dividem (uns 700 MB).
-
-> **AppImage ou Flatpak?** Os dois usam a mesma biblioteca de jogos e só um abre por vez. Se for usar os dois, atualize
-> também o AppImage: a 1.2 e as anteriores não percebem o Flatpak aberto. Remover um deles não apaga os jogos.
 
 ### No Windows 10 ou 11 (64 bits)
 
@@ -129,7 +116,7 @@ permissão, nem a de internet: o próprio Android bloqueia a rede dele.
 
 **O Masterizando Games não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
 **100% sem internet**: não existe nele nenhuma parte que envie ou baixe alguma coisa. Um teste automático confere isso a
-cada mudança no código, e no Flatpak e no Android o próprio sistema bloqueia a internet do aplicativo.
+cada mudança no código, e no Android o próprio sistema bloqueia a internet do aplicativo.
 
 Ele guarda um registro de erros (`backlog.log`) só no seu computador. Ninguém recebe esse arquivo, a não ser que você
 mesmo resolva mostrar. Tudo o que você escreve fica no seu computador, na pasta `~/.local/share/backlog-local`
@@ -219,8 +206,6 @@ dos seus donos e não fazem parte da licença.
   ```bash
   F=build/ferramentas; XCB_UTIL_DIR=$F/xcb empacotar/montar-appimage.sh $F/cpython-*.tar.gz $F/appimagetool-x86_64.AppImage $F/runtime-x86_64 $F/rodas $F/xcb/libxcb-cursor.so.0
   ```
-- O Flatpak é montado a partir do AppImage, com `empacotar/flatpak/montar.sh`. O GitHub monta e testa os dois
-  (`.github/workflows/flatpak.yml`): `testar.sh` roda os testes na área isolada e `conferir.sh` instala, usa e remove.
 - O instalador do Windows é montado e testado pelo GitHub (`.github/workflows/windows.yml`), com os roteiros de
   `empacotar/windows/`: `montar.py` junta o Python, o Qt e o aplicativo; `instalador.iss` faz o instalador; e
   `conferir.py` instala, usa, atualiza e remove, com dados inventados.

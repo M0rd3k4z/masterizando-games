@@ -51,7 +51,7 @@ def test_arquivo_preso_por_outro_programa_e_explicado():
 def test_ajustes_so_fala_do_menu_quando_a_instalacao_nao_cuida_dele(janela, sem_avisos, pronto):
     j = sem_avisos(janela)
     de_verdade = j.svc.settings_info
-    assert de_verdade()["menuReady"] == bool(desktop.WINDOWS or desktop.FLATPAK)
+    assert de_verdade()["menuReady"] == desktop.WINDOWS
     j.svc.settings_info = lambda: de_verdade() | {"menuReady": pronto}
     j.pedir("ir", {"page": "settings", "params": {"aba": "app"}})
     j.esperar(300)

@@ -1,7 +1,6 @@
 """Integração com o computador: pasta de dados, atalho no menu e abrir pastas.
 
-Nada aqui usa a internet. No Linux segue as pastas padrão (XDG). No Windows quem cria os atalhos é o instalador;
-no Flatpak (o aplicativo numa área isolada do sistema), é o próprio Flatpak.
+Nada aqui usa a internet. No Linux segue as pastas padrão (XDG). No Windows quem cria os atalhos é o instalador.
 """
 import os
 import shutil
@@ -13,7 +12,6 @@ from pathlib import Path
 WINDOWS = sys.platform.startswith("win")
 ANDROID = sys.platform == "android"
 MOBILE = ANDROID or os.environ.get("BACKLOG_CELULAR") == "1"      # a variável é só para os testes no computador
-FLATPAK = os.environ.get("FLATPAK_ID", "") if Path("/.flatpak-info").exists() else ""      # o nome do aplicativo lá
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
@@ -31,28 +29,12 @@ def default_data_dir() -> Path:
         return Path(os.environ["ANDROID_PRIVATE"]) / "dados"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BacklogLocal"
-    # No Flatpak, XDG_DATA_HOME é uma pasta só dele. O Masterizando Games usa a de sempre, a mesma do AppImage.
-    base = os.environ.get("HOST_XDG_DATA_HOME" if FLATPAK else "XDG_DATA_HOME") or ""
+    base = os.environ.get("XDG_DATA_HOME") or ""
     return (Path(base) if base.startswith("/") else Path.home() / ".local" / "share") / APP_ID
-
-
-def data_would_vanish(data_dir, mounts=Path("/proc/self/mountinfo")) -> bool:
-    """No Flatpak, sem a permissão de usar a pasta dos dados, ela existiria só na memória e sumiria ao fechar."""
-    if not FLATPAK:
-        return False
-    best, kind = "", ""
-    for line in mounts.read_text("utf-8").splitlines():
-        left, _, right = line.partition(" - ")
-        point = left.split(" ")[4].replace("\\040", " ").rstrip("/")
-        if (f"{data_dir}/").startswith(f"{point}/") and len(point) >= len(best):
-            best, kind = point, right.split(" ")[0]
-    return kind == "tmpfs"
 
 
 def appimage_path():
     """Caminho do arquivo .AppImage quando o app roda a partir dele."""
-    if FLATPAK:
-        return None
     path = os.environ.get("APPIMAGE")
     return Path(path) if path and Path(path).is_file() else None
 
@@ -202,7 +184,7 @@ class DataLock:
     """Só um Masterizando Games por vez em cada pasta de dados.
 
     Quem segura a trava é o sistema, e não o conteúdo do arquivo: ela vale também entre o Masterizando Games comum e o do
-    Flatpak (que não enxergam os processos um do outro) e some sozinha se o aplicativo cair. As versões até a 1.2
+    Flatpak das versões 1.3 a 1.5 (que não enxergam os processos um do outro) e some sozinha se o aplicativo cair. As versões até a 1.2
     seguram este mesmo arquivo enquanto estão abertas, então também são percebidas.
     """
 
@@ -259,7 +241,7 @@ class DataLock:
 def socket_names(data_dir) -> list:
     """Onde o Masterizando Games aberto escuta quem é aberto depois dele.
 
-    O primeiro é o de todas as versões. O segundo fica junto dos dados, para o Masterizando Games comum e o do Flatpak se
+    O primeiro é o de todas as versões. O segundo fica junto dos dados, para o Masterizando Games comum e o do Flatpak antigo se
     acharem: cada um tem a sua pasta temporária.
     """
     names = [f"{APP_ID}-{user_key()}"]

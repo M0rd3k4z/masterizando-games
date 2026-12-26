@@ -14,7 +14,7 @@ def testar() -> int:
     """No pacote de testes: roda aqui dentro os testes que não dependem do tamanho da tela nem do computador."""
     sys.path[:0] = [str(AQUI), str(AQUI / "vendor"), str(AQUI / "testes")]
     import pytest
-    fora = {"abertura", "cronometro_telas", "ferramentas", "flatpak", "molduras", "montagem", "nome", "teclado", "telas", "windows"}
+    fora = {"abertura", "cronometro_telas", "ferramentas", "molduras", "montagem", "nome", "teclado", "telas", "windows"}
     arquivos = [str(p) for p in sorted((AQUI / "testes").glob("test_*.py")) if p.stem[5:] not in fora]
     with open(PARTICULAR / "testes.txt", "w", encoding="utf-8", buffering=1) as saida:
         sys.stdout = sys.stderr = saida

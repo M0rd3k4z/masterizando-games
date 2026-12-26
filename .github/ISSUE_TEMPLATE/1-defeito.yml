@@ -45,7 +45,6 @@ body:
       label: Como você instalou?
       options:
         - Linux, AppImage
-        - Linux, Flatpak
         - Windows, instalador
         - Android
         - Pelo código
