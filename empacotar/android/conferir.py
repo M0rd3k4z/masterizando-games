@@ -79,11 +79,18 @@ def tocar(*textos, **opcoes):
     return item
 
 
+FILEIRAS = (("qwertyuiop", 55, 1712), ("asdfghjkl", 112, 1847), ("zxcvbnm", 222, 1980))      # o Gboard numa tela de 1080 x 2340
+
+
 def digitar(texto):
-    """Letra por letra, como uma pessoa. De uma vez só, num aparelho lento, o teclado do Android embaralha as letras."""
+    """Toca nas teclas da tela, como uma pessoa.
+
+    "input text" não serve: finge ser um teclado físico, e o que ele escreve chega ao aplicativo metade pelo teclado da tela e metade por
+    fora, fora de ordem.
+    """
     for letra in texto:
-        shell(f"input text {letra}")
-        time.sleep(.12)
+        fileira, x, y = next(f for f in FILEIRAS if letra in f[0])
+        shell(f"input tap {x + 107 * fileira.index(letra)} {y}")
 
 
 def escolher_arquivo(nome):
@@ -234,13 +241,13 @@ try:
     tocar("Adicionar jogo")
     tocar("Nome do jogo", inteiro=True, ultimo=True)
     time.sleep(2)
-    digitar("JogoDoCelular")
+    digitar("jogodocelular")
     time.sleep(1)
     foto("07-teclado")
     shell("input keyevent KEYCODE_ENTER")
     for _ in range(8):          # traduzido para outro processador, leva alguns segundos
         time.sleep(2)
-        if gravado := banco("SELECT 1 FROM games WHERE name = 'JogoDoCelular'"):
+        if gravado := banco("SELECT name FROM games WHERE lower(name) = 'jogodocelular'"):
             break
     conferir(gravado != [], "o jogo digitado foi gravado")
     foto("08-adicionado")
@@ -267,16 +274,17 @@ try:
     tocar("Biblioteca", inteiro=True)
     foto("11-biblioteca")
     tocar("Procurar jogo", inteiro=True)
-    certas = {"letra por letra": 0, "de uma vez": 0}
-    for modo in [*["letra por letra"] * 6, *["de uma vez"] * 6]:
-        digitar("caste") if modo == "letra por letra" else shell("input text caste")
-        time.sleep(2.5)
-        visto = [i[0] for i in itens() if len(i[0]) == 5 and sorted(i[0].lower()) == sorted("caste")]
-        certas[modo] += visto == ["caste"]
-        print("  ", modo, visto)
+    palavras = ("caste", "inventado", "corrida", "castelo", "fila", "aventura", "zelda", "mario")
+    certas = []
+    for palavra in palavras:
+        digitar(palavra)
+        time.sleep(2)
+        visto = [i[0] for i in itens() if i[0].startswith("Tirar o filtro Busca")]
+        certas.append(any(palavra in v.lower() for v in visto))
+        print("  ", palavra, visto)
         tocar("Tirar o filtro Busca")
         tocar("Procurar jogo", inteiro=True)
-    print("   certas:", certas)
+    conferir(all(certas), f"{sum(certas)} de {len(palavras)} palavras tocadas no teclado da tela chegaram certas à busca")
     digitar("caste")          # a palavra ainda fica presa no teclado: a busca não pode esperar o fim dela
     time.sleep(3)
     achados = [i[0] for i in itens()]
