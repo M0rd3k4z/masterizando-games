@@ -114,7 +114,7 @@ def leituras(s):
 
 
 def textos():
-    amostras = PEDACOS + [nome() for _ in range(150)] + ["Hack & Slash", "beat 'em up", "3º pessoa", "É 1ª\u00a0Vez", "a\u0301b", "Ⅶ ll", "!!!", "...", "Ǆ", "ǅ", "ꞵ", "ﬀ", "ΐ"]
+    amostras = PEDACOS + [nome() for _ in range(150)] + ["Hack & Slash", "beat 'em up", "3º pessoa", "É 1ª\u00a0Vez", "a\u0301b", "Ⅶ ll", "!!!", "...", "Ǆ", "ǅ", "ꞵ", "ﬀ"]
     tempos, datas = [], []
     for t in TEMPOS + ["69:48:09", "1:17", " 1 h 17 ", "1h60", "2.5", "1:2:3:4", "h", "0:00:01", "1:00", "3 horas 2 minutos", "5 hrs", "10 seg", "1,5h", "00:59:59", "7m", "8 m 9 s"]:
         try:
@@ -264,8 +264,94 @@ for n in range(700):
         acoes[-1]["estado"] = estado(s)
     if n % 100 == 99:
         acoes[-1]["leituras"] = leituras(s)
-(PASTA / "prova.json").write_text(json.dumps({"textos": textos(), "acoes": acoes}, ensure_ascii=False), "utf-8")
+# ---------- Planilhas ----------
+def outra_biblioteca():
+    """Uma planilha exportada pelo computador, com jogos que em parte são os mesmos."""
+    o = servico.Servico(tempfile.mkdtemp())
+    with s.db() as db:
+        conhecidos = [dict(r) for r in db.execute("SELECT * FROM games")]
+    for n in range(45):
+        f = campos()
+        if n % 2 and conhecidos:
+            g = R.choice(conhecidos)
+            f["name"], f["console"] = g["name"], R.choice([g["console"] or "", R.choice(CONSOLES)])
+        try:
+            r = o.add_game(f, confirm_dup=True)
+            if R.random() < .3:
+                o.add_replay(r["id"], {"started_on": R.choice(["", dia()]), "finished_on": dia(), "playtime": R.choice(["", "2h", "0:30:15"]), "console": R.choice(CONSOLES), "note": "=1+1"})
+            if R.random() < .4:
+                o.queue_add(r["id"])
+        except ValueError:
+            pass
+    o.set_goal("9", 2025), o.set_goal("4", 2024), o.set_journey("05/01/2019"), o.set_setting("note", "=SOMA(1)\nrecado <b> & \"aspas\"")
+    with o.db() as db:
+        todos = [r[0] for r in db.execute("SELECT id FROM games")]
+        store.set_top10(db, dict(zip(R.sample(range(1, 11), 6), R.sample(todos, 6))))
+        store.add_achievement(db, "Conquista inventada", "2024-02-03"), store.add_achievement(db, "Outra, sem data")
+        db.commit()
+    o.export_sheet(PASTA / "outra.xlsx")
+
+
+def planilha_antiga():
+    """Escrita à mão, no formato antigo, com tudo o que costuma vir torto."""
+    import openpyxl
+    from datetime import time
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Jogos Zerados"
+    ws.append(["Jogo", "Console", "Gênero", "Tipo", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.", "Condição de zeramento", None, "Criada em:", datetime(2018, 3, 4)])
+    linhas = [
+        ["Guitar Hero ll", "PS2", "Ritmo", "Musical", datetime(2020, 1, 2), datetime(2020, 2, 3), timedelta(hours=30, minutes=5), 10, "a", "100% das músicas"],
+        ["Dragão 7", "pc", "Shooter", "Atirador", "01/02/2021", "05/03/21", "12:30:00", "8", "AA", "Faltou pouco para 100%"],
+        ["Mare 3", "SNES / SFC", "Puzzle", "Lógico", 44000, 44100, 0.5, 7.6, "x", "Platina"],
+        ["Ceu", None, "Visual Novel", "Filme", None, None, 12.25, None, None, "-"],
+        ["Ceu", None, "Visual Novel", "Filme", None, None, 3, 11, "C", None],
+        ["Ceu", "PS5", "Visual Novel", "Filme", None, datetime(2022, 5, 6), time(2, 30, 15), 12, "C", None],
+        [2048, "Mobile/Java", "Puzzle", "Combinativo", None, datetime(2023, 1, 1), "não lembro", 5, "B", "Fim, mas sem 100%"],
+        ["  Espaços   demais ", "Console   Torto", "Gênero Torto", "Tipo Torto", True, "2022-02-30", "1h 20min", 3.0, "A", "Zerei e fiz 100%"],
+        [None, "PS5", "RPG"], ["-", "PS5"], ["Sem fim", "Wii", "Luta", "2D", datetime(2024, 1, 1, 13, 45), "-", 100000, 0, "AAA", "Fiz 100% sem querer"]]
+    for linha in linhas:
+        ws.append(linha)
+    ws["G4"].number_format = "[h]:mm:ss"
+    ws["N3"], ws["N4"] = "RECADINHO", "Oi  tudo\nbem"
+    ws["P3"] = "TOP 10 JOGOS FAVORITOS"
+    for i, x in enumerate(["1. Guitar Hero 2", "2º - Dragão 7", "3) Não existe", "x"]):
+        ws.cell(4 + i, 16, x)
+    ws["S3"], ws["S5"], ws["T5"], ws["S6"], ws["T6"], ws["S7"] = "CONQUISTAS", "Conquista", "Data", "Zerei dez", datetime(2020, 5, 5), "Sem data"
+    ws["V1"], ws["W1"] = "Meta de 2023", 15
+    d = wb.create_sheet("Dropados")
+    d.append(["Nome", "Plataforma", "Genero", "Data do drop", "Por que abandonou", "Tempo", "Nota"])
+    d.append(["Noite 9", "N64", "Card Game", datetime(2019, 9, 9), "Cansei\r\nmuito", 1.25, 4])
+    f = wb.create_sheet("Backlog")
+    f.append(["Jogo", "Status", "Console", "Estimativa", "Interesse", "Próximos", "Gênero", "Fiz 100%"])
+    for linha in (["Fila Um", "backlog", "PS5", "10h", "Alta", 2, "Aventura", None], ["Fila Dois", "Wishlist", "PS5", 7.5, "baixa", 1, "Escolhas", "sim"], ["Fila Três", "", "PC", timedelta(hours=3), "", "x", "Mesa", None],
+                  ["Guitar Hero ll", "na fila", "PS2", None, "muito", 3, "Ritmo", None], ["Jogado", "JOGANDO", "PC", None, None, None, "RPG", datetime(2020, 1, 1)]):
+        f.append(linha)
+    li = wb.create_sheet("Listas")
+    for linha in (["Console", "Gênero", "Ação", "Mesa", "Novo gênero"], ["PS5", "Ação", "FPS", "Sinuca", "Tipo novo"], ["Console da lista", "Escolhas", "Top-View", None, "Tipo novo 2"], [None, "Novo gênero"]):
+        li.append(linha)
+    wb.save(PASTA / "antiga.xlsx")
+
+
+def relatorio(r):
+    return {"new": r["new"], "updated": [[n, f] for n, f in r["updated"]], "unchanged": r["unchanged"], "top10": r["top10"], "achievements": r["achievements"], "settings": r["settings"], "taxonomy": r["taxonomy"],
+            "warnings": r["warnings"], "sheets": [list(x) for x in r["sheets"]], "replays": r["replays"], "queue": r["queue"]}
+
+
 s.make_backup(PASTA / "copia.zip")
+s.export_sheet(PASTA / "daqui.xlsx")
+outra_biblioteca(), planilha_antiga()
+planilhas = []
+for arquivo, mandar in (("antiga.xlsx", False), ("outra.xlsx", False), ("antiga.xlsx", True), ("outra.xlsx", True), ("daqui.xlsx", False)):
+    import spreadsheet
+    relogio[0] += timedelta(seconds=1)
+    with s.db() as db:
+        previa = relatorio(spreadsheet.run_import(db, spreadsheet.read_workbook(PASTA / arquivo), overwrite=mandar, dry_run=True))
+    with s.db() as db:
+        feito = relatorio(spreadsheet.run_import(db, spreadsheet.read_workbook(PASTA / arquivo), overwrite=mandar))
+    planilhas.append({"agora": store.now_iso(), "arquivo": arquivo, "substituir": mandar, "previa": previa, "feito": feito, "estado": estado(s)})
+s.export_sheet(PASTA / "final.xlsx")
+(PASTA / "prova.json").write_text(json.dumps({"textos": textos(), "acoes": acoes, "planilhas": planilhas}, ensure_ascii=False), "utf-8")
 certas = sum(1 for a in acoes if not a["erro"])
 print(f"semente {SEMENTE}: {len(acoes)} ações ({certas} aceitas, {len(acoes) - certas} recusadas)")
 shutil.rmtree(os.environ["BACKLOG_DATA_DIR"], ignore_errors=True)

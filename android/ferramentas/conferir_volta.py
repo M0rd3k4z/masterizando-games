@@ -10,6 +10,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(RAIZ), str(RAIZ / "vendor")]
 os.environ["BACKLOG_DATA_DIR"] = tempfile.mkdtemp()
 import servico  # noqa: E402
+import spreadsheet  # noqa: E402
 
 pastas = sorted(p.parent for p in Path(sys.argv[1]).glob("*/copia-do-kotlin.zip"))
 assert pastas, "nenhuma cópia feita pelo Kotlin"
@@ -29,3 +30,8 @@ for pasta in pastas:
         s.undo_delete(item)      # o que o Kotlin pôs na lixeira volta no computador
     s.home(), s.stats(), s.library({})
     print(f"{pasta.name}: {len(jogos)} jogos e {len(lixo)} da lixeira abriram no computador")
+    for nome in ("daqui", "final"):
+        nossa, deles = (spreadsheet.read_workbook(pasta / f"{nome}{fim}.xlsx") for fim in ("", "-do-kotlin"))
+        for campo in vars(nossa):
+            assert getattr(nossa, campo) == getattr(deles, campo), (pasta.name, nome, campo, getattr(nossa, campo), getattr(deles, campo))
+    print(f"{pasta.name}: as planilhas do Kotlin dizem o mesmo que as do computador")

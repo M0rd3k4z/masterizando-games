@@ -47,7 +47,7 @@ private inline fun String.pontos(fazer: (Int) -> Unit) {
 }
 
 /** Minúsculas para comparar: "ß" e "ss" são iguais, como no computador. */
-private fun minusculas(texto: String) = texto.replace("ß", "ss").replace("ẞ", "ss").replace('ς', 'σ').lowercase(java.util.Locale.ROOT)
+private fun minusculas(texto: String) = texto.replace("ß", "ss").replace("ẞ", "ss").lowercase(java.util.Locale.ROOT).replace('ς', 'σ')
 
 fun semAcento(texto: String): String = buildString {
     Normalizer.normalize(texto, Normalizer.Form.NFKD).pontos { if (!marca(it)) appendCodePoint(it) }

@@ -91,6 +91,26 @@ class ProvaReal {
         for (x in quero["escolher"].l()) x.l().let { conferir(it[2], a.paraEscolher(t, it[0] as String, mapOf("all" to "", "queue" to "fila", "favorites" to "favoritos").getValue(it[1] as String)).map { j -> j.id }, "$onde escolher $it") }
     }
 
+    private fun relatorio(r: Planilha.Relatorio) = mapOf("new" to r.novos, "updated" to r.mudados, "unchanged" to r.iguais, "top10" to r.favoritos, "achievements" to r.conquistas, "settings" to r.ajustes, "taxonomy" to r.listas,
+        "warnings" to r.avisos, "sheets" to r.abas.map { listOf(it.first, it.second, it.third) }, "replays" to r.rejogadas, "queue" to r.fila)
+
+    private fun planilhas(a: Acervo, p: File) {
+        val planilha = Planilha(a)
+        File(p, "daqui-do-kotlin.xlsx").outputStream().use { planilha.exportar(it) }
+        for (x in Json.ler(File(p, "prova.json").readText()).m()["planilhas"].l().map { it.m() }) {
+            Agora.instante = { OffsetDateTime.parse(x["agora"] as String).toInstant() }
+            val onde = "${p.name}, planilha ${x["arquivo"]}, substituir ${x["substituir"]}"
+            val antes = estado(a)
+            val previa = planilha.previa(File(p, x["arquivo"] as String).inputStream().use { planilha.ler(it) }, x["substituir"] as Boolean)
+            conferir(x["previa"], relatorio(previa), "$onde: prévia")
+            conferir(antes, estado(a), "$onde: a prévia mudou os dados")
+            conferir(x["feito"], relatorio(planilha.importar(File(p, x["arquivo"] as String).inputStream().use { planilha.ler(it) }, x["substituir"] as Boolean)), "$onde: importada")
+            conferir(x["estado"], estado(a), "$onde: dados")
+        }
+        File(p, "final-do-kotlin.xlsx").outputStream().use { planilha.exportar(it) }
+        println("${p.name}: planilhas iguais")
+    }
+
     @Test fun cadaAcaoDaOMesmoResultado() {
         check(pastas.isNotEmpty()) { "rode antes ferramentas/prova.py" }
         for (p in pastas) {
@@ -148,6 +168,7 @@ class ProvaReal {
                 conferir(antes - "settings", estado(a) - "settings", "${p.name}: cópia do computador restaurada")
                 a.seguranca.desfazerRestaurar(r.desfazer)
                 conferir(antes - "settings", estado(a) - "settings", "${p.name}: restauração desfeita")
+                planilhas(a, p)
                 a.close()
             } catch (e: Diferente) {
                 diferencas += e.message!!
