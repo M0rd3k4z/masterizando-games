@@ -206,6 +206,8 @@ dos seus donos e não fazem parte da licença.
   ```bash
   F=build/ferramentas; XCB_UTIL_DIR=$F/xcb empacotar/montar-appimage.sh $F/cpython-*.tar.gz $F/appimagetool-x86_64.AppImage $F/runtime-x86_64 $F/rodas $F/xcb/libxcb-cursor.so.0
   ```
+- O GitHub também monta o AppImage (`.github/workflows/appimage.yml`), e `empacotar/testar-appimage.sh` roda os testes com o
+  Python e o Qt que vão dentro dele e abre o aplicativo sem rede.
 - O instalador do Windows é montado e testado pelo GitHub (`.github/workflows/windows.yml`), com os roteiros de
   `empacotar/windows/`: `montar.py` junta o Python, o Qt e o aplicativo; `instalador.iss` faz o instalador; e
   `conferir.py` instala, usa, atualiza e remove, com dados inventados.

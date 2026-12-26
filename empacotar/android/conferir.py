@@ -231,8 +231,11 @@ try:
     time.sleep(1)
     foto("07-teclado")
     shell("input keyevent KEYCODE_ENTER")
-    time.sleep(2)
-    conferir(banco("SELECT 1 FROM games WHERE name = 'JogoDoCelular'") != [], "o jogo digitado foi gravado")
+    for _ in range(8):          # traduzido para outro processador, leva alguns segundos
+        time.sleep(2)
+        if gravado := banco("SELECT 1 FROM games WHERE name = 'JogoDoCelular'"):
+            break
+    conferir(gravado != [], "o jogo digitado foi gravado")
     foto("08-adicionado")
 
     passo("Fazer uma cópia de segurança no lugar escolhido")
