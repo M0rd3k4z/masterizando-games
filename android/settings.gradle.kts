@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "experiencia-kotlin"
-include(":app")
+rootProject.name = "masterizando-games"
+include(":nucleo", ":app")
