@@ -65,17 +65,21 @@ def conferir(certo, texto):
 
 
 CRIAR = """
-import random, sys
+import struct, sys, zlib
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/vendor', sys.argv[1] + '/testes']
 import amostras, servico
-from apoio import png
+def png(n):
+    def b(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    linhas = b''.join(b'\\0' + b''.join(bytes([(x * 3 + n * 40) % 256, (y + n * 17) % 256, 90]) for x in range(300)) for y in range(450))
+    return b'\\x89PNG\\r\\n\\x1a\\n' + b(b'IHDR', struct.pack('>IIBBBBB', 300, 450, 8, 2, 0, 0, 0)) + b(b'IDAT', zlib.compress(linhas, 1)) + b(b'IEND', b'')
+modelos = [png(n) for n in range(12)]
 s = servico.Servico(sys.argv[2] + '/pc')
 for n in range(166):
     sit = ('played', 'backlog', 'playing', 'dropped', 'wishlist')[n % 5]
     d = {'name': f'Jogo inventado {n}', 'status': sit, 'console': 'PS5', 'genre': 'RPG'}
     if sit == 'played': d.update(score=str(n % 11 + 1), playtime='12h', review='Opinião inventada.')
     if sit == 'backlog': d.update(estimate='20h')
-    capa = amostras.JPG if n % 9 == 0 else amostras.WEBP if n % 9 == 1 else png(n)
+    capa = amostras.JPG if n % 9 == 0 else amostras.WEBP if n % 9 == 1 else modelos[n % 12]
     s.add_game(d, cover_file=s.save_cover_bytes(capa) if n % 40 != 39 else None, confirm_dup=True)
 s.queue_add(2)
 s.make_backup(sys.argv[2] + '/copia-inventada.zip')
