@@ -188,6 +188,15 @@ ApplicationWindow {
         else if (acao === "avisos") { var t = []; for (var i = 0; i < avisos.count; ++i) t.push(avisos.get(i).texto); return JSON.stringify(t) }
         return ""
     }
+    // No celular, a primeira visita a cada tela engasgava: aqui elas ficam prontas uma a uma, sem segurar quem está usando.
+    property var prontas: []
+    Timer {
+        interval: 400; repeat: true; running: app.mobile && janela.visible && janela.prontas.length < Object.keys(janela.paginas).length
+        onTriggered: {
+            var nomes = Object.keys(janela.paginas)
+            janela.prontas = janela.prontas.concat([Qt.createComponent(janela.paginas[nomes[janela.prontas.length]], Component.Asynchronous, janela)])
+        }
+    }
     Binding { target: Tema; property: "cara"; value: app.ui.cara }
     Binding { target: Tema; property: "capas"; value: app.ui.coverSize }
     Binding { target: Tema; property: "larguraJanela"; value: janela.width }

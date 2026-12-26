@@ -150,7 +150,7 @@ Item {
                                     color: sobreJogando.hovered ? Tema.surface2 : Tema.surface
                                     border.width: 1
                                     border.color: Tema.line
-                                    HoverHandler { id: sobreJogando }
+                                    HoverHandler { id: sobreJogando; enabled: !Tema.toque }
                                     Clique { nome: "Abrir " + cj.modelData.name; raio: Tema.raioG; onClicked: Nav.openGame(cj.modelData.id) }
                                     Capa {
                                         id: capaJogando
@@ -241,7 +241,7 @@ Item {
                                     readonly property bool primeiraVazia: index === pagina.h.queue.length
                                     width: fila.larguraVaga
                                     height: fila.alturaCapa + 48
-                                    HoverHandler { id: sobreVaga }
+                                    HoverHandler { id: sobreVaga; enabled: !Tema.toque }
                                     // o lugar na fila, grande, atrás da capa
                                     Text {
                                         x: -3

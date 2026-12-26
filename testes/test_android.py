@@ -267,6 +267,35 @@ def test_nenhuma_janela_passa_da_borda_no_celular(celular, cara):
     assert len(abertas) >= 9, abertas
 
 
+@pytest.mark.parametrize("tamanho, por_linha", [("g", 2), ("m", 3), ("p", 4)])
+def test_capas_da_biblioteca_cabem_na_tela_do_celular(celular, sem_avisos, tamanho, por_linha):
+    """A cópia do computador traz "Grandes": no celular, dava uma capa por linha, maior que a tela."""
+    j = sem_avisos(celular)
+    j.pedir("tamanho", {"w": 360, "h": 780})
+    j.ponte.setUi("coverSize", tamanho)
+    j.pedir("ir", {"page": "library"})
+    j.esperar(300)
+    grade = next(i for i in j.itens() if i.metaObject().className().startswith("QQuickGridView") and i.property("colunas"))
+    assert grade.property("colunas") == por_linha
+    assert grade.property("cellHeight") < grade.height()                 # uma linha inteira, com o nome, aparece de uma vez
+
+
+def test_tocar_na_capa_nao_acende_a_moldura_do_mouse(celular, sem_avisos):
+    """A moldura do tamanho da capa era desenhada a cada toque e travava a rolagem."""
+    from PySide6.QtCore import QPoint, QPointF
+    from PySide6.QtTest import QTest
+    j = sem_avisos(celular)
+    j.pedir("tamanho", {"w": 360, "h": 780})
+    j.pedir("ir", {"page": "library"})
+    j.esperar(300)
+    capa = next(i for i in j.itens() if i.isVisible() and i.metaObject().className().startswith("Capa_QML") and i.width() > 60)
+    acesas = lambda: sum(i.isVisible() for i in j.itens(capa))  # noqa: E731
+    antes, meio = acesas(), capa.mapToScene(QPointF(capa.width() / 2, 20))
+    QTest.mouseMove(j.janela, QPoint(int(meio.x()), int(meio.y())))
+    j.esperar(100)
+    assert acesas() == antes
+
+
 def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest

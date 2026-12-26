@@ -177,9 +177,10 @@ class CoverProvider(QQuickImageProvider):
     Quando a capa é mais alta que o lugar dela, aparece o meio; "?foco=0.2" no fim sobe para perto do topo (0 é o topo).
     """
 
-    def __init__(self, covers_dir: Path):
+    def __init__(self, covers_dir: Path, enlarge=True):
         super().__init__(QQuickImageProvider.ImageType.Image)
         self.covers_dir = covers_dir
+        self.enlarge = enlarge       # False (celular): capa pequena sai no tamanho dela, e quem estica é a placa de vídeo
 
     def requestImage(self, ident, size, requested):
         parts = ident.split("/", 2)
@@ -198,17 +199,24 @@ class CoverProvider(QQuickImageProvider):
         source = reader.size()
         width = requested.width() if requested.width() > 0 else 300
         height = requested.height() if requested.height() > 0 else round(width * 1.5)
+        if blur > 3 and not self.enlarge:
+            # um borrão não precisa de tantos pontos: um terço de cada lado dá o mesmo resultado na tela
+            width, height, blur = max(1, width // 3), max(1, height // 3), blur // 3
         if source.isValid() and source.width() > 0:
             # lê já reduzido (economiza memória com capas grandes) mantendo a proporção para o recorte
             scale = max(width / source.width(), height / source.height())
+            if scale > 1 and not self.enlarge and not blur:
+                # Esticar aqui para o aplicativo todo até terminar: na tela de um celular, era isso que travava a Biblioteca.
+                width, height, scale = max(1, round(width / scale)), max(1, round(height / scale)), 1
             if scale < 1:
                 reader.setScaledSize(QSize(max(1, round(source.width() * scale)),
                                            max(1, round(source.height() * scale))))
         image = reader.read()
         if image.isNull():
             return QImage()
-        image = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                             Qt.TransformationMode.SmoothTransformation)
+        if image.width() < width or image.height() < height or (image.width() > width and image.height() > height):
+            image = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                 Qt.TransformationMode.SmoothTransformation)
         x = (image.width() - width) // 2
         y = int((image.height() - height) * focus)
         image = image.copy(x, y, width, height)
@@ -219,17 +227,20 @@ class CoverProvider(QQuickImageProvider):
                                      Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
                 image = small.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio,
                                      Qt.TransformationMode.SmoothTransformation)
-        out = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
-        out.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(out)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        out = image
         if cut > 0:
-            # pintar a forma com a imagem deixa a borda lisa; recortar (setClipPath) deixava serrilhada
-            painter.fillPath(_outline("f", cut * width, 0, 0, width, height), QBrush(image))
-        else:
-            painter.drawImage(0, 0, image)
-        painter.end()
+            # apagar só o canto deixa a borda lisa (recortar com setClipPath deixava serrilhada) e não repinta a capa inteira
+            out = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+            corner = max(0, min(cut * width, width / 2, height / 2))
+            triangle = QPainterPath(QPointF(width, height - corner))
+            triangle.lineTo(width, height)
+            triangle.lineTo(width - corner, height)
+            triangle.closeSubpath()
+            painter = QPainter(out)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+            painter.fillPath(triangle, QColor("black"))
+            painter.end()
         if size is not None:
             size.setWidth(width)
             size.setHeight(height)

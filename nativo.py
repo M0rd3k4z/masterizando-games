@@ -114,7 +114,7 @@ def build_ui(app, svc):
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icone", ponte.IconProvider())
     engine.addImageProvider("moldura", ponte.FrameProvider())
-    engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir))
+    engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir, enlarge=not bridge.mobile))
     engine.rootContext().setContextProperty("app", bridge)
     engine.addImportPath(str(BASE_DIR / "qml"))
     engine.load(QUrl.fromLocalFile(str(BASE_DIR / "qml" / "Main.qml")))

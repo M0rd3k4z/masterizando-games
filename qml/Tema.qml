@@ -107,6 +107,6 @@ QtObject {
         return Math.round(Math.min(menor * .42, raio >= 12 ? raio * 1.25 : raio))
     }
     // largura mínima de cada capa na grade da Biblioteca (P, M ou G)
-    // no celular: 3, 2 ou 1 por linha
-    readonly property int larguraCapa: celular ? (capas === "p" ? 100 : (capas === "g" ? 260 : 150)) : (capas === "p" ? 158 : (capas === "g" ? 248 : 200))
+    // no celular em pé: 4, 3 ou 2 por linha (uma só ficava maior que a tela)
+    readonly property int larguraCapa: celular ? (capas === "p" ? 80 : (capas === "g" ? 150 : 106)) : (capas === "p" ? 158 : (capas === "g" ? 248 : 200))
 }

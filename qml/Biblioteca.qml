@@ -413,7 +413,7 @@ Item {
                 Keys.onPressed: function(event) { pagina.teclaNaLista(event) }
                 Accessible.role: Accessible.List
                 Accessible.name: "Lista de jogos"
-                readonly property int colunas: Math.max(Tema.celular ? 1 : 2, Math.floor(width / Tema.larguraCapa))
+                readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
                 cellWidth: Math.floor(width / colunas)
                 readonly property int vao: Tema.celular ? 14 : 22
                 cellHeight: Math.round((cellWidth - vao) * 1.5) + 86
@@ -427,6 +427,7 @@ Item {
                     width: grade.cellWidth
                     height: grade.cellHeight
                     readonly property int largura: width - grade.vao
+                    readonly property bool estreito: Tema.celular && largura <= 130
                     readonly property bool marcado: pagina.escolhendo && !!pagina.escolhidos[modelData.id]
                     readonly property bool escolhido: GridView.isCurrentItem && grade.activeFocus
                     Accessible.role: Accessible.ListItem
@@ -436,7 +437,7 @@ Item {
                     Accessible.checked: marcado
                     readonly property var capaDele: capa
                     readonly property bool naFila: modelData.status === "backlog" || modelData.status === "wishlist"
-                    HoverHandler { id: sobre }
+                    HoverHandler { id: sobre; enabled: !Tema.toque }      // no celular, o realce acendia a cada toque e travava a rolagem
                     TapHandler { acceptedButtons: Qt.RightButton; enabled: !pagina.escolhendo; onTapped: rapido.abrir(cartao.modelData, capa) }
                     Item {
                         id: corpo
@@ -530,12 +531,14 @@ Item {
                             Rectangle { width: 8; height: 8; radius: 0; color: Tema.statusColor(cartao.modelData.status) }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
-                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.maximumWidth: implicitWidth
+                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.fillWidth: cartao.estreito; Layout.maximumWidth: implicitWidth
                             }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.console : (cartao.modelData.console ? cartao.modelData.genre : "")
+                                visible: !cartao.estreito          // capas pequenas no celular: não cabem os dois
                                 fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true
                             }
+                            Item { visible: cartao.estreito; Layout.fillWidth: true }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 14 }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 14 }
                             Rotulo {

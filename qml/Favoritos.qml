@@ -101,7 +101,7 @@ Item {
                             readonly property bool ocupada: !!modelData.id
                             width: estante.larguraVaga
                             height: Math.round(width * 1.5) + 50
-                            HoverHandler { id: sobreVaga }
+                            HoverHandler { id: sobreVaga; enabled: !Tema.toque }
                             Capa {
                                 id: capaVaga
                                 visible: vaga.ocupada
