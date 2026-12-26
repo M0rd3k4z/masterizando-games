@@ -210,7 +210,7 @@ try:
     foto("06-concluir")
     contado = json.loads(banco("SELECT value FROM settings WHERE key = 'stopwatch'")[0][0])["seconds"]
     conferir(16 <= contado < 180, f"o tempo com o aplicativo fechado entrou na conta: {contado} segundos")
-    tocar("Guardar no histórico")
+    tocar("Guardar no histórico", inteiro=True)
     conferir(len(banco("SELECT 1 FROM sessions")) == 1, "a jogatina foi para o histórico")
 
     passo("Escrever com o teclado")
