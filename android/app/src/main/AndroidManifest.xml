@@ -3,7 +3,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/icone"
-        android:label="MG Kotlin (teste)"
+        android:label="Masterizando Games"
         android:theme="@style/Tema">
         <activity
             android:name="mg.Tela"
