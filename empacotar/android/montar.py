@@ -155,8 +155,8 @@ def preparar_p4a(pasta, testes):
     inicio, fim = texto.index("    long lastBackClick"), texto.index("    // ----", texto.index("    long lastBackClick"))
     atividade.write_text(texto[:inicio] + texto[fim:], "utf-8")
     # o que a pessoa escolhe na janela de arquivos do Android tem de chegar ao Qt
-    trocar(atividade, "        if (this.activityResultListeners == null) return;",
-           "        super.onActivityResult(requestCode, resultCode, intent);\n        if (this.activityResultListeners == null) return;")
+    trocar(atividade, "        if (this.activityResultListeners == null) return;\n        this.onResume();",
+           "        super.onActivityResult(requestCode, resultCode, intent);\n        if (this.activityResultListeners == null) return;\n        this.onResume();")
     trocar(atividade, "        if (this.newIntentListeners == null) return;\n        this.onResume();",
            "        super.onNewIntent(intent);\n        if (this.newIntentListeners == null) return;\n        this.onResume();")
     # quando o Android só vai redesenhar a tela (mudou o papel de parede, por exemplo), o aplicativo não pode ser encerrado
