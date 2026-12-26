@@ -259,6 +259,14 @@ try:
     passo("Voltar, girar e trocar a cara")
     tocar("Biblioteca", inteiro=True)
     foto("11-biblioteca")
+    tocar("Procurar jogo", inteiro=True)
+    shell("input text caste")          # a palavra ainda fica presa no teclado: a busca não pode esperar o fim dela
+    time.sleep(3)
+    achados = [i[0] for i in itens()]
+    foto("12-busca")
+    conferir(any("Castelo" in i for i in achados) and not any("Corrida" in i for i in achados), "a busca acompanha o que se escreve")
+    shell("input keyevent KEYCODE_BACK")       # fecha o teclado
+    time.sleep(1)
     tocar("Castelo Inventado")
     foto("12-jogo")
     def voltar():

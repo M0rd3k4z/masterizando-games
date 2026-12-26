@@ -290,7 +290,8 @@ def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     j.esperar(200)
     gesto()                                # com uma janela aberta, a tela de trás não muda
     assert onde() == "Jogo"
-    QTest.keyClick(j.janela, Qt.Key.Key_Escape)      # quem fecha a janela com o gesto é o Qt, e só no Android (ver conferir.py)
+    if not desktop.ANDROID:
+        QTest.keyClick(j.janela, Qt.Key.Key_Escape)      # quem fecha a janela com o gesto é o Qt, e só no Android
     j.esperar(300)
     gesto()
     assert onde() == "Biblioteca"
@@ -361,6 +362,7 @@ def test_palavra_ainda_presa_no_teclado_ja_vale_ao_adicionar(celular, sem_avisos
     assert json.loads(j.pedir("avisos")) and not any("Informe" in a for a in json.loads(j.pedir("avisos")))
 
 
+@so_no_computador                         # lá, o teclado de verdade atrapalha o de mentira; conferir.py faz a busca com ele
 def test_busca_acompanha_a_palavra_sem_repetir_as_letras(celular, sem_avisos):
     j = sem_avisos(celular)
     j.janela.setWidth(412)

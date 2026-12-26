@@ -58,6 +58,7 @@ ApplicationWindow {
         // antes de trocar de tela, grava o que estava sendo digitado na tela atual
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         var manterBusca = busca.activeFocus && Nav.page === "library"
+        if (Nav.page !== "library") buscaAberta = false        // no celular, o topo volta ao normal; o filtro continua na Biblioteca
         carregador.source = ""
         carregador.source = paginas[Nav.page] || "Inicio.qml"
         if (!manterBusca && carregador.item && !carregador.item.focoProprio) carregador.item.forceActiveFocus()

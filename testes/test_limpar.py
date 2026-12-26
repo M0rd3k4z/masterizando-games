@@ -6,6 +6,7 @@ import pytest
 import backup
 import molduras
 import store
+import desktop
 from apoio import capas_que_faltam, consulta, jogo, nomes
 from test_copia import biblioteca_completa, retrato, sem_espaco
 
@@ -132,7 +133,7 @@ def test_o_botao_so_libera_com_a_palavra_e_da_para_desfazer(janela, sem_avisos):
     antes = nomes(j.svc)
     abrir(j)
     botao, campo = peca(j, "confirmarLimpar"), peca(j, "palavraLimpar")
-    assert campo.hasActiveFocus()
+    assert campo.hasActiveFocus() or desktop.MOBILE        # no celular o teclado só abre quando a pessoa toca no campo
     for texto in ("", "LIMPA"):
         campo.setProperty("text", texto)
         assert not botao.isEnabled()
