@@ -104,8 +104,6 @@ exemplo: o Masterizando Games não vem com capas, você põe as suas.</sub>
 3. O Play Protect (a proteção do Google) pode avisar que não conhece o aplicativo. Toque em **Mais detalhes** ›
    **Instalar assim mesmo**.
 
-Serve para celulares de 64 bits, que são quase todos desde 2017.
-
 ### Atualizar e remover
 
 - **Atualizar:** no Windows e no Android, instale a versão nova por cima. No Linux, troque o arquivo antigo pelo novo. Os
@@ -149,8 +147,8 @@ Tudo isso fica em **Ajustes** › **Seus dados**.
 | Linux | `~/.local/share/backlog-local` |
 | Android | a área particular do aplicativo, onde nenhum outro entra |
 
-O nome antigo da pasta ficou para nada se perder na troca de nome. Nela também fica o registro de erros (`backlog.log`), que
-ninguém recebe, a não ser que você mesmo resolva mostrar.
+O nome antigo da pasta ficou para nada se perder na troca de nome. No computador, nela também fica o registro de erros
+(`backlog.log`), que ninguém recebe, a não ser que você mesmo resolva mostrar.
 
 </details>
 
