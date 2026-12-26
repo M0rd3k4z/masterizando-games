@@ -55,7 +55,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/obra/compilado
           key: ${{ steps.compilado.outputs.cache-primary-key }}
-      - name: Assinar
+      - name: Assinar      # com a chave do projeto só na versão principal; nos outros ramos, com uma descartável
+        env:
+          CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.CHAVE_ANDROID || '' }}
+          SENHA_CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.SENHA_CHAVE_ANDROID || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/saida"
           empacotar/android/assinar.sh "$RUNNER_TEMP/sem-assinatura.apk" "$RUNNER_TEMP/saida/Masterizando-Games-${{ matrix.nome }}.apk"
