@@ -11,10 +11,10 @@ Janela {
     fechaFora: false
     titulo: "Limpar tudo e começar do zero?"
     onAboutToShow: palavra.text = ""
-    onOpened: palavra.forceActiveFocus()
+    onOpened: if (!Tema.toque) palavra.forceActiveFocus()
     function limpar() {
         if (!confirmar.enabled) return
-        var r = app.wipeLibrary(palavra.text)
+        var r = app.wipeLibrary(palavra.escrito)
         if (r.error) { Nav.toast("error", r.error); return }
         close()
         limpou()
@@ -62,7 +62,7 @@ Janela {
             text: "Limpar tudo"
             icone: "trash-2"
             tipo: "perigo"
-            enabled: palavra.text.trim().toUpperCase() === l.info.wipeWord
+            enabled: palavra.escrito.trim().toUpperCase() === l.info.wipeWord
             onClicked: l.limpar()
         }
     }

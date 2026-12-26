@@ -54,6 +54,7 @@ ApplicationWindow {
         if (avisos.count > 4) avisos.remove(0)
     }
     function abrirPagina() {
+        Qt.inputMethod.commit()
         // antes de trocar de tela, grava o que estava sendo digitado na tela atual
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         var manterBusca = busca.activeFocus && Nav.page === "library"
@@ -63,6 +64,7 @@ ApplicationWindow {
     }
     // Chamado ao fechar a janela e quando o sistema encerra o app: nada digitado se perde.
     function guardarTudo() {
+        Qt.inputMethod.commit()
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         app.saveStopwatch()
         if (!app.mobile) app.saveWindowState(normal.x, normal.y, normal.w, normal.h, visibility === Window.Maximized)
@@ -109,17 +111,17 @@ ApplicationWindow {
 
     onClosing: function(fechar) {
         guardarTudo()
-        // no Android, este é o gesto de voltar: só sai do aplicativo quem já está no começo
         if (app.mobile && voltar()) fechar.accepted = false
     }
+    readonly property bool temOndeVoltar: buscaAberta || Nav.history.length > 0 || Nav.page !== Nav.inicio
     function voltar() {
-        if (buscaAberta) { fecharBusca(); return true }
-        if (Nav.history.length === 0 && Nav.page === Nav.inicio) return false
-        Nav.back()
+        if (!temOndeVoltar) return false
+        if (buscaAberta) fecharBusca(); else Nav.back()
         return true
     }
     function fecharBusca() {
         buscaAberta = false
+        busca.firmar()
         busca.text = ""
         Nav.setLibraryArg("q", "")
         if (carregador.item) carregador.item.forceActiveFocus()
@@ -207,7 +209,7 @@ ApplicationWindow {
         // A caixa de busca acompanha o filtro (tirar a etiqueta "Busca" também limpa a caixa).
         function onLibraryArgsChanged() {
             var q = Nav.libraryArgs.q || ""
-            if (busca.text.trim() !== q) busca.text = q
+            if (busca.escrito.trim() !== q) { busca.firmar(); busca.text = q }
         }
     }
     Connections {
@@ -298,18 +300,19 @@ ApplicationWindow {
                 placeholderText: width < 190 ? "Procurar" : "Procurar jogo"
                 Icone { nome: "search"; cor: Tema.muted; tamanho: 17; anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter }
                 Rectangle {
-                    visible: busca.text === "" && !busca.activeFocus && !app.mobile
+                    visible: busca.escrito === "" && !busca.activeFocus && !app.mobile
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                     width: 20; height: 20; radius: 0; color: "transparent"; border.width: 1; border.color: Tema.line2
                     Text { anchors.centerIn: parent; text: "/"; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                 }
                 Icone {
-                    visible: busca.text !== ""
+                    visible: busca.escrito !== ""
                     nome: "x"; cor: Tema.muted; tamanho: 16
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.text = ""; Nav.setLibraryArg("q", "") } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.firmar(); busca.text = ""; Nav.setLibraryArg("q", "") } }
                 }
                 onTextEdited: atrasoBusca.restart()
+                onPreeditTextChanged: atrasoBusca.restart()
                 Keys.onEscapePressed: {
                     text = ""
                     Nav.setLibraryArg("q", "")
@@ -321,7 +324,7 @@ ApplicationWindow {
                     id: atrasoBusca
                     interval: 220
                     onTriggered: {
-                        var q = busca.text.trim()
+                        var q = busca.escrito.trim()
                         if (q === (Nav.libraryArgs.q || "") && Nav.page === "library") return
                         Nav.setLibraryArg("q", q)
                         if (Nav.page !== "library" && q !== "") Nav.go("library", {})
@@ -476,6 +479,8 @@ ApplicationWindow {
     }
 
     // ---------------- Atalhos de teclado ----------------
+    // O gesto de voltar do Android. Com uma janela aberta, é ela que fecha; no começo, o gesto sai do aplicativo.
+    Shortcut { sequence: "Back"; enabled: app.mobile && janela.temOndeVoltar && !janela.Overlay.overlay.visible; onActivated: janela.voltar() }
     Shortcut { sequence: "Ctrl+F"; onActivated: Nav.focusSearch() }
     Shortcut { sequence: "/"; enabled: !janela.digitando; onActivated: Nav.focusSearch() }
     Shortcut { sequence: "Ctrl+N"; onActivated: Nav.go("add", {}) }

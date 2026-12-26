@@ -268,7 +268,8 @@ def test_nenhuma_janela_passa_da_borda_no_celular(celular, cara):
 
 
 def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
-    from PySide6.QtCore import QMetaObject
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     j = sem_avisos(celular)
     j.janela.setWidth(412)
     j.janela.setHeight(800)
@@ -279,16 +280,23 @@ def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     j.esperar(200)
     j.pedir("ir", {"page": "game", "params": {"id": j.jogos["playing"]}})
     j.esperar(200)
-    j.janela.close()                       # é o que o gesto de voltar do Android faz
+    onde = lambda: next(n for n in ("Jogo", "Biblioteca", "Inicio") if j.aberta(n))      # noqa: E731
+
+    def gesto():
+        QTest.keyClick(j.janela, Qt.Key.Key_Back)
+        j.esperar(250)
+    assert onde() == "Jogo"
+    j.pedir("anotarTempo", {"id": j.jogos["playing"]})
     j.esperar(200)
-    assert j.janela.isVisible(), "voltar não pode fechar o aplicativo no meio"
-    j.janela.close()
-    j.esperar(200)
-    assert j.janela.isVisible()
-    j.janela.close()
-    j.esperar(100)
-    assert not j.janela.isVisible(), "no começo, voltar sai do aplicativo"
-    QMetaObject.invokeMethod(j.janela, "show")
+    gesto()                                # primeiro fecha a janela que está por cima
+    assert onde() == "Jogo"
+    gesto()
+    assert onde() == "Biblioteca"
+    j.clicar_em(next(i for i in j.itens() if i.objectName() == "abrirBusca"))
+    gesto()
+    assert onde() == "Biblioteca" and not j.janela.property("buscaAberta")
+    gesto()
+    assert onde() == "Inicio" and not j.janela.property("temOndeVoltar"), "no começo, o gesto é do Android: sai do aplicativo"
 
 
 def test_retrospectiva_comprida_cabe_na_placa_de_video(celular, sem_avisos, tmp_path, monkeypatch):
@@ -320,3 +328,61 @@ def test_copia_automatica_do_computador_nao_incomoda_no_celular(celular, sem_avi
     j.ponte.run_background_tasks()
     j.esperar(500)
     assert json.loads(j.pedir("avisos")) == []
+
+
+# ---------- Teclado do celular: a palavra fica sublinhada, presa nele, até terminar ----------
+def segurar(j, campo, palavra):
+    """O que o teclado do celular faz enquanto a pessoa ainda está no meio da palavra."""
+    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QInputMethodEvent
+    campo.forceActiveFocus()
+    j.esperar(60)
+    QCoreApplication.sendEvent(j.janela, QInputMethodEvent(palavra, []))
+    j.esperar(400)
+
+
+def campo_de(j, nome):
+    return next(i for i in j.itens() if i.isVisible() and i.metaObject().className().startswith(("Campo_QML", "CampoLista_QML")) and nome in
+                (i.property("nomeLeitor"), i.objectName(), i.property("placeholderText")))
+
+
+def test_palavra_ainda_presa_no_teclado_ja_vale_ao_adicionar(celular, sem_avisos):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    j = sem_avisos(celular)
+    j.pedir("ir", {"page": "add"})
+    j.esperar(300)
+    segurar(j, campo_de(j, "Nome do jogo"), "Metroid")
+    QTest.keyClick(j.janela, Qt.Key.Key_Return)
+    j.esperar(300)
+    assert "Metroid" in nomes(j.svc)
+    assert json.loads(j.pedir("avisos")) and not any("Informe" in a for a in json.loads(j.pedir("avisos")))
+
+
+def test_busca_acompanha_a_palavra_sem_repetir_as_letras(celular, sem_avisos):
+    j = sem_avisos(celular)
+    j.janela.setWidth(412)
+    j.pedir("ir", {"page": "library"})
+    j.esperar(200)
+    j.clicar_em(next(i for i in j.itens() if i.objectName() == "abrirBusca"))
+    busca = campo_de(j, "Procurar jogo") if any(i.property("placeholderText") == "Procurar jogo" for i in j.itens()) else campo_de(j, "Procurar")
+    segurar(j, busca, "wish")
+    biblioteca = next(i for i in j.itens() if i.metaObject().className().startswith("Biblioteca_QML"))
+    achados = biblioteca.property("dados").toVariant() if hasattr(biblioteca.property("dados"), "toVariant") else biblioteca.property("dados")
+    assert len(achados["games"]) == 4 and all("wish" in g["name"] for g in achados["games"])
+    assert busca.property("escrito") == "wish"
+
+
+def test_limpar_tudo_aceita_a_palavra_presa_no_teclado(celular, sem_avisos):
+    j = sem_avisos(celular)
+    j.janela.setWidth(412)
+    j.janela.setHeight(1900)
+    j.pedir("ir", {"page": "settings", "params": {"aba": "dados"}})
+    j.esperar(300)
+    j.clicar("Limpar tudo")
+    segurar(j, campo_de(j, "palavraLimpar"), "limpar")
+    botao = next(i for i in j.itens() if i.objectName() == "confirmarLimpar")
+    assert botao.isEnabled()
+    j.clicar_em(botao)
+    j.esperar(500)
+    assert nomes(j.svc) == []

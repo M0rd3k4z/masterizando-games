@@ -46,7 +46,7 @@ Item {
     }
     function dados() {
         var d = campos.valores()
-        d.name = nome.text
+        d.name = nome.escrito
         d.status = situacao
         if (aparece("score")) d.score = nota
         if (aparece("hundred")) d.hundred = cem.checked ? 1 : 0
@@ -54,7 +54,8 @@ Item {
         return d
     }
     function enviar(outro, confirmar) {
-        if (!nome.text.trim()) { nome.invalido = true; nome.forceActiveFocus(); Nav.toast("error", "Informe o nome do jogo."); return }
+        Qt.inputMethod.commit()
+        if (!nome.escrito.trim()) { nome.invalido = true; nome.forceActiveFocus(); Nav.toast("error", "Informe o nome do jogo."); return }
         var r = app.addGame(dados(), capaArquivo, !!confirmar)
         if (r.error) { Nav.toast("error", r.error); return }
         if (r.duplicate) {
@@ -236,9 +237,10 @@ Item {
                             maximumLength: 200
                             placeholderText: "Ex.: Hollow Knight"
                             onTextEdited: { invalido = false; procura.restart() }
+                            onPreeditTextChanged: { invalido = false; procura.restart() }
                             Keys.onReturnPressed: pagina.enviar(false)
                             Keys.onEnterPressed: pagina.enviar(false)
-                            Timer { id: procura; interval: 180; onTriggered: pagina.parecidos = app.findGames(nome.text) }
+                            Timer { id: procura; interval: 180; onTriggered: pagina.parecidos = app.findGames(nome.escrito) }
                         }
                         Repeater {
                             model: pagina.parecidos

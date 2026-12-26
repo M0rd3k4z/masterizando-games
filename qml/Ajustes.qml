@@ -356,7 +356,7 @@ Item {
                         Botao {
                             text: "Renomear"
                             icone: "check"
-                            enabled: listaValores.currentIndex >= 0 && novoNome.text.trim() !== ""
+                            enabled: listaValores.currentIndex >= 0 && novoNome.escrito.trim() !== ""
                             onClicked: {
                                 var v = pagina.valores[listaValores.currentIndex]
                                 renomear.texto = "“" + v.value + "” passa a se chamar “" + novoNome.text.trim() + "” em " + (v.count === 1 ? "1 jogo" : v.count + " jogos")

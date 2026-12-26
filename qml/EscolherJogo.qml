@@ -11,13 +11,13 @@ Janela {
     property string vazio: "Nenhum jogo com esse nome."
     signal escolhido(int id, string nome)
     largura: 560
-    function abrir() { busca.text = ""; procurar(); open() }
+    function abrir() { busca.firmar(); busca.text = ""; procurar(); open() }
     function procurar() {
-        jogos = app.pickGames(busca.text, escopo)
+        jogos = app.pickGames(busca.escrito, escopo)
         lista.currentIndex = jogos.length ? 0 : -1
     }
     function escolher(jogo) { close(); escolhido(jogo.id, jogo.name) }
-    onOpened: busca.forceActiveFocus()
+    onOpened: if (!Tema.toque) busca.forceActiveFocus()
 
     Campo {
         id: busca
@@ -26,6 +26,7 @@ Janela {
         placeholderText: "Procurar pelo nome"
         Icone { nome: "search"; cor: Tema.muted; tamanho: 17; anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter }
         onTextEdited: atraso.restart()
+        onPreeditTextChanged: atraso.restart()
         Keys.onDownPressed: lista.currentIndex = Math.min(lista.currentIndex + 1, lista.count - 1)
         Keys.onUpPressed: lista.currentIndex = Math.max(lista.currentIndex - 1, 0)
         Keys.onReturnPressed: if (lista.currentIndex >= 0) j.escolher(j.jogos[lista.currentIndex])

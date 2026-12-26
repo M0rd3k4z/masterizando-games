@@ -163,9 +163,9 @@ ColumnLayout {
                 CampoLista { nomeLeitor: "Subgênero";
                     id: subgenero
                     Layout.fillWidth: true
-                    enabled: genero.text.trim() !== ""
+                    enabled: genero.escrito.trim() !== ""
                     placeholderText: enabled ? "Escolha ou escreva" : "Escolha o gênero antes"
-                    opcoes: (f.listas.types && f.listas.types[genero.text.trim()]) || []
+                    opcoes: (f.listas.types && f.listas.types[genero.escrito.trim()]) || []
                     onConfirmado: function(v) { f.confirmar("subgenre") }
                 }
             }
