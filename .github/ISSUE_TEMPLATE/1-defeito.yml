@@ -47,6 +47,7 @@ body:
         - Linux, AppImage
         - Linux, Flatpak
         - Windows, instalador
+        - Android
         - Pelo código
         - Não sei
     validations:
