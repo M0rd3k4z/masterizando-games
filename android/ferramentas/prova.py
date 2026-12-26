@@ -63,7 +63,7 @@ def estado(s):
             ("replays", "id, game_id, started_on, finished_on, playtime_seconds, console, note, created_at", "id"), ("sessions", "id, game_id, day, seconds, created_at", "id"),
             ("achievements", "id, title, achieved_on, game_id, kind", "id"), ("activity", "id, game_id, game_name, kind, from_status, to_status, day", "id"),
             ("trash", "id, game_id, name, cover, deleted_at", "id"), ("settings", "key, value", "key"))}
-    t["settings"] = [[k, json.loads(v) if k == "taxonomy" else v] for k, v in t["settings"] if k != "stopwatch"]
+    t["settings"] = [[k, json.loads(v) if k == "taxonomy" else v] for k, v in t["settings"] if k not in ("stopwatch", "last_zip_backup")]
     return t
 
 

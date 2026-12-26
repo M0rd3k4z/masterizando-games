@@ -58,7 +58,7 @@ class ProvaReal {
             "top10" to t("SELECT position, game_id FROM top10 ORDER BY position"), "replays" to t("SELECT id, game_id, started_on, finished_on, playtime_seconds, console, note, created_at FROM replays ORDER BY id"),
             "sessions" to t("SELECT id, game_id, day, seconds, created_at FROM sessions ORDER BY id"), "achievements" to t("SELECT id, title, achieved_on, game_id, kind FROM achievements ORDER BY id"),
             "activity" to t("SELECT id, game_id, game_name, kind, from_status, to_status, day FROM activity ORDER BY id"), "trash" to t("SELECT id, game_id, name, cover, deleted_at FROM trash ORDER BY id"),
-            "settings" to a.banco.ler("SELECT key, value FROM settings WHERE key != 'stopwatch' ORDER BY key").map { listOf(it["key"], if (it["key"] == "taxonomy") Json.ler(it.texto("value")) else it["value"]) })
+            "settings" to a.banco.ler("SELECT key, value FROM settings WHERE key NOT IN ('stopwatch', 'last_zip_backup') ORDER BY key").map { listOf(it["key"], if (it["key"] == "taxonomy") Json.ler(it.texto("value")) else it["value"]) })
     }
 
     private fun leituras(a: Acervo, quero: Map<String, Any?>, onde: String) {
