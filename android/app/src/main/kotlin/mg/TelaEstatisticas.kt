@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -180,6 +181,13 @@ private fun Fila(cb: Cerebro, t: Tudo) {
 }
 
 // ---------- Retrospectiva ----------
+/** A imagem salva não encosta na borda. */
+private fun comMargem(imagem: Bitmap, fundo: Int): Bitmap {
+    val m = imagem.width / 24
+    val parada = imagem.copy(Bitmap.Config.ARGB_8888, false)
+    return Bitmap.createBitmap(imagem.width + 2 * m, imagem.height + 2 * m, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).run { drawColor(fundo); drawBitmap(parada, m.toFloat(), m.toFloat(), null) } }
+}
+
 private val DIAS_DA_SEMANA = listOf("numa segunda-feira", "numa terça-feira", "numa quarta-feira", "numa quinta-feira", "numa sexta-feira", "num sábado", "num domingo")
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -195,7 +203,7 @@ fun TelaRetrospectiva(cb: Cerebro, t: Tudo, lugar: Lugar) {
     val meta = if (ano == cb.hoje.year.toString()) cb.gostos.meta else 0
     val camada = rememberGraphicsLayer()
     val escopo = rememberCoroutineScope()
-    val salvar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { u -> if (u != null) escopo.launch { cb.guardarImagem(camada.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), u) } }
+    val salvar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { u -> if (u != null) escopo.launch { cb.guardarImagem(comMargem(camada.toImageBitmap().asAndroidBitmap(), c.fundo.toArgb()), u) } }
     val melhores = remember(a) { a.zerados.filter { it.nota != null }.sortedWith(compareByDescending<Jogo> { it.nota }.thenByDescending { it.segundos ?: 0 }) }
     fun ir(passo: Int) = cb.trocar(Lugar(Pagina.RETROSPECTIVA, valor = (ano.toInt() + passo).toString()))
     Rolagem(ano) {

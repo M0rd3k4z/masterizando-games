@@ -3,6 +3,7 @@ name: Android em Kotlin
 on:
   push:
     branches: [android-kotlin]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,7 +41,12 @@ jobs:
       - name: Montar
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
-          android/ferramentas/gradle.sh --console=plain :app:assembleRelease
+          android/ferramentas/gradle.sh --console=plain :app:assembleRelease "-Psufixo= (em teste)"
+      - name: Assinar      # com a chave do projeto só na versão principal; nos outros ramos, com uma descartável
+        env:
+          CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.CHAVE_ANDROID || '' }}
+          SENHA_CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.SENHA_CHAVE_ANDROID || '' }}
+        run: |
           mkdir -p "$RUNNER_TEMP/saida"
           empacotar/android/assinar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/saida/Masterizando-Games-Android.apk"
           ls -l "$RUNNER_TEMP/saida"

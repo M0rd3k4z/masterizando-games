@@ -212,9 +212,9 @@ fun CampoLista(valor: String, opcoes: List<String>, aoMudar: (String) -> Unit, m
 fun Lista(opcoes: List<Escolha>, atual: String?, m: Modifier = Modifier, dica: String = "", destaque: Boolean = false, aoEscolher: (String) -> Unit) {
     val c = cara
     var aberta by remember { mutableStateOf(false) }
-    Row(m.heightIn(min = 44.dp).caixa(c, c.superficie2, if (destaque) c.acento else c.linha, raio = 10.dp).toque(dica) { aberta = true }.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(m.heightIn(min = 44.dp).caixa(c, c.superficie2, if (destaque) c.acento else c.linha, raio = 10.dp).toque(dica) { aberta = true }.padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Rotulo(opcoes.firstOrNull { it.chave == atual }?.nome ?: dica, Modifier.weight(1f, fill = false), 15)
-        Icone("chevron-down", c.fraco, 16.dp)
+        Icone("chevron-down", c.fraco, 16.dp, Modifier.padding(start = 8.dp).size(16.dp))
     }
     if (aberta) Folha(dica, { aberta = false }) {
         for (o in opcoes) Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).toque(papel = Role.RadioButton) { aberta = false; aoEscolher(o.chave) }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
