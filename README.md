@@ -31,6 +31,13 @@ quando o cronômetro está contando.
 
 **Futurista.** Preto, amarelo e vermelho, com cantos cortados e falhas de sinal na capa.
 
+## No computador e no celular
+
+<img src="docs/imagens/celular.webp" alt="O aplicativo no celular: Início e Biblioteca na cara Retrô, Início e Diário na cara Futurista" width="100%">
+
+As mesmas telas, arrumadas para a mão: o menu desce para o rodapé e os botões crescem. Para levar os jogos de um para o
+outro, use a cópia de segurança.
+
 ## Por dentro
 
 <table>
