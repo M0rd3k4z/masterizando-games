@@ -154,6 +154,14 @@ def preparar_p4a(pasta, testes):
     texto = atividade.read_text("utf-8")
     inicio, fim = texto.index("    long lastBackClick"), texto.index("    // ----", texto.index("    long lastBackClick"))
     atividade.write_text(texto[:inicio] + texto[fim:], "utf-8")
+    # o que a pessoa escolhe na janela de arquivos do Android tem de chegar ao Qt
+    trocar(atividade, "        if (this.activityResultListeners == null) return;",
+           "        super.onActivityResult(requestCode, resultCode, intent);\n        if (this.activityResultListeners == null) return;")
+    trocar(atividade, "        if (this.newIntentListeners == null) return;\n        this.onResume();",
+           "        super.onNewIntent(intent);\n        if (this.newIntentListeners == null) return;\n        this.onResume();")
+    # quando o Android só vai redesenhar a tela (mudou o papel de parede, por exemplo), o aplicativo não pode ser encerrado
+    trocar(atividade, '        Log.i("Destroy", "end of app");\n        super.onDestroy();\n',
+           '        boolean volta = isChangingConfigurations();\n        super.onDestroy();\n        if (volta) return;\n')
     (qt / "src/main/res/mipmap-anydpi-v26").mkdir(exist_ok=True)        # o molde do Qt não tem a pasta do ícone recortável
     (qt / "src/main/res/mipmap-anydpi-v26/.gitkeep").touch()
     if testes:
@@ -211,6 +219,7 @@ def main():
         "version": versao(), "android.numeric_version": numero(versao()),
         "source.include_exts": None,                        # entram todos os tipos de arquivo
         "source.exclude_exts": "spec",
+        "android.minapi": 29, "android.ndk_api": 29,        # Android 10: o PySide6 de hoje não carrega nos anteriores
         "android.permissions": "",                          # sem a de internet, o próprio Android bloqueia a rede
         "android.allow_backup": "False",                    # senão os dados iriam para a conta do Google
         "icon.filename": "%(source.dir)s/recursos/icon-256.png",

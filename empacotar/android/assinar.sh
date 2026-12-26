@@ -13,4 +13,4 @@ else
 fi
 "$FERRAMENTAS/zipalign" -P 16 -f 4 "$1" "$TRABALHO/alinhado.apk"
 "$FERRAMENTAS/apksigner" sign --ks "$TRABALHO/chave.p12" --ks-type PKCS12 --ks-pass env:SENHA --ks-key-alias masterizando-games --out "$2" "$TRABALHO/alinhado.apk"
-"$FERRAMENTAS/apksigner" verify --min-sdk-version 28 --print-certs "$2" | head -3
+"$FERRAMENTAS/apksigner" verify --min-sdk-version 29 --print-certs "$2" | head -3

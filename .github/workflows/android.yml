@@ -47,7 +47,7 @@ jobs:
         id: compilado
         with:
           path: ${{ runner.temp }}/obra/compilado
-          key: compilado-1-${{ matrix.nome }}-${{ hashFiles('empacotar/android/requirements.txt') }}
+          key: compilado-2-${{ matrix.nome }}-${{ hashFiles('empacotar/android/requirements.txt') }}
       - name: Montar
         run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/sem-assinatura.apk" ${{ matrix.opcao }}'
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
@@ -76,10 +76,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 35, imagem: google_apis, arquitetura: x86_64 }
-          - { api: 28, imagem: google_apis, arquitetura: x86_64 }
-          - { api: 34, imagem: google_apis, arquitetura: aarch64 }
-          - { api: 34, imagem: google_apis, arquitetura: testes }
+          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: swiftshader }
+          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: swangle }
+          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: lavapipe }
+          - { api: 29, imagem: google_apis, arquitetura: x86_64, desenho: swiftshader_indirect }
+          - { api: 34, imagem: google_apis, arquitetura: aarch64, desenho: swiftshader }
+          - { api: 34, imagem: google_apis, arquitetura: testes, desenho: swiftshader }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -97,12 +99,12 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }}
+          empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }} ${{ matrix.desenho }}
       - name: Usar o aplicativo
         run: ${{ matrix.arquitetura == 'testes' && 'empacotar/android/testar.sh' || 'python3 -u empacotar/android/conferir.py' }} apk/*.apk "$RUNNER_TEMP/fotos"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: fotos-${{ matrix.api }}-${{ matrix.arquitetura }}
+          name: fotos-${{ matrix.api }}-${{ matrix.arquitetura }}-${{ matrix.desenho }}
           path: ${{ runner.temp }}/fotos
           retention-days: 7

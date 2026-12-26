@@ -109,6 +109,21 @@ def registro():
     return shell(f"cat {DADOS}/backlog.log")
 
 
+def preparar_tradutor():
+    """O pacote dos celulares (ARM) roda aqui por um tradutor do Android, que não repassa as variáveis que o Java define.
+
+    Num celular de verdade não há tradutor. Para experimentar o mesmo pacote, elas são postas antes de ele abrir.
+    """
+    pasta = f"/data/user/0/{ID}/files"
+    variaveis = {"ANDROID_ENTRYPOINT": "main.py", "ANDROID_ARGUMENT": f"{pasta}/app", "ANDROID_APP_PATH": f"{pasta}/app", "ANDROID_PRIVATE": pasta,
+                 "ANDROID_UNPACK": f"{pasta}/app", "PYTHONHOME": f"{pasta}/app", "PYTHONPATH": f"{pasta}/app:{pasta}/app/lib", "PYTHONOPTIMIZE": "2"}
+    roteiro = TRABALHO / "abrir.sh"
+    roteiro.write_text("#!/system/bin/sh\n" + "".join(f"export {n}={v}\n" for n, v in variaveis.items()) + 'exec "$@"\n')
+    adb("push", roteiro, "/data/local/tmp/abrir.sh")
+    shell("chmod 755 /data/local/tmp/abrir.sh; setenforce 0")
+    shell(f"setprop wrap.{ID} /data/local/tmp/abrir.sh")
+
+
 def abrir():
     antes = registro().count("aberto (dados em")
     inicio = time.monotonic()
@@ -166,6 +181,10 @@ try:
     adb("install", "-r", APK)
     pedidas = re.findall(r"android\.permission\.\w+", shell(f"dumpsys package {ID}"))
     conferir("android.permission.INTERNET" not in pedidas, f"não pede internet (permissões: {sorted(set(pedidas)) or 'nenhuma'})")
+    if "arm64" in shell(f"dumpsys package {ID} | grep primaryCpuAbi"):
+        print("   é o pacote dos celulares, traduzido para este computador")
+        preparar_tradutor()
+    time.sleep(15)                 # depois de instalar, o Android ainda refaz a tela dos aplicativos
     adb("logcat", "-c")
     abrir()
     foto("01-vazio")

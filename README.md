@@ -103,7 +103,7 @@ Na primeira vez, o Flatpak pode baixar a base que os aplicativos dele dividem (u
 
 Para atualizar, instale a versão nova por cima. Remover o Masterizando Games não apaga os seus jogos.
 
-### No Android 9 ou mais novo
+### No Android 10 ou mais novo
 
 1. No celular, baixe o `Masterizando-Games-Android.apk` na [página de versões](../../releases/latest) e toque nele.
 2. O Android pergunta se pode instalar aplicativos vindos do navegador ou do gerenciador de arquivos, porque este não vem

@@ -5,6 +5,7 @@ APK=$1; SAIDA=$2; ID=io.github.m0rd3k4z.masterizandogamestestes; mkdir -p "$SAID
 adb() { "$ANDROID_HOME/platform-tools/adb" "$@"; }
 adb root; sleep 3; adb wait-for-device
 adb install -r "$APK" || exit 1
+sleep 15      # depois de instalar, o Android ainda refaz a tela dos aplicativos
 adb logcat -c
 adb shell am start -W -n "$ID/org.kivy.android.PythonActivity"
 for _ in $(seq 200); do adb shell cat /data/data/$ID/files/testes.txt 2>/dev/null | grep -q "^FIM" && break; sleep 3; done

@@ -220,6 +220,8 @@ def main() -> int:
     app.setOrganizationName("BacklogLocal")
     app.setDesktopFileName(desktop.FLATPAK or APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
+    if desktop.ANDROID:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)      # hora e bateria em branco, no alto da tela escura
     app.setStyle("Fusion")       # só vale para as janelas do próprio Qt (abrir/salvar arquivo, avisos)
     # Essas janelas também ficam em português do Brasil.
     brasil = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
