@@ -9,6 +9,8 @@ RowLayout {
     property bool destaque: false        // no topo do Início, o botão que importa vem cheio
     readonly property bool meu: app.stopwatch.active && app.stopwatch.gameId === jogoId
     readonly property bool contando: meu && app.stopwatch.running
+    property bool semAnotar: false       // no cartão estreito, anotar o tempo fica nas ações rápidas
+    readonly property bool curto: compacto || Tema.celular
     spacing: 8
     Botao {
         compacto: c.compacto
@@ -18,14 +20,14 @@ RowLayout {
         dica: c.meu ? "" : "Ligar o cronômetro"
         onClicked: Nav.showError(c.contando ? app.pauseStopwatch() : app.startStopwatch(c.jogoId))
     }
-    Botao { visible: c.meu; compacto: c.compacto; tipo: c.destaque ? "destaque" : "contorno"; icone: "check"; text: c.compacto ? "Concluir" : "Concluir jogatina"
-            dica: c.compacto ? "Concluir a jogatina e guardar no histórico" : ""; onClicked: Nav.askStop() }
+    Botao { visible: c.meu; compacto: c.compacto; tipo: c.destaque ? "destaque" : "contorno"; icone: "check"; text: c.curto ? "Concluir" : "Concluir jogatina"
+            dica: c.curto ? "Concluir a jogatina e guardar no histórico" : ""; onClicked: Nav.askStop() }
     Botao {
-        visible: !c.meu
+        visible: !c.meu && !c.semAnotar
         compacto: c.compacto
         icone: "clock"
-        text: c.compacto ? "" : "Anotar tempo"
-        dica: c.compacto ? "Anotar tempo" : ""
+        text: c.curto ? "" : "Anotar tempo"
+        dica: c.curto ? "Anotar tempo" : ""
         onClicked: Nav.askTime(c.jogoId)
     }
 }

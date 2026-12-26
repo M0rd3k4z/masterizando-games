@@ -28,10 +28,11 @@ Janela {
         if (r.error) { Nav.toast("error", r.error); return }
         close()
     }
-    RowLayout {
+    Linha {
         Layout.fillWidth: true
         spacing: 20
         Capa {
+            visible: !Tema.celular
             Layout.preferredWidth: 120
             Layout.preferredHeight: 180
             Layout.alignment: Qt.AlignTop
@@ -48,7 +49,7 @@ Janela {
             Rotulo { text: "Tempo jogado (horas : minutos : segundos)"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
             CampoTempo { nomeLeitor: "Tempo jogado"; id: tempo; Layout.fillWidth: true }
             Rotulo { text: "Nota"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold); Layout.topMargin: 8 }
-            Notas { tamanho: 28; nota: z.nota; onEscolhida: function(n) { z.nota = n } }
+            Notas { tamanho: Tema.celular ? Math.min(28, Math.floor((z.width - 74) / 11)) : 28; nota: z.nota; onEscolhida: function(n) { z.nota = n } }
             Interruptor { id: cem; dourado: true; text: "Fiz 100%"; Layout.topMargin: 6 }
         }
     }

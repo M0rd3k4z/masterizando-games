@@ -11,9 +11,9 @@ Campo {
     function simples(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
     // primeiro as que começam com o que foi digitado, depois as que só contêm; acento e maiúscula não importam
     readonly property var filtradas: {
-        var q = simples(text.trim())
+        var q = simples(escrito.trim())
         var base = opcoes || []
-        if (!q || base.indexOf(text) >= 0) return base
+        if (!q || base.indexOf(escrito) >= 0) return base
         var comeco = [], meio = []
         base.forEach(function(o) {
             var i = c.simples(o).indexOf(q)
@@ -22,17 +22,20 @@ Campo {
         return comeco.concat(meio)
     }
     onTextEdited: { aberta = true; lista.currentIndex = -1 }
+    onPreeditTextChanged: if (preeditText !== "") { aberta = true; lista.currentIndex = -1 }
     onActiveFocusChanged: if (!activeFocus) { fechar(); confirmado(text.trim()) }
     Keys.onDownPressed: { aberta = true; lista.currentIndex = Math.min(lista.currentIndex + 1, lista.count - 1) }
     Keys.onUpPressed: lista.currentIndex = Math.max(lista.currentIndex - 1, -1)
     Keys.onReturnPressed: escolherAtual()
     Keys.onEnterPressed: escolherAtual()
     Keys.onEscapePressed: function(event) { if (aberta) { fechar(); event.accepted = true } else event.accepted = false }
+    Keys.onBackPressed: function(event) { event.accepted = aberta; fechar() }
     function escolherAtual() {
+        firmar()
         if (aberta && lista.currentIndex >= 0) escolher(filtradas[lista.currentIndex])
         else { fechar(); confirmado(text.trim()) }
     }
-    function escolher(v) { text = v; fechar(); confirmado(v) }
+    function escolher(v) { firmar(); text = v; fechar(); confirmado(v) }
     function fechar() { aberta = false }
 
     Icone {

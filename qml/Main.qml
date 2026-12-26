@@ -8,8 +8,8 @@ ApplicationWindow {
     width: 1320
     height: 880
     // 980 x 620 é o menor tamanho confortável; numa tela menor que isso a janela se contenta com a tela
-    minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
-    minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
+    minimumWidth: app.mobile ? 0 : Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
+    minimumHeight: app.mobile ? 0 : Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
     title: "Masterizando Games"
     color: Tema.bg
@@ -38,6 +38,10 @@ ApplicationWindow {
         ["Ctrl+V", "Colar a capa copiada (na página do jogo e ao adicionar)"], ["? ou F1", "Mostrar estes atalhos"]]
     readonly property bool digitando: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool contando: app.stopwatch.active
+    // no celular em pé: o menu desce para o rodapé e a busca abre por um botão
+    readonly property bool celular: Tema.celular
+    property bool buscaAberta: false
+    readonly property bool buscando: celular && buscaAberta
     readonly property bool apertada: width < (contando ? 1460 : 1260)      // o menu fica só com os ícones
     // na janela bem pequena o nome do app vira só as iniciais
     readonly property bool estreita: width < (apertada ? (contando ? 1000 : 860) : 0)
@@ -50,18 +54,21 @@ ApplicationWindow {
         if (avisos.count > 4) avisos.remove(0)
     }
     function abrirPagina() {
+        Qt.inputMethod.commit()
         // antes de trocar de tela, grava o que estava sendo digitado na tela atual
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         var manterBusca = busca.activeFocus && Nav.page === "library"
+        if (Nav.page !== "library") buscaAberta = false        // no celular, o topo volta ao normal; o filtro continua na Biblioteca
         carregador.source = ""
         carregador.source = paginas[Nav.page] || "Inicio.qml"
         if (!manterBusca && carregador.item && !carregador.item.focoProprio) carregador.item.forceActiveFocus()
     }
     // Chamado ao fechar a janela e quando o sistema encerra o app: nada digitado se perde.
     function guardarTudo() {
+        Qt.inputMethod.commit()
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         app.saveStopwatch()
-        app.saveWindowState(normal.x, normal.y, normal.w, normal.h, visibility === Window.Maximized)
+        if (!app.mobile) app.saveWindowState(normal.x, normal.y, normal.w, normal.h, visibility === Window.Maximized)
     }
     // O botão de um aviso ("Desfazer", "Abrir"): tira o aviso e faz o que ele oferece. Fica na janela porque
     // o próprio aviso deixa de existir no instante em que sai da lista.
@@ -92,7 +99,7 @@ ApplicationWindow {
         var item = activeFocusItem
         if (!item) return
         for (var p = item.parent; p; p = p.parent) {
-            if (p.contentY === undefined || p.contentHeight === undefined || !p.contentItem) continue
+            if (p.contentY === undefined || p.contentHeight === undefined || !p.contentItem || p.contentHeight <= p.height) continue
             var y = item.mapToItem(p.contentItem, 0, 0).y, folga = 24
             if (item.height + 2 * folga < p.height) {
                 if (y - folga < p.contentY) p.contentY = Math.max(0, y - folga)
@@ -103,7 +110,29 @@ ApplicationWindow {
         }
     }
 
-    onClosing: guardarTudo()
+    onClosing: function(fechar) {
+        guardarTudo()
+        if (app.mobile && voltar()) fechar.accepted = false
+    }
+    readonly property bool temOndeVoltar: buscaAberta || Nav.history.length > 0 || Nav.page !== Nav.inicio
+    function voltar() {
+        if (!temOndeVoltar) return false
+        if (buscaAberta) fecharBusca(); else Nav.back()
+        return true
+    }
+    function fecharBusca() {
+        buscaAberta = false
+        busca.firmar()
+        busca.text = ""
+        Nav.setLibraryArg("q", "")
+        if (carregador.item) carregador.item.forceActiveFocus()
+    }
+    // O Android fecha sem avisar um aplicativo que ficou para trás: ao sair da frente, tudo é gravado.
+    Connections {
+        target: Qt.application
+        enabled: app.mobile
+        function onStateChanged() { if (Qt.application.state !== Qt.ApplicationActive) janela.guardarTudo() }
+    }
     onWidthChanged: anotar.restart()
     onHeightChanged: anotar.restart()
     onXChanged: anotar.restart()
@@ -117,6 +146,7 @@ ApplicationWindow {
     Component.onCompleted: {
         Nav.inicio = app.ui.start === "library" ? "library" : "home"
         Nav.page = Nav.inicio
+        if (app.mobile) { Qt.callLater(janela.abrirPagina); show(); avisosDaAbertura(); return }      // o tamanho é o da tela
         var s = app.windowState()
         var lembrado = s.w >= minimumWidth && s.h >= minimumHeight
         // nunca abre maior que a tela (a moldura da janela também ocupa um pouco da altura)
@@ -126,6 +156,9 @@ ApplicationWindow {
         normal = { x: x, y: y, w: width, h: height }
         Qt.callLater(janela.abrirPagina)
         if (s.max) showMaximized(); else show()
+        avisosDaAbertura()
+    }
+    function avisosDaAbertura() {
         var notas = app.startupNotes()
         for (var i = 0; i < notas.length; ++i) aviso(notas[i].kind, notas[i].text)
         if (app.stopwatch.recovered) Qt.callLater(sobrou.open)
@@ -158,12 +191,14 @@ ApplicationWindow {
     }
     Binding { target: Tema; property: "cara"; value: app.ui.cara }
     Binding { target: Tema; property: "capas"; value: app.ui.coverSize }
+    Binding { target: Tema; property: "larguraJanela"; value: janela.width }
+    Binding { target: Tema; property: "toque"; value: app.mobile }
     Connections {
         target: Nav
         function onPageChanged() { Qt.callLater(janela.abrirPagina) }
         function onParamsChanged() { Qt.callLater(janela.abrirPagina) }
         function onToast(kind, text) { janela.aviso(kind, text) }
-        function onFocusSearch() { busca.forceActiveFocus(); busca.selectAll() }
+        function onFocusSearch() { janela.buscaAberta = true; busca.forceActiveFocus(); busca.selectAll() }
         // Zerou com o cronômetro ligado neste jogo: primeiro o tempo é guardado, para entrar no total.
         function onAskFinish(id) {
             if (app.stopwatch.active && app.stopwatch.gameId === id) tempo.guardarCronometro(function() { zerar.abrir(id) })
@@ -175,7 +210,7 @@ ApplicationWindow {
         // A caixa de busca acompanha o filtro (tirar a etiqueta "Busca" também limpa a caixa).
         function onLibraryArgsChanged() {
             var q = Nav.libraryArgs.q || ""
-            if (busca.text.trim() !== q) busca.text = q
+            if (busca.escrito.trim() !== q) { busca.firmar(); busca.text = q }
         }
     }
     Connections {
@@ -195,17 +230,27 @@ ApplicationWindow {
 
     // ---------------- Barra do topo ----------------
     header: Rectangle {
-        height: 66
+        height: linhaTopo.height + (relogioCelular.visible ? 48 : 0)
         color: Tema.bg
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
         RowLayout {
+            id: linhaTopo
             objectName: "topo"
-            anchors.fill: parent
+            width: parent.width
+            height: janela.celular ? 58 : 66
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.leftMargin: janela.apertada ? 14 : 22
             anchors.rightMargin: janela.apertada ? 14 : 22
             spacing: 6
+            Botao {
+                visible: janela.buscando || (janela.celular && ["home", "library", "diary", "stats", "settings"].indexOf(Nav.page) < 0)
+                tipo: "fantasma"; icone: "arrow-left"; dica: "Voltar"
+                onClicked: janela.voltar()
+            }
             // O nome, com a letra e a sombra de cada cara. Na janela bem pequena vira só MG.
             Item {
+                visible: !janela.buscando
                 Layout.preferredWidth: nomeDoApp.implicitWidth + 6
                 Layout.preferredHeight: 48
                 Layout.rightMargin: janela.apertada ? 6 : 14
@@ -230,7 +275,7 @@ ApplicationWindow {
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
             Repeater {
-                model: janela.menu
+                model: janela.celular ? [] : janela.menu
                 Botao {
                     required property var modelData
                     text: janela.apertada ? "" : modelData.label
@@ -240,56 +285,15 @@ ApplicationWindow {
                     onClicked: Nav.go(modelData.page, {})
                 }
             }
-            Item { Layout.fillWidth: true; Layout.minimumWidth: 6 }
+            Item { visible: !janela.buscando; Layout.fillWidth: true; Layout.minimumWidth: 6 }
+            Botao { visible: janela.celular && !janela.buscando; objectName: "abrirBusca"; tipo: "fantasma"; icone: "search"; dica: "Procurar jogo"; onClicked: Nav.focusSearch() }
             // O cronômetro ligado aparece em qualquer tela.
-            Caixa {
-                id: relogio
-                objectName: "relogio"
-                visible: janela.contando
-                Layout.preferredWidth: linhaRelogio.implicitWidth + 18
-                Layout.preferredHeight: 40
-                Layout.rightMargin: 4
-                radius: 10
-                color: Tema.accentSoft
-                border.width: 1
-                border.color: Tema.alfa(Tema.accent, app.stopwatch.running ? .8 : .3)
-                HoverHandler { id: sobreRelogio; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: Nav.openGame(app.stopwatch.gameId) }
-                Loader {
-                    active: sobreRelogio.hovered && !pausaRelogio.hovered && !paraRelogio.hovered
-                    sourceComponent: Component { Dica { parent: relogio; visible: true; text: app.stopwatch.name + (app.stopwatch.running ? "" : " (pausado)") } }
-                }
-                RowLayout {
-                    id: linhaRelogio
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Icone { nome: "timer"; cor: app.stopwatch.running ? Tema.accent : Tema.muted; tamanho: 18; Layout.leftMargin: 3 }
-                    Rotulo {
-                        id: horaRelogio
-                        text: app.stopwatchText
-                        color: app.stopwatch.running ? Tema.text : Tema.text2
-                        font.weight: Tema.peso(Font.Bold)
-                        font.features: ({ "tnum": 1 })
-                        Layout.minimumWidth: medida.advanceWidth + 2
-                        TextMetrics { id: medida; font: horaRelogio.font; text: app.stopwatchText.replace(/[0-9]/g, "0") }
-                    }
-                    Botao {
-                        id: pausaRelogio
-                        compacto: true; tipo: "fantasma"
-                        icone: app.stopwatch.running ? "pause" : "play"
-                        dica: app.stopwatch.running ? "Pausar" : "Continuar"
-                        onClicked: {
-                            var r = app.stopwatch.running ? app.pauseStopwatch() : app.startStopwatch(app.stopwatch.gameId)
-                            if (r.error) janela.aviso("error", r.error)
-                        }
-                    }
-                    Botao { id: paraRelogio; compacto: true; tipo: "fantasma"; icone: "check"; dica: "Concluir a jogatina"; onClicked: Nav.askStop() }
-                }
-            }
+            Relogio { visible: janela.contando && !janela.celular; Layout.rightMargin: 4; onErro: function(texto) { janela.aviso("error", texto) } }
             Campo {
                 id: busca
+                visible: !janela.celular || janela.buscaAberta
                 Layout.preferredWidth: 300
-                Layout.maximumWidth: 300
+                Layout.maximumWidth: janela.celular ? 9999 : 300
                 Layout.minimumWidth: 150
                 Layout.fillWidth: true
                 leftPadding: 38
@@ -297,18 +301,19 @@ ApplicationWindow {
                 placeholderText: width < 190 ? "Procurar" : "Procurar jogo"
                 Icone { nome: "search"; cor: Tema.muted; tamanho: 17; anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter }
                 Rectangle {
-                    visible: busca.text === "" && !busca.activeFocus
+                    visible: busca.escrito === "" && !busca.activeFocus && !app.mobile
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                     width: 20; height: 20; radius: 0; color: "transparent"; border.width: 1; border.color: Tema.line2
                     Text { anchors.centerIn: parent; text: "/"; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12) }
                 }
                 Icone {
-                    visible: busca.text !== ""
+                    visible: busca.escrito !== ""
                     nome: "x"; cor: Tema.muted; tamanho: 16
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.text = ""; Nav.setLibraryArg("q", "") } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.firmar(); busca.text = ""; Nav.setLibraryArg("q", "") } }
                 }
                 onTextEdited: atrasoBusca.restart()
+                onPreeditTextChanged: atrasoBusca.restart()
                 Keys.onEscapePressed: {
                     text = ""
                     Nav.setLibraryArg("q", "")
@@ -320,7 +325,7 @@ ApplicationWindow {
                     id: atrasoBusca
                     interval: 220
                     onTriggered: {
-                        var q = busca.text.trim()
+                        var q = busca.escrito.trim()
                         if (q === (Nav.libraryArgs.q || "") && Nav.page === "library") return
                         Nav.setLibraryArg("q", q)
                         if (Nav.page !== "library" && q !== "") Nav.go("library", {})
@@ -328,6 +333,8 @@ ApplicationWindow {
                 }
             }
             Botao {
+                visible: !janela.buscando
+                tipo: janela.celular ? "fantasma" : "secundario"
                 icone: "dices"
                 text: janela.comNomeSorteio ? "O que jogar" : ""
                 dica: "O que jogar agora (Ctrl+J)"
@@ -336,6 +343,8 @@ ApplicationWindow {
             }
             Botao {
                 objectName: "trocarCara"
+                visible: !janela.buscando
+                tipo: janela.celular ? "fantasma" : "secundario"
                 icone: Tema.retro ? "zap" : "gamepad-2"
                 text: janela.comNomeSorteio ? (Tema.retro ? "Futurista" : "Retrô") : ""
                 dica: (Tema.retro ? "Mudar para a cara futurista" : "Mudar para a cara retrô") + " (Ctrl+T)"
@@ -343,12 +352,52 @@ ApplicationWindow {
                 onClicked: janela.trocarCara()
             }
             Botao {
+                visible: !janela.buscando
                 text: janela.apertada ? "" : "Adicionar jogo"
                 dica: janela.apertada ? "Adicionar jogo (N)" : ""
                 icone: "plus"
                 tipo: "primario"
                 Layout.leftMargin: 2
                 onClicked: Nav.go("add", { status: Nav.page === "library" ? (Nav.libraryArgs.status || "") : "" })
+            }
+        }
+        Relogio {
+            id: relogioCelular
+            objectName: "relogioCelular"
+            visible: janela.contando && janela.celular
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 8
+            anchors.horizontalCenter: parent.horizontalCenter
+            onErro: function(texto) { janela.aviso("error", texto) }
+        }
+    }
+
+    // ---------------- Menu do celular ----------------
+    footer: Rectangle {
+        visible: janela.celular && !Qt.inputMethod.visible
+        height: visible ? 62 : 0
+        color: Tema.bgDeep
+        Rectangle { width: parent.width; height: 1; color: Tema.line }
+        Row {
+            objectName: "rodape"
+            anchors.fill: parent
+            Repeater {
+                model: janela.menu
+                Item {
+                    id: aba
+                    required property var modelData
+                    readonly property bool aqui: janela.donos[Nav.page] === modelData.page
+                    width: parent.width / janela.menu.length
+                    height: parent.height
+                    Rectangle { visible: aba.aqui; width: parent.width * .5; height: 3; color: Tema.accent; anchors.horizontalCenter: parent.horizontalCenter }
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 3
+                        Icone { nome: aba.modelData.icon; cor: aba.aqui ? Tema.accent : Tema.muted; tamanho: 21; anchors.horizontalCenter: parent.horizontalCenter }
+                        Rotulo { text: aba.modelData.label; color: aba.aqui ? Tema.text : Tema.muted; font.pixelSize: Tema.px(12); anchors.horizontalCenter: parent.horizontalCenter }
+                    }
+                    Clique { nome: aba.modelData.label; folga: 2; onClicked: Nav.go(aba.modelData.page, {}) }
+                }
             }
         }
     }
@@ -376,7 +425,7 @@ ApplicationWindow {
     Column {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 22
+        anchors.margins: janela.celular ? 12 : 22
         spacing: 10
         z: 100
         Repeater {
@@ -391,7 +440,7 @@ ApplicationWindow {
                 required property string rotulo
                 required property string acao
                 readonly property color cor: tipo === "error" ? Tema.danger : (tipo === "ok" ? Tema.ok : Tema.accent)
-                width: Math.min(480, janela.width - 60)
+                width: Math.min(480, janela.width - (janela.celular ? 24 : 60))
                 height: linhaAviso.implicitHeight + 24
                 radius: 14
                 color: Tema.surface
@@ -431,6 +480,8 @@ ApplicationWindow {
     }
 
     // ---------------- Atalhos de teclado ----------------
+    // O gesto de voltar do Android. Com uma janela aberta, é ela que fecha; no começo, o gesto sai do aplicativo.
+    Shortcut { sequence: "Back"; enabled: app.mobile && janela.temOndeVoltar && !janela.Overlay.overlay.visible; onActivated: janela.voltar() }
     Shortcut { sequence: "Ctrl+F"; onActivated: Nav.focusSearch() }
     Shortcut { sequence: "/"; enabled: !janela.digitando; onActivated: Nav.focusSearch() }
     Shortcut { sequence: "Ctrl+N"; onActivated: Nav.go("add", {}) }
@@ -474,17 +525,20 @@ ApplicationWindow {
         largura: 500
         fechaFora: false
         Rotulo { text: app.stopwatchText; titulo: true; font.pixelSize: Tema.px(38); font.weight: Tema.peso(Font.ExtraBold); Layout.alignment: Qt.AlignHCenter }
-        RowLayout {
+        Linha {
             Layout.fillWidth: true
             Layout.topMargin: 4
-            Botao { text: "Decidir depois"; tipo: "fantasma"; onClicked: sobrou.close() }
-            Item { Layout.fillWidth: true }
+            Botao { Layout.fillWidth: Tema.celular; Layout.row: Tema.celular ? 2 : 0; text: "Decidir depois"; tipo: "fantasma"; onClicked: sobrou.close() }
+            Item { visible: !Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: 1 }
             Botao {
+                Layout.fillWidth: Tema.celular
+                Layout.row: Tema.celular ? 1 : 0
+                Layout.column: Tema.celular ? 0 : 2
                 text: "Continuar contando"
                 icone: "play"
                 onClicked: { sobrou.close(); var r = app.startStopwatch(app.stopwatch.gameId); if (r.error) janela.aviso("error", r.error) }
             }
-            Botao { text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: { sobrou.close(); Nav.askStop() } }
+            Botao { Layout.fillWidth: Tema.celular; Layout.row: 0; Layout.column: Tema.celular ? 0 : 3; text: "Guardar"; icone: "check"; tipo: "primario"; onClicked: { sobrou.close(); Nav.askStop() } }
         }
     }
     Sugerir { id: sugerir }

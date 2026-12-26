@@ -1,7 +1,7 @@
 """Masterizando Games: abre a janela do app (Qt nativo, sem navegador).
 
 Os dados ficam fora do app: no Linux, em ~/.local/share/backlog-local (a mesma pasta das versões
-anteriores e do Flatpak, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
+anteriores, então nada precisa ser copiado); no Windows, em %LOCALAPPDATA%\\BacklogLocal.
 """
 import sys
 from pathlib import Path
@@ -165,22 +165,15 @@ def _hand_over(server_name, wait_ms) -> str:
     return text.rpartition(" ")[2] if text.startswith(APP_KEY + " ") else NO_ANSWER
 
 
-def no_place_for_data(data_dir) -> int:
-    from PySide6.QtWidgets import QApplication, QMessageBox
-
-    app = QApplication(sys.argv)  # noqa: F841 - a janela de aviso precisa dele
-    QMessageBox.critical(None, "Masterizando Games", f"O Masterizando Games está sem permissão para usar a pasta dos seus dados ({data_dir}).\n\n"
-                         "Se ele abrisse assim, o que você anotasse sumiria ao fechar. Devolva a permissão nas configurações "
-                         "do Flatpak ou instale o Masterizando Games de novo.")
-    return 1
+def data_folder() -> Path:
+    import desktop
+    return Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
 
 
 def main() -> int:
     import desktop
 
-    data_dir = Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
-    if desktop.data_would_vanish(data_dir):
-        return no_place_for_data(data_dir)
+    data_dir = data_folder()
     log = setup_logging(data_dir)
     render_flag = data_dir / "desenho-por-software"
 
@@ -190,12 +183,11 @@ def main() -> int:
         mine = os.environ.pop("BACKLOG_ESCALA", None)    # marca de que o tamanho foi posto por este app
         if mine and os.environ.get("QT_SCALE_FACTOR") == mine:
             del os.environ["QT_SCALE_FACTOR"]            # reabertura: vale o que estiver gravado agora
-        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ:
+        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ and not desktop.ANDROID:
             os.environ["QT_SCALE_FACTOR"] = scale        # tamanho da interface escolhido em Ajustes
             os.environ["BACKLOG_ESCALA"] = scale
         from PySide6.QtCore import QLibraryInfo, QLocale, QMetaObject, QTimer, QTranslator, Qt
         from PySide6.QtGui import QGuiApplication, QIcon
-        from PySide6.QtNetwork import QLocalServer
         from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
         from PySide6.QtWidgets import QApplication, QMessageBox
     except Exception as exc:  # noqa: BLE001 - sem o Qt não existe janela: avisa por outros meios
@@ -214,8 +206,10 @@ def main() -> int:
     app.setApplicationName("BacklogLocal")
     app.setApplicationDisplayName("Masterizando Games")
     app.setOrganizationName("BacklogLocal")
-    app.setDesktopFileName(desktop.FLATPAK or APP_KEY)
+    app.setDesktopFileName(APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
+    if desktop.ANDROID:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)      # hora e bateria em branco, no alto da tela escura
     app.setStyle("Fusion")       # só vale para as janelas do próprio Qt (abrir/salvar arquivo, avisos)
     # Essas janelas também ficam em português do Brasil.
     brasil = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
@@ -242,7 +236,8 @@ def main() -> int:
 
     # Uma janela só: abrir o app de novo traz a janela que já está aberta para a frente.
     # A trava prova que há outro app nos mesmos dados; os servidores locais são a conversa com ele.
-    server_names = desktop.socket_names(data_dir)
+    # No Android quem garante a janela única é o próprio sistema.
+    server_names = [] if desktop.ANDROID else desktop.socket_names(data_dir)
 
     def already_open(wait_ms) -> bool:
         answer = next(filter(None, (_hand_over(name, wait_ms) for name in server_names)), "")
@@ -271,6 +266,7 @@ def main() -> int:
         return 0
     servers = []
     for name in server_names:
+        from PySide6.QtNetwork import QLocalServer
         QLocalServer.removeServer(name)
         server = QLocalServer()
         if server.listen(name):

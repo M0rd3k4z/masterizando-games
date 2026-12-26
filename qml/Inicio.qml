@@ -98,9 +98,9 @@ Item {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     fraco: true
-                    text: "Adicione os jogos que você zerou, está jogando ou ainda quer jogar. Tudo fica guardado só neste computador, sem internet."
+                    text: "Adicione os jogos que você zerou, está jogando ou ainda quer jogar. Tudo fica guardado só neste " + Tema.aparelho + ", sem internet."
                 }
-                RowLayout {
+                Linha {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 6
                     spacing: 10
@@ -200,8 +200,8 @@ Item {
                                         RowLayout {
                                             Layout.topMargin: 4
                                             spacing: 8
-                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id }
-                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: "Zerei"; onClicked: Nav.askFinish(cj.modelData.id) }
+                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id; semAnotar: Tema.celular }
+                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: Tema.apertado ? "" : "Zerei"; dica: Tema.apertado ? "Zerei este jogo" : ""; onClicked: Nav.askFinish(cj.modelData.id) }
                                             Botao { compacto: true; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: rapido.abrir(cj.modelData, this) }
                                         }
                                     }
@@ -224,12 +224,13 @@ Item {
                             iconeAcao: "list"
                             onAcionado: Nav.openLibrary({ status: "backlog" })
                         }
-                        Row {
+                        Flow {
                             id: fila
                             Layout.fillWidth: true
                             spacing: 12
-                            readonly property int larguraVaga: Math.floor((principal.width - (pagina.h.queueMax - 1) * spacing) / Math.max(1, pagina.h.queueMax))
-                            readonly property int larguraCapa: Math.max(84, Math.min(126, larguraVaga - 38))
+                            readonly property int porLinha: Tema.celular ? 3 : Math.max(1, pagina.h.queueMax)
+                            readonly property int larguraVaga: Math.floor((principal.width - (porLinha - 1) * spacing) / porLinha)
+                            readonly property int larguraCapa: Math.max(Tema.celular ? 60 : 84, Math.min(126, larguraVaga - (Tema.celular ? 28 : 38)))
                             readonly property int alturaCapa: Math.round(larguraCapa * 1.5)
                             Repeater {
                                 model: pagina.h.queueMax
@@ -300,9 +301,15 @@ Item {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                             }
                                         }
+                                        Botao {      // sem mouse não há o que passar por cima: as mesmas ações ficam num botão
+                                            visible: Tema.toque && vaga.jogo !== null
+                                            anchors { right: parent.right; bottom: parent.bottom; margins: 5 }
+                                            compacto: true; icone: "ellipsis"; dica: "Ações rápidas"
+                                            onClicked: rapido.abrir(vaga.jogo, this)
+                                        }
                                         // ações da vaga ocupada
                                         Caixa {
-                                            visible: vaga.jogo !== null && sobreVaga.hovered
+                                            visible: vaga.jogo !== null && sobreVaga.hovered && !Tema.toque
                                             anchors.bottom: parent.bottom
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             anchors.bottomMargin: 5
@@ -623,7 +630,8 @@ Item {
                 visible: pagina.h.hasData
                 Layout.fillWidth: true
                 Layout.bottomMargin: 34
-                Row {
+                Flow {
+                    Layout.fillWidth: true
                     spacing: pagina.larga ? 30 : 20
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {

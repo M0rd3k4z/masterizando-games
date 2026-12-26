@@ -1,6 +1,6 @@
 # Masterizando Games: regras para trabalhar neste projeto
 
-App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quick/QML), SQLite e openpyxl (em `vendor/`).
+App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (no Android, Python 3.14 e PySide6 6.12.1), Qt Quick/QML, SQLite e openpyxl (em `vendor/`).
 
 ## Como falar com a pessoa
 - Ela não é programadora: português do Brasil simples, explicando cada termo técnico no primeiro uso.
@@ -15,18 +15,21 @@ App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.
 4. O repositório `masterizando-games` é público (decisão dela, na 1.5), com a licença GPL-3.0: tudo o que for enviado qualquer pessoa vê, inclusive o histórico, os pedidos de junção e as issues.
 5. Cópia e restauração em `.zip` não podem ser removidas, e cópias antigas precisam continuar abrindo.
 6. O app é 100% sem internet.
-7. App nativo, sem navegador embutido, distribuído como AppImage e Flatpak no Linux e como instalador no Windows.
+7. App nativo, sem navegador embutido, distribuído como AppImage no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("1.5") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("1.6") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
 - `servico.py` abre os dados e junta as regras; cada assunto é um arquivo em `regras/` (uma classe por arquivo, todas somadas em `Servico`). O que mais de um assunto usa fica em `regras/comum.py`, inclusive `VERSION`.
 - O app já se chamou Backlog Local (até a 7.1) e Zerei (da 1.0 à 1.4). O repositório antigo, `zerei`, continua privado: não abrir nem trazer nada de lá sem conferir. "Zerei" nos botões é o verbo e fica. A pasta `backlog-local`, o `backlog.db`, as variáveis `BACKLOG_*` e o identificador do atalho mantêm o nome antigo de propósito: trocar faria o app não achar os dados.
 - Pasta nova com código do app precisa entrar na cópia de `empacotar/montar-appimage.sh` e de `empacotar/windows/montar.py`.
-- Só uma janela por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também entre o AppImage e o Flatpak. Nunca abrir mesmo com a trava ocupada.
-- O que muda no Flatpak fica em `desktop.py` (`desktop.FLATPAK`); as permissões, em `empacotar/flatpak/montar.sh`. Nunca dar a de rede (regra 6). O ID `io.github.m0rd3k4z.MasterizandoGames` não pode mudar: viraria outro aplicativo.
+- Só uma janela por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também com o Flatpak das versões 1.3 a 1.5, que alguém ainda pode ter. Nunca abrir mesmo com a trava ocupada.
+- O Flatpak existiu da 1.3 à 1.5 e saiu na 1.6, por decisão dela. Está no histórico do Git.
 - O que muda no Windows fica em `desktop.py` (`desktop.WINDOWS`). O `AppId` de `empacotar/windows/instalador.iss` não pode mudar: a versão nova deixaria de substituir a antiga.
+- O que muda no Android fica em `desktop.py` (`desktop.ANDROID`) e em `aparelho.py` (arquivos escolhidos pela pessoa). Nas telas, `Tema.celular` é a tela estreita e `Tema.toque` é não ter mouse: o que no computador aparece ao passar o mouse precisa de um botão. Texto e botão não podem passar da borda em 360 de largura (`testes/test_android.py`).
+- No Android, o nome do pacote (`io.github.m0rd3k4z.masterizandogames`) e a chave de assinatura não podem mudar: a versão nova não instalaria por cima, e desinstalar apaga os jogos da pessoa. Nenhuma permissão, nem a de internet (regra 6).
+- A chave do Android fica fora do projeto, no computador dela (`~/.local/share/masterizando-games-chave`), e nos segredos do GitHub (`CHAVE_ANDROID` e `SENHA_CHAVE_ANDROID`). O `android.yml` só a usa na `main`; nos outros ramos, assina com uma descartável. Nunca mostrar, copiar para o projeto nem criar outra.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
 
 ## Parece erro, mas não é

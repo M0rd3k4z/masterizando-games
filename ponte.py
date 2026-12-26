@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import threading
 import uuid
 from contextlib import contextmanager
@@ -19,6 +20,7 @@ from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
 
+import aparelho
 import backup
 import catalog
 import desktop
@@ -254,6 +256,7 @@ class Ponte(QObject):
         self.window = None                       # janela principal (nativo.py preenche): mãe das janelas de arquivo
         self.dialog_override = None              # testes: função que responde no lugar da janela de arquivo
         self._ui = svc.ui()
+        self._outgoing = {}                      # Android: arquivo provisório -> endereço que a pessoa escolheu
         self._undo = {}                          # ficha -> o que uma ação rápida mudou
         self._watch_text = ""
         self._watch_saved = 0                    # segundos contados na última gravação
@@ -292,6 +295,8 @@ class Ponte(QObject):
             "version": servico.VERSION,
             "trashDays": store.TRASH_DAYS,
         }
+
+    mobile = Property(bool, lambda self: desktop.MOBILE, constant=True)      # celular ou tablet: sem mouse, sem janela
 
     def _get_ui(self):
         return self._ui
@@ -413,6 +418,9 @@ class Ponte(QObject):
 
     def run_background_tasks(self):
         """Chamado pelo nativo.py depois que a janela abriu: cópia automática da semana, fora da tela."""
+        if desktop.MOBILE:       # no celular não há pasta para ela (e a de uma cópia vinda do computador não existe aqui)
+            return
+
         def work():
             try:
                 done = self.svc.auto_backup_if_due()
@@ -445,6 +453,8 @@ class Ponte(QObject):
         if self.dialog_override is not None:
             chosen = self.dialog_override(kind, title, save_name)
             return [str(c) for c in (chosen if isinstance(chosen, (list, tuple)) else [chosen]) if c]
+        if desktop.ANDROID:
+            return self._ask_android(title, filters, save_name, multiple)
         start = self.svc.setting(f"dir_{kind}", "") or ""
         if not start or not Path(start).is_dir():
             start = str(Path.home())
@@ -475,6 +485,46 @@ class Ponte(QObject):
             except Exception:  # noqa: BLE001 - lembrar a pasta é só um conforto
                 log.exception("Não consegui lembrar a pasta")
         return files
+
+    def _ask_android(self, title, filters, save_name, multiple) -> list:
+        """A janela de arquivos do Android. O que vem dela é copiado para a pasta provisória; o que vai, _deliver entrega."""
+        dialog = QFileDialog(None, title, "", filters)
+        if save_name:
+            dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+            dialog.setFileMode(QFileDialog.FileMode.AnyFile)
+            dialog.selectFile(save_name)
+        else:
+            dialog.setFileMode(QFileDialog.FileMode.ExistingFiles if multiple else QFileDialog.FileMode.ExistingFile)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        urls = [u.toString() for u in dialog.selectedUrls()] if accepted else []
+        dialog.deleteLater()
+        return self._android_files([u for u in urls if u], save_name)
+
+    def _android_files(self, addresses, save_name) -> list:
+        folder = self.svc.tmp_dir / uuid.uuid4().hex
+        if save_name:
+            if not addresses:
+                return []
+            folder.mkdir(parents=True)
+            path = str(folder / save_name)
+            self._outgoing[path] = addresses[0]
+            return [path]
+        return [str(aparelho.bring(a, folder / str(n))) for n, a in enumerate(addresses)]
+
+    def _deliver(self, path) -> str:
+        """O arquivo ficou pronto. No Android, leva para o lugar escolhido. Devolve o que dizer à pessoa."""
+        address = self._outgoing.pop(path, None)
+        if address is None:
+            return path
+        try:
+            return aparelho.take(path, address)
+        finally:
+            shutil.rmtree(Path(path).parent, ignore_errors=True)
+
+    @Slot(str, result="QVariant")
+    @_safe
+    def deliver(self, path):
+        return {"path": self._deliver(path)}
 
     # ------------------------------------------------------------------
     # Biblioteca e jogos
@@ -981,8 +1031,10 @@ class Ponte(QObject):
             return {"cancelled": True}
         dest = files[0] if files[0].lower().endswith(".zip") else files[0] + ".zip"
         with self._busy():
-            info = self.svc.make_backup(dest)
-        self.notice.emit("ok", f"Cópia salva com {info['games']} jogo(s) e {info['covers']} imagem(ns): {dest}", "", "")
+            info = self.svc.make_backup(dest, remember=False)
+            place = self._deliver(dest)
+            self.svc.remember_backup()           # só depois de a cópia estar no lugar escolhido
+        self.notice.emit("ok", f"Cópia salva com {info['games']} jogo(s) e {info['covers']} imagem(ns): {place}", "", "")
         if info["missing"]:
             self.notice.emit("info", "Atenção: " + catalog.plural(
                 info["missing"], "imagem não foi encontrada na pasta das capas e ficou", "imagens não foram encontradas na "
@@ -991,7 +1043,13 @@ class Ponte(QObject):
 
     @Slot(result=str)
     def chooseBackup(self):
-        files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Masterizando Games (*.zip *.db)")
+        try:
+            files = self._ask("backup", "Escolher a cópia de segurança", "Cópia do Masterizando Games (*.zip *.db)")
+        except (ValueError, OSError) as exc:     # só no Android, onde o arquivo escolhido é copiado antes
+            log.exception("Não consegui trazer a cópia escolhida")
+            self.notice.emit("error", str(exc) if type(exc) is ValueError else
+                             f"Não consegui ler esse arquivo: {erros.explicar(exc) or 'tente de novo'}.", "", "")
+            return ""
         return files[0] if files else ""
 
     def _after_restore(self):
@@ -1023,7 +1081,7 @@ class Ponte(QObject):
         with self._busy():
             result = self.svc.wipe(word)
         self._after_restore()
-        self.notice.emit("undo", "Pronto: o Masterizando Games está vazio. O que havia antes ficou guardado neste computador.", "Desfazer",
+        self.notice.emit("undo", "Pronto: o Masterizando Games está vazio. O que havia antes ficou guardado neste " + ("aparelho" if desktop.MOBILE else "computador") + ".", "Desfazer",
                          f"undoRestore:{result['undo']}")
         return result
 
@@ -1074,8 +1132,9 @@ class Ponte(QObject):
         dest = files[0] if files[0].lower().endswith(".xlsx") else files[0] + ".xlsx"
         with self._busy():
             self.svc.export_sheet(dest)
-        self.notice.emit("ok", f"Planilha salva em {dest}", "", "")
-        return {"path": dest}
+            place = self._deliver(dest)
+        self.notice.emit("ok", f"Planilha salva em {place}", "", "")
+        return {"path": place}
 
     @Slot()
     def openDataFolder(self):

@@ -67,6 +67,8 @@ dist/
 !docs/imagens/estatisticas.webp
 !docs/imagens/diario.webp
 !docs/imagens/claro.webp
+!docs/imagens/celular.webp
 
 # Desenhos das duas caras (feitos por empacotar/desenhar_cena.py, sem nada pessoal)
 !recursos/caras/*.png
+!empacotar/android/icone-*.png

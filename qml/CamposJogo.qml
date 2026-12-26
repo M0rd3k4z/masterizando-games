@@ -132,11 +132,11 @@ ColumnLayout {
         icone: "gamepad-2"
         GridLayout {
             Layout.fillWidth: true
-            columns: f.larga ? 3 : 2
+            columns: Tema.celular ? 1 : (f.larga ? 3 : 2)
             columnSpacing: 16
             rowSpacing: 12
             ColumnLayout {
-                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.columnSpan: f.larga ? 1 : 2; spacing: 6
+                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.columnSpan: f.larga || Tema.celular ? 1 : 2; spacing: 6
                 Rotulo { text: "Console"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                 CampoLista { nomeLeitor: "Console";
                     id: console_
@@ -163,9 +163,9 @@ ColumnLayout {
                 CampoLista { nomeLeitor: "Subgênero";
                     id: subgenero
                     Layout.fillWidth: true
-                    enabled: genero.text.trim() !== ""
+                    enabled: genero.escrito.trim() !== ""
                     placeholderText: enabled ? "Escolha ou escreva" : "Escolha o gênero antes"
-                    opcoes: (f.listas.types && f.listas.types[genero.text.trim()]) || []
+                    opcoes: (f.listas.types && f.listas.types[genero.escrito.trim()]) || []
                     onConfirmado: function(v) { f.confirmar("subgenre") }
                 }
             }
@@ -178,7 +178,7 @@ ColumnLayout {
         icone: f.naFila ? "hourglass" : "clock"
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: Tema.celular ? 1 : 2
             columnSpacing: 16
             rowSpacing: 12
             ColumnLayout {
@@ -229,7 +229,8 @@ ColumnLayout {
             Rotulo {
                 visible: f.naFila
                 Layout.fillWidth: true; Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignBottom
+                Layout.alignment: Tema.celular ? Qt.AlignTop : Qt.AlignBottom
+                Layout.topMargin: Tema.celular ? -6 : 0
                 Layout.bottomMargin: 4
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -239,7 +240,7 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: f.aparece("interest")
-                Layout.fillWidth: true; Layout.columnSpan: 2; spacing: 6
+                Layout.fillWidth: true; Layout.columnSpan: Tema.celular ? 1 : 2; spacing: 6
                 Rotulo { text: "Vontade de jogar"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                 Flow {
                     Layout.fillWidth: true
@@ -262,7 +263,7 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: f.aparece("completion", f.jogo.completion)
-                Layout.fillWidth: true; Layout.columnSpan: 2; spacing: 6
+                Layout.fillWidth: true; Layout.columnSpan: Tema.celular ? 1 : 2; spacing: 6
                 Rotulo { text: "Condição de zeramento"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                 CampoLista { nomeLeitor: "Condição de zeramento";
                     id: condicao
@@ -274,7 +275,7 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: f.aparece("drop_reason", f.jogo.dropReason)
-                Layout.fillWidth: true; Layout.columnSpan: 2; spacing: 6
+                Layout.fillWidth: true; Layout.columnSpan: Tema.celular ? 1 : 2; spacing: 6
                 Rotulo { text: "Por que abandonou"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
                 AreaTexto { nomeLeitor: "Por que abandonou";
                     id: motivo

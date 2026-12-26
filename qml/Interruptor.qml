@@ -33,6 +33,7 @@ Switch {
         font: s.font
         color: Tema.text
         verticalAlignment: Text.AlignVCenter
+        wrapMode: Tema.celular ? Text.WordWrap : Text.NoWrap
         leftPadding: s.indicator.width + s.spacing
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

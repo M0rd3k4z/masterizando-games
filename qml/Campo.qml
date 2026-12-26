@@ -6,6 +6,9 @@ TextField {
     id: c
     property bool invalido: false
     property string nomeLeitor: ""      // o que o leitor de tela fala (sem ele, o texto de exemplo)
+    // O teclado do celular segura a palavra (sublinhada) até ela terminar, e `text` só a recebe depois. `escrito` já conta com ela.
+    readonly property string escrito: preeditText === "" ? text : text.slice(0, cursorPosition) + preeditText + text.slice(cursorPosition)
+    function firmar() { if (preeditText !== "") Qt.inputMethod.commit() }
     Accessible.name: nomeLeitor || placeholderText
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto

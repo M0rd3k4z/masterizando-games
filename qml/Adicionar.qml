@@ -46,7 +46,7 @@ Item {
     }
     function dados() {
         var d = campos.valores()
-        d.name = nome.text
+        d.name = nome.escrito
         d.status = situacao
         if (aparece("score")) d.score = nota
         if (aparece("hundred")) d.hundred = cem.checked ? 1 : 0
@@ -54,7 +54,8 @@ Item {
         return d
     }
     function enviar(outro, confirmar) {
-        if (!nome.text.trim()) { nome.invalido = true; nome.forceActiveFocus(); Nav.toast("error", "Informe o nome do jogo."); return }
+        Qt.inputMethod.commit()
+        if (!nome.escrito.trim()) { nome.invalido = true; nome.forceActiveFocus(); Nav.toast("error", "Informe o nome do jogo."); return }
         var r = app.addGame(dados(), capaArquivo, !!confirmar)
         if (r.error) { Nav.toast("error", r.error); return }
         if (r.duplicate) {
@@ -103,7 +104,7 @@ Item {
     Component.onCompleted: {
         if (Nav.params.console) campos.consoleCampo.text = Nav.params.console
         escolherSituacao(situacao)
-        nome.forceActiveFocus()
+        if (!Tema.toque) nome.forceActiveFocus()      // no celular o teclado cobriria metade da tela antes da hora
     }
     Component.onDestruction: if (capaArquivo && !enviado) app.discardCover(capaArquivo)
     Keys.onEscapePressed: { if (pagina.digitando() && nome.text.trim() !== "") pagina.forceActiveFocus(); else pagina.cancelar() }
@@ -143,27 +144,30 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 ColumnLayout {
+                    Layout.fillWidth: Tema.celular
                     spacing: 2
                     Rotulo { text: "Adicionar jogo"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                    Rotulo { text: "Só o nome é obrigatório. Os campos mudam conforme a situação."; fraco: true }
+                    Rotulo { text: "Só o nome é obrigatório. Os campos mudam conforme a situação."; fraco: true; Layout.fillWidth: Tema.celular; wrapMode: Tema.celular ? Text.WordWrap : Text.NoWrap }
                 }
-                Item { Layout.fillWidth: true }
-                Botao { text: "Cancelar"; tipo: "fantasma"; dica: "Esc"; onClicked: pagina.cancelar() }
+                Item { visible: !Tema.celular; Layout.fillWidth: true }
+                Botao { visible: !Tema.celular; text: "Cancelar"; tipo: "fantasma"; dica: "Esc"; onClicked: pagina.cancelar() }
             }
 
-            RowLayout {
+            Linha {
                 Layout.fillWidth: true
                 spacing: 28
 
                 // Capa
                 ColumnLayout {
-                    Layout.alignment: Qt.AlignTop
-                    Layout.preferredWidth: 240
-                    Layout.maximumWidth: 240
+                    id: colunaCapa
+                    readonly property int larga: Tema.celular ? 160 : 240
+                    Layout.alignment: Tema.celular ? Qt.AlignHCenter : Qt.AlignTop
+                    Layout.preferredWidth: larga
+                    Layout.maximumWidth: larga
                     spacing: 8
                     Caixa {
-                        Layout.preferredWidth: 240
-                        Layout.preferredHeight: 360
+                        Layout.preferredWidth: colunaCapa.larga
+                        Layout.preferredHeight: colunaCapa.larga * 1.5
                         radius: 14
                         color: soltar.containsDrag ? Tema.accentSoft : Tema.surface
                         border.width: pagina.capaUrl !== "" && !soltar.containsDrag ? 0 : 2
@@ -191,7 +195,7 @@ Item {
                                 elide: Text.ElideNone
                                 fraco: true
                                 font.pixelSize: Tema.px(13)
-                                text: "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
+                                text: Tema.toque ? "Toque para escolher uma imagem" : "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
                             }
                         }
                         Clique {
@@ -233,9 +237,10 @@ Item {
                             maximumLength: 200
                             placeholderText: "Ex.: Hollow Knight"
                             onTextEdited: { invalido = false; procura.restart() }
+                            onPreeditTextChanged: { invalido = false; procura.restart() }
                             Keys.onReturnPressed: pagina.enviar(false)
                             Keys.onEnterPressed: pagina.enviar(false)
-                            Timer { id: procura; interval: 180; onTriggered: pagina.parecidos = app.findGames(nome.text) }
+                            Timer { id: procura; interval: 180; onTriggered: pagina.parecidos = app.findGames(nome.escrito) }
                         }
                         Repeater {
                             model: pagina.parecidos
@@ -277,7 +282,7 @@ Item {
                             atual: pagina.situacao
                             onEscolhida: function(k) { pagina.escolherSituacao(k) }
                         }
-                        Rotulo { text: pagina.dicas[pagina.situacao] || ""; fraco: true; font.pixelSize: Tema.px(13) }
+                        Rotulo { text: pagina.dicas[pagina.situacao] || ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(13) }
                     }
 
                     CamposJogo {
@@ -316,12 +321,12 @@ Item {
                         }
                     }
 
-                    RowLayout {
+                    Linha {
                         Layout.fillWidth: true
                         spacing: 10
                         Botao { text: "Adicionar jogo"; icone: "check"; tipo: "primario"; onClicked: pagina.enviar(false) }
                         Botao { text: "Adicionar e cadastrar outro"; icone: "plus"; onClicked: pagina.enviar(true) }
-                        Item { Layout.fillWidth: true }
+                        Item { visible: !Tema.celular; Layout.fillWidth: true }
                         Botao { text: "Cancelar"; tipo: "fantasma"; onClicked: pagina.cancelar() }
                     }
                     Item { Layout.preferredHeight: 30 }

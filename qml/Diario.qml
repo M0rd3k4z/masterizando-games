@@ -45,8 +45,9 @@ Item {
             spacing: 16
             ColumnLayout {
                 spacing: 0
+                Layout.fillWidth: true
                 Rotulo { text: "Diário"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                Rotulo { text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true }
+                Rotulo { text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
         }
 
@@ -58,7 +59,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
 
-            Flow {
+            Fileira {
                 id: controles
                 visible: pagina.d.hasAny
                 width: parent.width
@@ -176,7 +177,26 @@ Item {
                             }
                             Capa { id: capaEntrada; x: 60; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 54; raio: 5
                                    url: entrada.modelData.cover; nome: ""; corBase: entrada.modelData.consoleColor || Tema.surface3 }
+                            ColumnLayout {      // no celular: o nome em cima, o resto embaixo
+                                visible: Tema.celular
+                                anchors.left: capaEntrada.right
+                                anchors.leftMargin: 12
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                Rotulo { text: entrada.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
+                                RowLayout {
+                                    spacing: 7
+                                    Icone { nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 16 }
+                                    Rotulo { text: entrada.modelData.what; color: Tema.text2; font.pixelSize: Tema.px(13) }
+                                    Rotulo { visible: entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
+                                    Etiqueta2 { pequena: true; texto: entrada.modelData.console; fundo: entrada.modelData.consoleColor || Tema.surface3
+                                                tinta: app.inkOn(entrada.modelData.consoleColor) }
+                                    Nota { visible: entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; comNome: false }
+                                }
+                            }
                             RowLayout {
+                                visible: !Tema.celular
                                 anchors.left: capaEntrada.right
                                 anchors.leftMargin: 16
                                 anchors.right: parent.right

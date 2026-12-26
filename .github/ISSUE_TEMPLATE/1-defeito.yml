@@ -36,7 +36,7 @@ body:
     attributes:
       label: Versão do Masterizando Games
       description: Está em Ajustes › O aplicativo › Sobre.
-      placeholder: "Ex.: 1.5"
+      placeholder: "Ex.: 1.6"
     validations:
       required: true
   - type: dropdown
@@ -45,8 +45,8 @@ body:
       label: Como você instalou?
       options:
         - Linux, AppImage
-        - Linux, Flatpak
         - Windows, instalador
+        - Android
         - Pelo código
         - Não sei
     validations:

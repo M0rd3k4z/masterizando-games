@@ -1,3 +1,15 @@
+# Novidades do Masterizando Games 1.6
+
+- **Masterizando Games para Android 10 ou mais novo.** As mesmas telas, arrumadas para o celular: menu no rodapé, botões
+  maiores e tudo ao alcance do dedo, nas caras Retrô e Futurista.
+- **Leve os seus jogos no bolso:** a cópia de segurança (.zip) feita no computador abre no celular, e a do celular abre no
+  computador.
+- **O cronômetro continua contando** com a tela do celular apagada ou o aplicativo fechado.
+- **Nenhuma permissão:** nem a de internet. O próprio Android impede o aplicativo de usar a rede.
+- **No computador, nada muda nas telas.** Conserto: a imagem da Retrospectiva não falha mais quando o ano tem muitos jogos.
+- **O Flatpak saiu.** No Linux, use o AppImage. Quem tinha o Flatpak não perde nada: os dois usam a mesma biblioteca de
+  jogos, então é só remover um e abrir o outro.
+
 # Novidades do Masterizando Games 1.5
 
 - **Nome novo: Masterizando Games.** O Zerei continua o mesmo aplicativo, com os mesmos jogos e as mesmas cópias de

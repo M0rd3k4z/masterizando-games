@@ -46,9 +46,12 @@ class Copias:
                 except OSError:
                     pass
         if remember:
-            self.set_setting("last_zip_backup", datetime.now().isoformat(timespec="seconds"))
+            self.remember_backup()
         return {"path": str(dest), "games": info.get("games", 0), "covers": info.get("covers", 0),
                 "missing": info.get("missing", 0)}
+
+    def remember_backup(self) -> None:
+        self.set_setting("last_zip_backup", datetime.now().isoformat(timespec="seconds"))
 
     def set_auto_backup(self, folder=None, enabled=None) -> None:
         with self.db() as db:

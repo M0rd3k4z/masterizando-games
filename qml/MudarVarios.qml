@@ -10,7 +10,7 @@ Janela {
     property string situacao: ""
     readonly property string quantos: ids.length + (ids.length === 1 ? " jogo" : " jogos")
     readonly property bool temData: ["playing", "played", "dropped"].indexOf(situacao) >= 0
-    readonly property bool temMudanca: situacao !== "" || console_.text.trim() !== "" || genero.text.trim() !== ""
+    readonly property bool temMudanca: situacao !== "" || console_.escrito.trim() !== "" || genero.escrito.trim() !== ""
     titulo: "Mudar " + quantos
     subtitulo: "Preencha só o que quer mudar. O que ficar vazio continua como está em cada jogo."
     largura: 620
@@ -62,9 +62,9 @@ Janela {
                 nomeLeitor: "Subgênero"
                 Layout.fillWidth: true
                 maximumLength: 60
-                enabled: genero.text.trim() !== ""
+                enabled: genero.escrito.trim() !== ""
                 placeholderText: enabled ? "Escolha ou escreva" : "Escolha o gênero antes"
-                opcoes: (m.listas.types && m.listas.types[genero.text.trim()]) || []
+                opcoes: (m.listas.types && m.listas.types[genero.escrito.trim()]) || []
             }
         }
     }
