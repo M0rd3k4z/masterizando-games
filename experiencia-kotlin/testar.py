@@ -49,7 +49,29 @@ def achar(texto, tempo=30, inteiro=False):
                 return i
         time.sleep(1)
     foto("nao-achei")
-    raise SystemExit(f"não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:40]}\n" + shell("logcat -d -t 80 AndroidRuntime:E *:S"))
+    raise SystemExit(f"não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:40]}\n" + queda())
+
+
+def queda():
+    return "Quedas: " + (shell("logcat -b crash -d")[-3000:] or "nenhuma")
+
+
+def escolher(nome):
+    """Na janela de arquivos do Android, que às vezes perde o primeiro toque ou ainda não achou os arquivos novos."""
+    tocar("Escolher a cópia")
+    for tentativa in range(4):
+        aqui = [i for i in itens() if i[0] == nome]
+        if aqui:
+            shell(f"input tap {aqui[0][1]} {aqui[0][2]}")
+            time.sleep(3)
+            if not any(i[0] == nome for i in itens()):
+                return
+        elif tentativa == 2:
+            tocar("Show roots")
+            tocar("Downloads", inteiro=True)
+        else:
+            time.sleep(3)
+    achar(nome)
 
 
 def tocar(texto, **o):
@@ -71,7 +93,7 @@ import amostras, servico
 def png(n):
     def b(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     linhas = b''.join(b'\\0' + b''.join(bytes([(x * 3 + n * 40) % 256, (y + n * 17) % 256, 90]) for x in range(300)) for y in range(450))
-    return b'\\x89PNG\\r\\n\\x1a\\n' + b(b'IHDR', struct.pack('>IIBBBBB', 300, 450, 8, 2, 0, 0, 0)) + b(b'IDAT', zlib.compress(linhas, 1)) + b(b'IEND', b'')
+    return b'\\x89PNG\\r\\n\\x1a\\n' + b(b'IHDR', struct.pack('>IIBBBBB', 300, 450, 8, 2, 0, 0, 0)) + b(b'IDAT', zlib.compress(linhas, 6)) + b(b'IEND', b'')
 modelos = [png(n) for n in range(12)]
 s = servico.Servico(sys.argv[2] + '/pc')
 for n in range(166):
@@ -95,13 +117,12 @@ subprocess.run([ADB, "push", pasta + "/outra-coisa.zip", "/sdcard/Download/"], c
 for f in ("copia-inventada", "outra-coisa"):
     shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}.zip")
 conferir("android.permission.INTERNET" not in shell(f"dumpsys package {ID}"), "não pede internet")
+time.sleep(15)                 # depois de instalar, o Android ainda refaz a tela dos aplicativos
 print(shell(f"am start -W -n {ID}/mg.Tela | grep -E 'TotalTime'"))
 foto("1-boas-vindas")
-tocar("Escolher a cópia")
-tocar("outra-coisa.zip")
+escolher("outra-coisa.zip")
 conferir(bool(achar("não é uma cópia de segurança")), "arquivo errado é recusado com explicação")
-tocar("Escolher a cópia")
-tocar("copia-inventada.zip")
+escolher("copia-inventada.zip")
 conferir(bool(achar("166 jogos")), "os 166 jogos chegaram")
 time.sleep(2)
 foto("2-biblioteca")
@@ -132,6 +153,6 @@ conferir(bool(achar("1 de 166 jogos")), "voltar leva à Biblioteca")
 shell(f"am force-stop {ID}")
 shell(f"am start -W -n {ID}/mg.Tela")
 conferir(bool(achar("166 jogos")), "os jogos continuam ao reabrir")
-conferir("FATAL" not in shell("logcat -d AndroidRuntime:E *:S"), "nenhuma queda")
+conferir(ID not in queda(), "nenhuma queda")
 print("Tudo certo" if not problemas else f"Problemas: {problemas}")
 sys.exit(bool(problemas))
