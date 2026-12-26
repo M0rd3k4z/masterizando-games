@@ -23,7 +23,7 @@ Caixa {
         id: linhaRelogio
         anchors.centerIn: parent
         spacing: 6
-        Rectangle { width: 7; height: 7; radius: 4; color: app.stopwatch.running ? Tema.accent : Tema.muted; Layout.rightMargin: 4 }
+        Rectangle { width: 7; height: 7; radius: 4; color: app.stopwatch.running ? Tema.agora : Tema.muted; Layout.rightMargin: 4 }
         Rotulo {
             id: horaRelogio
             text: app.stopwatchText

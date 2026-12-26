@@ -113,6 +113,7 @@ def build_ui(app, svc):
     bridge.uiChanged.connect(repaint_widgets)
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icone", ponte.IconProvider())
+    engine.addImageProvider("linhas", ponte.LinesProvider())
     engine.addImageProvider("moldura", ponte.FrameProvider())
     engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir))
     engine.rootContext().setContextProperty("app", bridge)

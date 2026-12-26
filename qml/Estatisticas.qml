@@ -41,12 +41,12 @@ Item {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
-                    Rotulo { visible: Tema.mais; text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
+                    Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
+                    Rotulo { visible: false; text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
                 }
                 Botao {
                     compacto: true; tipo: "contorno"; icone: "sparkles"; text: "Retrospectiva " + pagina.s.year
-                    visible: pagina.s.hasData && app.retrospectiveSeason && Tema.mais
+                    visible: pagina.s.hasData && app.retrospectiveSeason
                     dica: "Ver como foi o ano"
                     onClicked: Nav.go("retro", {})
                 }
@@ -98,14 +98,13 @@ Item {
                     Painel {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        Layout.maximumWidth: Tema.mais ? 100000 : 620
                         Layout.alignment: Qt.AlignTop
                         titulo: "Notas que você deu"
                         icone: "star"
                         Rotulo { visible: !pagina.s.scored; fraco: true; text: "Nenhum jogo com nota ainda." }
                         Histograma { visible: pagina.s.scored > 0; Layout.fillWidth: true; Layout.preferredHeight: 170; barras: pagina.s.scores }
                         Flow {
-                            visible: pagina.s.scored > 0 && Tema.mais
+                            visible: false
                             Layout.fillWidth: true
                             spacing: 6
                             Repeater {
@@ -125,7 +124,6 @@ Item {
                         }
                     }
                     Painel {
-                        visible: Tema.mais
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.alignment: Qt.AlignTop

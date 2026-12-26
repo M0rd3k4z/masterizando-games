@@ -13,6 +13,7 @@ Caixa {
     property color corIcone: Tema.accent
     implicitWidth: 200
     implicitHeight: 114
+    HoverHandler { id: sobreNumero }
     radius: Tema.raioG
     color: "transparent"
     border.width: 0
@@ -34,6 +35,6 @@ Caixa {
             color: n.dourado ? Tema.goldText : Tema.text
             Layout.fillWidth: true
         }
-        Rotulo { visible: Tema.mais; text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
+        Rotulo { opacity: sobreNumero.hovered ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
     }
 }

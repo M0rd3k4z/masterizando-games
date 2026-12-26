@@ -93,11 +93,13 @@ Item {
                                 color: index < m.ano.finished ? Tema.accent : "#000000"; border.width: index < m.ano.finished ? 0 : 1; border.color: "#6e6960" }
                 }
             }
-            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: 2}
+            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: 2 ; Clique { nome: "Mudar a meta"; enabled: m.ano.goal > 0; onClicked: m.mudarMeta() } HoverHandler { id: sobreMeta }
+                     Loader { active: sobreMeta.hovered && m.ano.goal > 0; sourceComponent: Component { Dica { parent: sobreMeta.parent; visible: true; text: m.faltam + ". Clique para mudar a meta" } } } }
+            Botao { visible: app.retrospectiveSeason && m.ano.goal > 0; Layout.row: 0; Layout.column: 3; compacto: true; tipo: "fantasma"; text: "Retrospectiva"; dica: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
             Item { visible: m.ano.goal <= 0; Layout.fillWidth: true; Layout.row: 0; Layout.column: 3}
         }
         Linha {
-            visible: Tema.mais || m.ano.goal <= 0
+            visible: m.ano.goal <= 0
             Layout.fillWidth: true
             spacing: 8
             Rotulo { Layout.fillWidth: true; wrapMode: Text.NoWrap; fraco: true; text: m.faltam + (m.detalhes ? ". " + m.detalhes + "." : ".") }

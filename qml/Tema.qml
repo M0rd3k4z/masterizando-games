@@ -7,12 +7,11 @@ QtObject {
     id: t
     // definidos pela janela (Main.qml) a partir dos Ajustes
     property string cara: "retro"
-    property bool mais: false       // o botão "Mais" do topo: mostra o que a tela deixa de lado
     property string capas: "m"
     property real larguraJanela: 1320
     readonly property bool retro: true      // só no teste: a Futurista fica de fora
 
-    readonly property var paletaRetro: ({ bg: "#000000", bgDeep: "#000000", surface: "#050505", surface2: "#0f0e0d", surface3: "#2b2926", line: "#2b2926", line2: "#5a5650", text: "#f4efe4", text2: "#d6d0c2", muted: "#9b958a", faint: "#8d877c", apagado: "#5a5650" })
+    readonly property var paletaRetro: ({ bg: "#000000", bgDeep: "#000000", surface: "#050505", surface2: "#0f0e0d", surface3: "#2b2926", line: "#2b2926", line2: "#5a5650", text: "#f4efe4", text2: "#e2dccf", muted: "#b8b2a6", faint: "#a8a296", apagado: "#5a5650" })
     readonly property var paletaFuturista: ({ bg: "#0b0a0d", bgDeep: "#060508", surface: "#160e13", surface2: "#23131b", surface3: "#3b1b26",
         line: "#4d2230", line2: "#a0324a", text: "#f6f2e4", text2: "#dfd0cc", muted: "#e08f9b", faint: "#cf8b97", apagado: "#7c4c57" })
     readonly property var p: retro ? paletaRetro : paletaFuturista
@@ -32,23 +31,26 @@ QtObject {
     readonly property color faint: p.faint
     readonly property color apagado: p.apagado      // só para o que está desligado
     // destaque e avisos
-    readonly property color accent: retro ? "#ff7a66" : "#fcee0a"
+    readonly property color accent: retro ? "#f4efe4" : "#fcee0a"
+    // o coral é só para o que está acontecendo agora: o jogo em andamento, o cronômetro e o botão que cuida dele
+    readonly property color agora: "#ff7a66"
+    readonly property color agoraInk: "#1c0805"
     readonly property color accentStrong: Qt.lighter(accent, retro ? 1.12 : 1.3)
-    readonly property color accentInk: retro ? "#1c0805" : "#0b0a0d"
+    readonly property color accentInk: retro ? "#000000" : "#0b0a0d"
     readonly property color accentSoft: alfa(accent, .14)
     readonly property color titulo: retro ? "#f4efe4" : "#ff4a66"        // títulos das seções
     readonly property color principal: retro ? "#f4efe4" : "#fcee0a"      // o botão mais importante da tela
     readonly property color principalInk: retro ? "#000000" : "#0b0a0d"
-    readonly property color dado: retro ? "#ff7a66" : "#3df2e4"           // números e barras de progresso
-    readonly property color danger: retro ? "#ff7a66" : "#ff5c75"
+    readonly property color dado: retro ? "#f4efe4" : "#3df2e4"           // números e barras de progresso
+    readonly property color danger: retro ? "#e5677a" : "#ff5c75"
     readonly property color dangerSoft: alfa(danger, .14)
     readonly property color ok: retro ? "#f4efe4" : "#3df2e4"
-    readonly property color warn: retro ? "#ff7a66" : "#ffb02e"
+    readonly property color warn: retro ? "#e3bd76" : "#ffb02e"
     // dourado do 100%
-    readonly property color goldHi: "#ff7a66"
+    readonly property color goldHi: "#f4efe4"
     readonly property color gold: "#000000"
     readonly property color goldLo: "#c98f2a"
-    readonly property color goldInk: "#ff7a66"
+    readonly property color goldInk: "#f4efe4"
     readonly property color goldText: "#f4efe4"
     // ícone de nota
     readonly property color star: "#f4efe4"
@@ -78,12 +80,13 @@ QtObject {
         return alfa(accent, [0, .28, .5, .75, 1][Math.min(nivel, 4)])
     }
 
+    readonly property int fino: Font.Light      // nomes grandes
     // tipografia: as letras das duas caras são menores que o normal, por isso os tamanhos passam por px()
     readonly property string fonte: retro ? "Adwaita Sans" : "Rajdhani"
     readonly property string fonteTitulo: retro ? "Adwaita Sans" : "Oxanium"
     readonly property var eixosTitulo: retro ? ({}) : ({ "wght": 800 })
     function px(n) {
-        if (retro) return Math.round(n * (n >= 20 ? 1 : 1.02))
+        if (retro) return Math.round(n * (n >= 20 ? 1.02 : 1.1))
         return Math.round(n * (n >= 20 ? 1 : 1.16))
     }
     // a letra de pixel só tem um peso; engrossar por conta própria borra os quadradinhos

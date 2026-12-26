@@ -6,6 +6,7 @@ devolve {"error": "mensagem"} em vez de levantar exceção, para a tela mostrar 
 """
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -15,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
-from PySide6.QtGui import QBrush, QColor, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QGuiApplication, QImage, QImageReader, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
@@ -166,6 +167,88 @@ class FrameProvider(QQuickImageProvider):
             size.setWidth(width)
             size.setHeight(height)
         return out
+
+
+class LinesProvider(QQuickImageProvider):
+    """image://linhas/onda/<valores> e image://linhas/roda/<valores>/<hoje> -> as linhas brancas, desenhadas com o que se jogou.
+
+    <valores> são números inteiros separados por "-": um por semana na onda, um por dia na roda.
+    """
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, ident, size, requested):
+        kind, values, *rest = ident.split("/")
+        values = [int(v) for v in values.split("-") if v.isdigit()] or [0]
+        width, height = max(8, requested.width()), max(8, requested.height())
+        out = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+        out.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(out)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if kind == "onda":
+            self._wave(painter, values, width, height)
+        else:
+            self._wheel(painter, values, width, height, int(rest[0]) if rest else -1)
+        painter.end()
+        if size is not None:
+            size.setWidth(width)
+            size.setHeight(height)
+        return out
+
+    @staticmethod
+    def _wave(painter, values, width, height, lines=15):
+        # A altura é a diferença entre as semanas: quem tem um jogo de meses joga um pouco em todas, e sem descontar esse
+        # tanto a onda virava um degrau.
+        low, high = min(values), max(values)
+        levels = [(.12 if v else 0) + .88 * (v - low) / (high - low) if high > low else (.5 if high else 0) for v in values]
+        spread, step = len(values) + 6, 3 * height / 300
+
+        def smooth(place, sigma):
+            total = weight = 0
+            for i in range(int(place - 3 * sigma) - 1, int(place + 3 * sigma) + 2):
+                near = math.exp(-((place - i) / sigma) ** 2)
+                weight += near
+                total += near * levels[i] if 0 <= i < len(levels) else 0
+            return total / weight
+
+        peak = max(max(smooth(n / 2, 1.15) for n in range(2 * len(levels))), .001) if high else 1
+        for line in range(lines):
+            t = line / (lines - 1)
+            sigma = 1.15 + 1.5 * t
+            path = QPainterPath()
+            x = 0.0
+            while x <= width + step:
+                rise = smooth(x / width * spread - 3, sigma) / peak
+                y = height * (.86 + .10 * t - .66 * rise * (1 - t) ** 1.35)
+                path.moveTo(x, y) if x == 0 else path.lineTo(x, y)
+                x += step
+            fade = QLinearGradient(0, 0, width, 0)
+            color = QColor("#f4efe4")
+            for stop, alpha in ((0, 0), (.14, .04), (.42, 1), (1, 1)):
+                color.setAlphaF(alpha * (.95 - .80 * t))
+                fade.setColorAt(stop, color)
+            painter.setPen(QPen(QBrush(fade), 1.3 * height / 300))
+            painter.drawPath(path)
+
+    @staticmethod
+    def _wheel(painter, values, width, height, today):
+        side = min(width, height)
+        inner = side * .27
+        played = [v for n, v in enumerate(values) if v and n != today] or [0]
+        low, high = min(played), max(max(played), 1)
+        for day, value in enumerate(values):
+            angle = math.tau * day / len(values) - math.pi / 2
+            extra = max(0, min(1, (value - low) / max(1, high - low)))       # quanto passou do dia mais calmo
+            reach = inner + side * (.03 + .19 * extra ** .55 if value else .008)
+            color = QColor("#ff7a66" if day == today else "#f4efe4")
+            color.setAlphaF(1 if day == today else (.9 if value else .28))
+            pen = QPen(color, side * (.006 if day == today else .0019))
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(pen)
+            reach = max(reach, inner + side * .05) if day == today else reach
+            painter.drawLine(QPointF(width / 2 + inner * math.cos(angle), height / 2 + inner * math.sin(angle)),
+                             QPointF(width / 2 + reach * math.cos(angle), height / 2 + reach * math.sin(angle)))
 
 
 class CoverProvider(QQuickImageProvider):
@@ -419,6 +502,9 @@ class Ponte(QObject):
 
     def run_background_tasks(self):
         """Chamado pelo nativo.py depois que a janela abriu: cópia automática da semana, fora da tela."""
+        if os.environ.get("BACKLOG_TESTE") == "1":      # o teste não faz (nem apaga) cópias na pasta da pessoa
+            return
+
         def work():
             try:
                 done = self.svc.auto_backup_if_due()
@@ -850,6 +936,12 @@ class Ponte(QObject):
     @_safe
     def home(self):
         return self.svc.home()
+
+    @Slot(int, result="QVariant")
+    @_safe
+    def rhythm(self, year):
+        """Quanto se jogou por semana e por dia: o desenho das linhas."""
+        return self.svc.ritmo(year)
 
     @Slot(result="QVariant")
     @_safe

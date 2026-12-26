@@ -48,6 +48,7 @@ Item {
         gravar(e)
     }
 
+    property bool detalhes: false      // as sugestões, quando a pessoa pede
     Component.onCompleted: carregar()
     Connections { target: app; function onDataChanged() { pagina.carregar() } }
     Keys.onEscapePressed: Nav.back()
@@ -69,12 +70,13 @@ Item {
                 Layout.fillWidth: true
                 Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
                 Item { Layout.fillWidth: true }
+                Botao { tipo: pagina.detalhes ? "ativo" : "fantasma"; text: "Sugestões"; dica: "Os jogos de nota mais alta que ainda não estão aqui"; onClicked: pagina.detalhes = !pagina.detalhes }
             }
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
-                Rotulo { visible: Tema.mais; text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
+                Rotulo { visible: false; text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
 
             GridLayout {
@@ -197,7 +199,7 @@ Item {
                                 anchors.top: nomeVaga.bottom
                                 anchors.topMargin: 1
                                 width: parent.width
-                                visible: vaga.ocupada && Tema.mais
+                                visible: vaga.ocupada && sobreVaga.hovered
                                 fraco: true
                                 font.pixelSize: Tema.px(12)
                                 text: vaga.ocupada ? [vaga.modelData.console, vaga.modelData.score ? "nota " + vaga.modelData.score : ""].filter(function(x) { return !!x }).join(", ") : ""
@@ -207,7 +209,7 @@ Item {
                 }
 
                 Painel {
-                    visible: Tema.mais
+                    visible: pagina.detalhes
                     Layout.preferredWidth: pagina.larga ? 310 : -1
                     Layout.maximumWidth: pagina.larga ? 310 : 100000
                     Layout.fillWidth: !pagina.larga

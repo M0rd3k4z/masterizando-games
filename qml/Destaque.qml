@@ -1,199 +1,138 @@
 import QtQuick
 import QtQuick.Layouts
 
-// O jogo do momento, no topo do Início. No retrô, uma cena em pixel art com o jogo na TV; no futurista,
-// a arte da capa com falhas de sinal. Sem jogo em andamento, convida a escolher um.
+// O jogo do momento, no topo do Início: capa, tempo e os botões do cronômetro. Embaixo, os outros que estão em
+// andamento: um clique na capinha troca o jogo, e o triângulo já liga o cronômetro. Ao fundo, a onda das últimas semanas.
 Item {
     id: d
     property var jogo: null
     property var acoes: null                    // janela de ações rápidas
-    property real sobra: 0                      // no retrô a cena passa das margens da página
+    property real sobra: 0                      // a onda vai até a borda da janela
+    property var outros: []
+    property var ritmo: ({})                    // app.rhythm(): horas por semana
+    signal trocar(int id)
+    // aqui, e não na capinha: trocar o jogo refaz a fila, e a capinha tocada deixa de existir no meio do caminho
+    function ligar(id) { trocar(id); Nav.showError(app.startStopwatch(id)) }
     readonly property bool temJogo: !!jogo && !!jogo.id
     readonly property bool meu: temJogo && app.stopwatch.active && app.stopwatch.gameId === jogo.id
     readonly property bool contando: meu && app.stopwatch.running
-    property int hora: new Date().getHours()
-    readonly property bool noite: hora >= 19 || hora < 6
-    readonly property int u: 4 // pontos da tela para cada ponto do desenho
-    readonly property int alturaCena: 104 * u
-    implicitHeight: 480
+    readonly property var semanas: ritmo.semanas || []
+    implicitHeight: 344
 
-    // ---------------- Retrô: a cena ----------------
-    Loader {
-        active: Tema.retro
-        x: -d.sobra
-        width: d.width + 2 * d.sobra
-        height: d.height
-        sourceComponent: Component {
-            Item {
-                id: cena
-                clip: true
-                component Ponto: Image { smooth: false; width: implicitWidth * d.u; height: implicitHeight * d.u }
-                readonly property string pasta: "../recursos/caras/retro-"
-                readonly property real xTv: width - d.sobra - 60 * 4 - Math.max(0, Math.min(120, (d.width - 1000) / 2))
-                Image { source: "../recursos/caras/linhas-home.png"; x: cena.width - width; width: Math.max(1480, cena.width); height: 480; mipmap: true; opacity: d.width < 1000 ? .3 : 1 }
-            }
+    // ---------------- A onda: o ponto mais alto é a semana em que mais se jogou ----------------
+    Item {
+        id: onda
+        anchors.right: parent.right
+        anchors.rightMargin: -d.sobra
+        y: 6
+        width: Math.max(d.width * .5, (d.width + 2 * d.sobra) * .6)
+        height: 300
+        opacity: d.width < 1000 ? .25 : 1
+        Image {
+            anchors.fill: parent
+            source: d.semanas.length ? "image://linhas/onda/" + d.semanas.join("-") : ""
+            sourceSize: Qt.size(Math.round(width), height)
+        }
+        HoverHandler { id: sobreOnda; enabled: d.width >= 1000 }
+        readonly property int semana: {
+            if (!sobreOnda.hovered || !d.semanas.length) return -1
+            var p = Math.round(sobreOnda.point.position.x / width * (d.semanas.length + 6) - 3)
+            return p >= 0 && p < d.semanas.length && sobreOnda.point.position.x > width * .16 ? p : -1
+        }
+        Rectangle { visible: onda.semana >= 0; x: (onda.semana + 3) / (d.semanas.length + 6) * onda.width; y: 34; width: 1; height: onda.height - 40; color: "#6e6960" }
+        Rotulo {
+            visible: onda.semana >= 0
+            readonly property real horas: visible ? d.semanas[onda.semana] / 10 : 0
+            x: Math.max(0, Math.min(onda.width - width - 20, (onda.semana + 3) / (d.semanas.length + 6) * onda.width - width / 2))
+            y: 8
+            text: visible ? d.ritmo.faixas[onda.semana] + ", " + (horas >= 1 ? Math.round(horas) + "h" : (horas > 0 ? "menos de 1h" : "nada")) : ""
+            font.pixelSize: 14
         }
     }
 
-    // ---------------- Futurista: a arte ----------------
-    Loader {
-        active: !Tema.retro
-        anchors.fill: parent
-        sourceComponent: Component {
-            Caixa {
-                id: quadro
-                radius: 18
-                corte: 42
-                color: Tema.surface
-                border.width: 2
-                border.color: "#ff2a4d"
+    Capa {
+        id: capa
+        visible: d.temJogo
+        y: 38
+        width: 172; height: 258; raio: 10
+        url: d.temJogo ? d.jogo.cover : ""
+        nome: d.temJogo ? d.jogo.name : ""
+        Clique { nome: d.temJogo ? "Abrir " + d.jogo.name : ""; onClicked: Nav.openGame(d.jogo.id) }
+    }
+    ColumnLayout {
+        x: d.temJogo ? 204 : 0
+        y: d.temJogo ? 34 : 96
+        width: Math.min(d.width - x, d.width < 1000 ? 560 : d.width * .40)
+        spacing: 6
+        Rotulo { visible: d.temJogo; text: d.temJogo ? (d.contando ? "Jogando agora" : "Em andamento") + (d.jogo.console ? ", " + d.jogo.console : "") : ""; fraco: true; font.pixelSize: 15 }
+        Rotulo {
+            id: nome
+            objectName: "nomeDoDestaque"
+            Layout.fillWidth: true
+            text: d.temJogo ? d.jogo.name : "Nada em andamento"
+            font.pixelSize: text.length > 24 ? 28 : 42
+            font.weight: Tema.fino
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            Clique { nome: d.temJogo ? "Abrir " + d.jogo.name : ""; enabled: d.temJogo; onClicked: Nav.openGame(d.jogo.id) }
+        }
+        Rotulo { visible: !d.temJogo; Layout.fillWidth: true; Layout.maximumWidth: 420; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2; text: "Comece um jogo dos próximos ou deixe o sorteio escolher." }
+        Rotulo {
+            visible: d.temJogo
+            text: d.meu ? app.stopwatchText : (d.temJogo && d.jogo.playtime ? d.jogo.playtime : "0h")
+            color: d.contando ? Tema.agora : Tema.text
+            font.family: "Jersey 10"
+            font.pixelSize: 76
+            lineHeight: .82
+        }
+        Rectangle {
+            visible: d.temJogo && d.jogo.progress >= 0
+            Layout.preferredWidth: 300
+            Layout.preferredHeight: 2
+            Layout.bottomMargin: 4
+            color: Tema.surface3
+            Rectangle { width: parent.width * Math.min(100, d.temJogo ? d.jogo.progress : 0) / 100; height: 2; color: Tema.text }
+            HoverHandler { id: sobreTempo; margin: 8 }
+            Loader { active: sobreTempo.hovered; sourceComponent: Component { Dica { parent: sobreTempo.parent; visible: true; text: d.jogo.progress + "% de " + d.jogo.estimate.replace("≈ ", "") + ", " + d.jogo.remaining } } }
+        }
+        RowLayout {
+            Layout.topMargin: 2
+            spacing: 8
+            Cronometro { visible: d.temJogo; jogoId: d.temJogo ? d.jogo.id : 0; compacto: false; destaque: true; semAnotar: true }
+            Botao { visible: d.temJogo && !d.meu; icone: "flag"; text: "Zerei!"; onClicked: Nav.askFinish(d.jogo.id) }
+            Botao { visible: d.temJogo; tipo: "fantasma"; icone: "ellipsis"; dica: "Anotar tempo e outras ações"; onClicked: d.acoes.abrir(d.jogo, this) }
+            Botao { visible: !d.temJogo; tipo: "primario"; text: "O que jogar agora"; icone: "dices"; onClicked: Nav.askSuggest() }
+        }
+        // ---------------- Os outros em andamento ----------------
+        Row {
+            visible: d.outros.length > 0
+            Layout.topMargin: 8
+            spacing: 10
+            Repeater {
+                model: d.outros.slice(0, 7)
                 Item {
-                    id: arte
-                    visible: d.temJogo && !!d.jogo.cover
-                    readonly property string arquivo: visible ? d.jogo.cover.split("/").pop() : ""
-                    anchors.right: parent.right; anchors.rightMargin: 2
-                    y: 2
-                    width: Math.round(Math.min(520, quadro.width * .56)); height: quadro.height - 4
-                    Image {
-                        id: grande
-                        anchors.fill: parent
-                        source: arte.arquivo ? "image://capa/" + (40 / arte.width).toFixed(5) + "/0/" + arte.arquivo : ""
-                        sourceSize: Qt.size(arte.width, arte.height)
-                    }
-                    // falhas de sinal: três faixas da mesma arte fora do lugar
-                    Repeater {
-                        model: [{ y: .24, h: 14, x: -16, cor: "#3df2e4" }, { y: .62, h: 20, x: -30, cor: "#ff2a4d" }, { y: .70, h: 5, x: -24, cor: "#3df2e4" }]
-                        Item {
-                            id: falha
-                            required property var modelData
-                            y: Math.round(arte.height * modelData.y); width: arte.width; height: modelData.h
-                            clip: true
-                            Image { x: falha.modelData.x; y: -falha.y; width: arte.width; height: arte.height; source: grande.source; sourceSize: grande.sourceSize }
-                            Rectangle { anchors.fill: parent; color: falha.modelData.cor; opacity: .38 }
-                        }
-                    }
-                    Image { anchors.fill: parent; anchors.bottomMargin: 42; fillMode: Image.Tile; source: "../recursos/caras/futurista-linhas.png"; opacity: .2; smooth: false }
+                    id: outro
+                    required property var modelData
+                    objectName: "outroJogo"
+                    width: 46; height: 69
+                    opacity: sobreOutro.hovered || clique.activeFocus ? 1 : .62
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                    HoverHandler { id: sobreOutro }
+                    Capa { anchors.fill: parent; raio: 4; url: outro.modelData.cover; nome: ""; corBase: outro.modelData.consoleColor || Tema.surface3 }
+                    Clique { id: clique; nome: "Trocar para " + outro.modelData.name; onClicked: d.trocar(outro.modelData.id) }
                     Rectangle {
-                        anchors.fill: parent
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: Tema.surface }
-                            GradientStop { position: .16; color: Tema.alfa(Tema.surface, .86) }
-                            GradientStop { position: .55; color: Tema.alfa(Tema.surface, 0) }
-                        }
+                        objectName: "ligarOutro"
+                        visible: sobreOutro.hovered
+                        anchors.centerIn: parent
+                        width: 32; height: 32; radius: 16
+                        color: Tema.agora
+                        Icone { anchors.centerIn: parent; nome: "play"; cor: Tema.agoraInk; tamanho: 15 }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.ligar(outro.modelData.id) }
                     }
+                    Loader { active: sobreOutro.hovered; sourceComponent: Component { Dica { parent: outro; visible: true; text: outro.modelData.name } } }
                 }
             }
-        }
-    }
-
-    // ---------------- O que se lê e se clica, igual nas duas ----------------
-    Caixa {
-        id: quadroTexto
-        x: Tema.retro ? 3 : 0
-        y: 54
-        width: Math.min(640, d.width)
-        height: 372
-        radius: 18
-        color: "transparent"
-        border.width: 0
-        border.color: Tema.text
-        Capa { visible: d.temJogo; x: 4; anchors.verticalCenter: parent.verticalCenter; width: 178; height: 267; raio: 10; url: d.temJogo ? d.jogo.cover : ""; nome: d.temJogo ? d.jogo.name : "" }
-        ColumnLayout {
-            id: coisas
-            anchors.left: parent.left
-            anchors.leftMargin: d.temJogo ? 214 : 4
-            anchors.verticalCenter: parent.verticalCenter
-            width: Tema.retro ? parent.width - 230 : Math.min(parent.width - 56, 620)
-            spacing: Tema.retro ? 6 : 10
-            Caixa {
-                visible: d.temJogo
-                Layout.preferredWidth: etiqueta.implicitWidth + (Tema.retro ? 0 : 24)
-                Layout.preferredHeight: etiqueta.implicitHeight + (Tema.retro ? 0 : 6)
-                color: Tema.retro ? "transparent" : "#ff2a4d"
-                radius: 8
-                Rotulo {
-                    id: etiqueta
-                    anchors.centerIn: parent
-                    text: d.temJogo ? "Jogando agora" + (d.jogo.console ? ", " + d.jogo.console : "") : ""
-                    color: Tema.muted
-                    font.weight: Tema.peso(Font.Bold)
-                }
-            }
-            Item {
-                Layout.fillWidth: true
-                Layout.maximumWidth: Tema.retro ? 10000 : Math.max(300, d.width * .56)
-                implicitHeight: nome.implicitHeight
-                Repeater {      // sombra colorida das letras do futurista
-                    model: Tema.retro ? [] : [{ x: 2, cor: "#ff2a4d" }, { x: -2, cor: "#3df2e4" }]
-                    Text { required property var modelData; x: modelData.x; width: nome.width; text: nome.text; font: nome.font; color: modelData.cor; opacity: .75
-                           wrapMode: nome.wrapMode; maximumLineCount: nome.maximumLineCount; elide: nome.elide; lineHeight: nome.lineHeight; textFormat: Text.PlainText }
-                }
-                Rotulo {
-                    id: nome
-                    objectName: "nomeDoDestaque"
-                    width: parent.width
-                    text: d.temJogo ? d.jogo.name : "Nada em andamento"
-                    titulo: Tema.retro
-                    font.pixelSize: 48
-                    font.weight: Font.Light
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    lineHeight: 1
-                }
-                Clique { nome: d.temJogo ? "Abrir " + d.jogo.name : ""; enabled: d.temJogo; onClicked: Nav.openGame(d.jogo.id) }
-            }
-            Rotulo {
-                visible: !d.temJogo
-                Layout.fillWidth: true
-                Layout.maximumWidth: 520
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                color: Tema.text2
-                text: "Comece um jogo dos próximos ou deixe o sorteio escolher."
-            }
-            Rotulo {
-                visible: d.temJogo
-                text: d.meu ? app.stopwatchText : (d.temJogo && d.jogo.playtime ? d.jogo.playtime : "0h")
-                font.family: "Jersey 10"
-                color: d.meu && !d.contando ? Tema.muted : (Tema.retro ? Tema.accent : Tema.accent)
-                font.pixelSize: 104
-                font.weight: Tema.peso(Font.ExtraBold)
-                font.features: ({ "tnum": 1 })
-                lineHeight: Tema.retro ? .78 : 1
-            }
-            Linha {
-                visible: d.temJogo
-                Layout.fillWidth: true
-                spacing: 14
-                Rectangle {
-                    visible: d.temJogo && d.jogo.progress >= 0
-                    Layout.preferredWidth: Tema.mais ? 140 : 330
-                    Layout.fillWidth: false
-                    Layout.preferredHeight: 2
-                    color: Tema.surface3
-                    Rectangle { width: parent.width * Math.min(100, d.temJogo ? d.jogo.progress : 0) / 100; height: parent.height; color: Tema.dado }
-                }
-                Rotulo {
-                    visible: Tema.mais
-                    Layout.fillWidth: true
-                    color: Tema.retro ? Tema.muted : Tema.dado
-                    text: {
-                        if (!d.temJogo) return ""
-                        if (d.jogo.progress >= 0) return (d.meu ? d.jogo.playtime + " de " : "de ") + d.jogo.estimate.replace("≈ ", "") + ", " + d.jogo.remaining
-                        if (d.meu && d.jogo.playtime) return "Já tinha " + d.jogo.playtime + " de jogo"
-                        return d.jogo.sinceAgo || d.jogo.remaining || ""
-                    }
-                }
-            }
-            RowLayout {
-                Layout.topMargin: 8
-                spacing: 8
-                Cronometro { visible: d.temJogo; jogoId: d.temJogo ? d.jogo.id : 0; compacto: false; destaque: true; semAnotar: false }
-                Botao { visible: d.temJogo && !d.meu; icone: "flag"; text: "Zerei!"; onClicked: Nav.askFinish(d.jogo.id) }
-                Botao { visible: d.temJogo && Tema.mais; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: d.acoes.abrir(d.jogo, this) }
-                Botao { visible: !d.temJogo; tipo: "primario"; text: "O que jogar agora"; icone: "dices"; onClicked: Nav.askSuggest() }
-            }
+            Botao { visible: d.outros.length > 7; anchors.verticalCenter: parent.verticalCenter; tipo: "fantasma"; compacto: true; text: "mais " + (d.outros.length - 7); onClicked: Nav.openLibrary({ status: "playing" }) }
         }
     }
 }

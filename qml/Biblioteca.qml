@@ -146,9 +146,9 @@ Item {
                 spacing: 10
                 ColumnLayout {
                     spacing: 0
-                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
+                    Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
                     Rotulo {
-                        visible: Tema.mais
+                        visible: false
                         fraco: true
                         // "34 de 52 jogos" sempre que a aba ou um filtro esconde parte da biblioteca
                         text: (dados.games.length !== dados.total ? dados.games.length + " de " : "")
@@ -157,7 +157,7 @@ Item {
                 }
                 Item { Layout.fillWidth: true }
                 Botao {
-                    visible: pagina.dados.total > 0 && (Tema.mais || pagina.escolhendo)
+                    visible: pagina.dados.total > 0 && (pagina.filtrosAbertos || pagina.escolhendo)
                     text: "Escolher vários"
                     icone: "list-checks"
                     dica: "Mudar a situação, o console ou o gênero de vários jogos de uma vez"
@@ -165,7 +165,7 @@ Item {
                     onClicked: if (pagina.escolhendo) pagina.pararDeEscolher(); else pagina.escolhendo = true
                 }
                 Segmentos {
-                    visible: Tema.mais && pagina.vista === "grid"
+                    visible: pagina.filtrosAbertos && pagina.vista === "grid"
                     compacto: true
                     atual: app.ui.coverSize
                     opcoes: [{ key: "p", label: "P", dica: "Capas pequenas" }, { key: "m", label: "M", dica: "Capas médias" },
@@ -173,11 +173,19 @@ Item {
                     onEscolhido: function(k) { app.setUi("coverSize", k) }
                 }
                 Segmentos {
-                    visible: Tema.mais
+                    visible: pagina.filtrosAbertos
                     compacto: true
                     atual: pagina.vista
                     opcoes: [{ key: "grid", label: "Capas", icon: "layout-grid" }, { key: "table", label: "Tabela", icon: "table-2" }]
                     onEscolhido: function(k) { app.setUi("view", k) }
+                }
+                Botao {
+                    objectName: "abrirFiltros"
+                    tipo: pagina.filtrosAbertos ? "ativo" : "fantasma"
+                    icone: "sliders-horizontal"
+                    dica: "Filtros, ordem e tamanho das capas"
+                    onClicked: pagina.filtrosAbertos = !pagina.filtrosAbertos
+                    Rectangle { visible: pagina.dados.panelCount > 0; anchors { right: parent.right; top: parent.top; margins: 6 } width: 8; height: 8; radius: 4; color: Tema.text }
                 }
             }
 
@@ -217,7 +225,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
-                                visible: Tema.mais; text: abaItem.quantos
+                                visible: abaItem.marcada; text: abaItem.quantos
                                 color: Tema.muted
                                 font.family: Tema.fonte
                                 font.pixelSize: Tema.px(13)
@@ -249,12 +257,13 @@ Item {
 
             // Filtros, etiquetas e ordem
             GridLayout {
-                visible: Tema.mais || pagina.filtrosAbertos || (!!pagina.dados.chips && pagina.dados.chips.length > 0)
+                visible: pagina.filtrosAbertos || (!!pagina.dados.chips && pagina.dados.chips.length > 0)
                 Layout.fillWidth: true
                 columns: 4
                 columnSpacing: 10
                 rowSpacing: 10
                 Botao {
+                    visible: false
                     text: "Filtros"
                     icone: "sliders-horizontal"
                     tipo: pagina.filtrosAbertos ? "ativo" : "secundario"
@@ -416,7 +425,7 @@ Item {
                 readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
                 cellWidth: Math.floor(width / colunas)
                 readonly property int vao: 40
-                cellHeight: Math.round((cellWidth - vao) * 1.5) + 86
+                cellHeight: Math.round((cellWidth - vao) * 1.5) + 66
                 model: pagina.vista === "grid" ? pagina.dados.games : []
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
@@ -444,7 +453,7 @@ Item {
                         height: parent.height - 22
                         y: sobre.hovered ? -3 : 0
                         Behavior on y { NumberAnimation { duration: 120 } }
-                        Rectangle { z: -2; x: -20; y: -8; width: parent.width + 40; height: capa.height + (Tema.mais ? 78 : 50); color: "#000000" }
+                        Rectangle { z: -2; x: -20; y: -8; width: parent.width + 40; height: capa.height + 50; color: "#000000" }
                         Capa {
                             id: capa
                             width: parent.width
@@ -463,9 +472,26 @@ Item {
                                 visible: sobre.hovered || cartao.escolhido || cartao.marcado
                                 opacity: cartao.escolhido ? 1 : .8
                             }
+                            // o que se quer saber de um jogo sem abrir: aparece com o mouse ou com as setas
+                            Rectangle {
+                                visible: opacity > 0
+                                opacity: (sobre.hovered || cartao.escolhido) && !pagina.escolhendo ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 140 } }
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                height: Math.min(parent.height * .62, detalhes.implicitHeight + 64)
+                                gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: .45; color: "#d9000000" } GradientStop { position: 1; color: "#f5000000" } }
+                                Column {
+                                    id: detalhes
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+                                    spacing: 3
+                                    Rotulo { visible: cartao.modelData.score > 0; width: parent.width; text: cartao.modelData.score + "  " + (cartao.modelData.scoreLabel || ""); font.pixelSize: 17; font.weight: Tema.peso(Font.DemiBold) }
+                                    Rotulo { width: parent.width; color: cartao.modelData.status === "playing" ? Tema.agora : Tema.text2; font.pixelSize: 14; text: cartao.modelData.statusLabel + (cartao.modelData.queuePos > 0 ? ", " + cartao.modelData.queuePos + "º nos próximos" : "") }
+                                    Rotulo { visible: text !== ""; width: parent.width; fraco: true; font.pixelSize: 14; text: [cartao.modelData.console, cartao.naFila ? cartao.modelData.estimate : ""].filter(function(x) { return !!x }).join(", ") }
+                                }
+                            }
                             // lugar na fila "Próximos"
                             Caixa {
-                                visible: cartao.modelData.queuePos > 0 && Tema.mais
+                                visible: cartao.modelData.queuePos > 0 && (pagina.aba === "backlog" || pagina.aba === "wishlist") && !sobre.hovered
                                 anchors.left: parent.left
                                 anchors.bottom: parent.bottom
                                 anchors.margins: 8
@@ -521,7 +547,7 @@ Item {
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.clicado(cartao.modelData) }
                         }
                         RowLayout {
-                            visible: Tema.mais
+                            visible: false
                             anchors.top: nomeJogo.bottom
                             anchors.topMargin: 5
                             width: parent.width

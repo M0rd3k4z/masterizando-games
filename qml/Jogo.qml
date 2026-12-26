@@ -13,6 +13,7 @@ Item {
     property var nav: ({})
     property var listas: ({ consoles: [], genres: [], types: {}, completions: [] })
     property var constantes: app.constants()
+    property bool detalhes: false        // histórico, rejogadas e favoritos, quando a pessoa pede
     property bool editando: false        // campos à mostra
     property bool salvo: false
     property bool salvando: false
@@ -170,7 +171,7 @@ Item {
                     Item { Layout.fillWidth: true }
                     Botao { text: ""; tipo: "fantasma"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
                             dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
-                    Rotulo { visible: pagina.nav.total > 0 && Tema.mais; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
+                    Rotulo { visible: false; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
                     Botao { text: ""; tipo: "fantasma"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
                             dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
                 }
@@ -236,7 +237,7 @@ Item {
                                 text: pagina.jogo.name || ""
                                 titulo: true
                                 font.pixelSize: 48
-                                font.weight: Font.Light
+                                font.weight: Tema.fino
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
@@ -306,7 +307,7 @@ Item {
                             }
                         }
                         Flow {
-                            visible: Tema.mais || pagina.editando || pagina.jogo.status !== "playing"
+                            visible: pagina.editando || pagina.jogo.status !== "playing"
                             Layout.fillWidth: true
                             spacing: 10
                             Caixa {
@@ -402,7 +403,7 @@ Item {
                             Rotulo {
                                 visible: botoesTempo.meu
                                 text: app.stopwatchText
-                                color: botoesTempo.contando ? Tema.accent : Tema.text2
+                                color: botoesTempo.contando ? Tema.agora : Tema.text2
                                 font.pixelSize: Tema.px(26)
                                 font.weight: Tema.peso(Font.ExtraBold)
                                 font.features: ({ "tnum": 1 })
@@ -478,11 +479,19 @@ Item {
                 }
 
                 // ---------------- Campos e lateral ----------------
+                Botao {
+                    objectName: "verDetalhes"
+                    visible: !pagina.editando
+                    Layout.leftMargin: -12
+                    tipo: "fantasma"
+                    icone: pagina.detalhes ? "chevron-up" : "chevron-down"
+                    text: pagina.detalhes ? "Mostrar menos" : "Histórico, rejogadas e favoritos"
+                    onClicked: pagina.detalhes = !pagina.detalhes
+                }
                 GridLayout {
-                    visible: Tema.mais || pagina.editando
                     Layout.fillWidth: true
-                    columns: pagina.larga ? 2 : 1
-                    columnSpacing: 22
+                    columns: pagina.larga && (pagina.detalhes || pagina.editando) ? 2 : 1
+                    columnSpacing: 40
                     rowSpacing: 22
 
                     ColumnLayout {
@@ -504,6 +513,7 @@ Item {
                         Painel {
                             visible: !pagina.editando
                             Layout.fillWidth: true
+                            Layout.maximumWidth: 720
                             titulo: pagina.naFila ? "Anotações" : "Sua opinião"
                             icone: "pen-line"
                             TextEdit {
@@ -519,7 +529,7 @@ Item {
                                 selectionColor: Tema.accent
                                 selectedTextColor: Tema.accentInk
                                 font.family: Tema.fonte
-                                font.pixelSize: Tema.px(16)
+                                font.pixelSize: 19
                                 Accessible.name: "Sua opinião"
                             }
                             RowLayout {
@@ -548,7 +558,7 @@ Item {
                             id: vezes
                             property bool todas: false
                             readonly property int poucas: 6
-                            visible: !pagina.naFila || pagina.jogo.sessions.length > 0
+                            visible: (pagina.detalhes || pagina.editando) && (!pagina.naFila || pagina.jogo.sessions.length > 0)
                             Layout.fillWidth: true
                             titulo: "Histórico de jogatinas"
                             icone: "timer"
@@ -589,7 +599,7 @@ Item {
                         }
 
                         Painel {
-                            visible: pagina.jogo.status === "played" || pagina.jogo.status === "dropped" || pagina.jogo.replays.length > 0
+                            visible: (pagina.detalhes || pagina.editando) && (pagina.jogo.status === "played" || pagina.jogo.status === "dropped" || pagina.jogo.replays.length > 0)
                             Layout.fillWidth: true
                             titulo: "Rejogadas"
                             icone: "repeat"
@@ -628,6 +638,7 @@ Item {
 
                     // Lateral
                     ColumnLayout {
+                        visible: (pagina.detalhes || pagina.editando)
                         Layout.preferredWidth: pagina.larga ? 300 : -1
                         Layout.maximumWidth: pagina.larga ? 300 : 100000
                         Layout.fillWidth: !pagina.larga

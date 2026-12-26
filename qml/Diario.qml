@@ -25,6 +25,7 @@ Item {
         d = r
         anoDiario = r.year
     }
+    property string aberta: ""        // a linha do diário que está mostrando os detalhes
     function anos(lista) { return lista.map(function(y) { return { key: y, label: y, value: y } }) }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
     Component.onCompleted: carregar()
@@ -46,8 +47,8 @@ Item {
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                Rotulo { text: "Diário"; titulo: true; font.pixelSize: 38; font.weight: Font.Light }
-                Rotulo { visible: Tema.mais; text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Rotulo { text: "Diário"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
+                Rotulo { visible: false; text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
         }
 
@@ -61,7 +62,7 @@ Item {
 
             Fileira {
                 id: controles
-                visible: pagina.d.hasAny && (Tema.mais || pagina.d.kind !== "" || pagina.d.years.length > 1)
+                visible: pagina.d.hasAny
                 height: visible ? implicitHeight : 0
                 width: parent.width
                 spacing: 10
@@ -91,18 +92,18 @@ Item {
                         implicitWidth: linhaFiltro.implicitWidth + 24
                         implicitHeight: 36
                         radius: 18
-                        color: marcado ? Tema.surface3 : (areaFiltro.containsMouse ? Tema.surface2 : Tema.surface)
-                        border.width: 1
+                        color: "transparent"
+                        border.width: 0
                         border.color: marcado ? Tema.line2 : Tema.line
                         Row {
                             id: linhaFiltro
                             anchors.centerIn: parent
                             spacing: 7
-                            Icone { visible: filtro.modelData.key !== ""; nome: pagina.icones[filtro.modelData.key] || "list"; cor: pagina.corTipo(filtro.modelData.key)
+                            Icone { visible: false; nome: pagina.icones[filtro.modelData.key] || "list"; cor: pagina.corTipo(filtro.modelData.key)
                                     tamanho: 14; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: filtro.modelData.label; color: Tema.text; font.family: Tema.fonte; font.pixelSize: Tema.px(14)
+                            Text { text: filtro.modelData.label; color: filtro.marcado ? Tema.text : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(14)
                                    font.weight: filtro.marcado ? Tema.peso(Font.Bold) : Tema.peso(Font.Medium); anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13); anchors.verticalCenter: parent.verticalCenter }
+                            Text { visible: filtro.marcado; text: filtro.modelData.count; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13); anchors.verticalCenter: parent.verticalCenter }
                         }
                         Clique { id: areaFiltro; nome: filtro.modelData.label + ", " + filtro.modelData.count; raio: 18; marcavel: true; marcado: filtro.marcado
                                     onClicked: { pagina.tipo = filtro.modelData.key; pagina.carregar(); lista.positionViewAtBeginning() } }
@@ -143,8 +144,10 @@ Item {
                         Accessible.name: "Dia " + modelData.day + ", " + modelData.what + " " + modelData.name + (modelData.time ? ", " + modelData.time : "")
                         required property var modelData
                         required property int index
-                        width: Tema.mais ? lista.width - 14 : Math.min(lista.width - 14, 820)
+                        width: Math.min(lista.width - 14, 820)
                         readonly property var anterior: index > 0 ? pagina.d.entries[index - 1] : null
+                        readonly property string chave: modelData.id + modelData.kind + modelData.day + modelData.month
+                        readonly property bool aberta: pagina.aberta === chave
                         readonly property bool novoMes: !anterior || anterior.month !== modelData.month
                         readonly property bool novoDia: novoMes || anterior.day !== modelData.day
                         Item {
@@ -154,7 +157,7 @@ Item {
                             Rotulo { id: nomeMes; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: entrada.modelData.month
                                      color: Tema.muted; font.pixelSize: 15 }
                             Rotulo { anchors.left: nomeMes.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.baseline: nomeMes.baseline
-                                     visible: Tema.mais; text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: Tema.px(13) }
+                                     text: entrada.modelData.monthSummary; fraco: true; font.pixelSize: Tema.px(13) }
 
                         }
                         Caixa {
@@ -166,7 +169,8 @@ Item {
                             border.width: escolhida ? 2 : 0
                             border.color: Tema.accent
                             MouseArea { id: areaEntrada; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: Nav.openGame(entrada.modelData.id) }
+                                        onClicked: pagina.aberta = entrada.aberta ? "" : entrada.chave
+                                        onDoubleClicked: Nav.openGame(entrada.modelData.id) }
                             Column {
                                 visible: entrada.novoDia
                                 x: 8
@@ -185,13 +189,28 @@ Item {
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 10
-                                Icone { visible: Tema.mais; nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
-                                Rotulo { text: entrada.modelData.what; color: entrada.modelData.kind === "started" ? Tema.accent : Tema.muted; font.pixelSize: 15; Layout.preferredWidth: 78 }
+                                Icone { visible: false; nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
+                                Rotulo { text: entrada.modelData.what; color: Tema.muted; font.pixelSize: 15; Layout.preferredWidth: 100 }
                                 Rotulo { text: entrada.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
-                                Rotulo { visible: Tema.mais && entrada.modelData.time !== ""; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
-                                Etiqueta2 { pequena: true; texto: Tema.mais ? entrada.modelData.console : ""; fundo: entrada.modelData.consoleColor || Tema.surface3
+                                Icone { opacity: areaEntrada.containsMouse || entrada.aberta ? 1 : 0; nome: entrada.aberta ? "chevron-up" : "chevron-down"; cor: Tema.muted; tamanho: 18 }
+                                Rotulo { visible: false; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
+                                Etiqueta2 { pequena: true; texto: ""; fundo: entrada.modelData.consoleColor || Tema.surface3
                                             tinta: app.inkOn(entrada.modelData.consoleColor) }
-                                Nota { visible: Tema.mais && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
+                                Nota { visible: false && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
+                            }
+                        }
+                        Item {      // tempo, nota e console do dia que se tocou
+                            visible: entrada.aberta
+                            width: parent.width
+                            height: 66
+                            Row {
+                                x: 132; y: 6
+                                spacing: 26
+                                Repeater {
+                                    model: [["Tempo", entrada.modelData.time], ["Nota", entrada.modelData.score > 0 ? entrada.modelData.score + ", " + (entrada.modelData.scoreLabel || "") : ""], ["Console", entrada.modelData.console]].filter(function(p) { return !!p[1] })
+                                    Column { required property var modelData; Rotulo { text: parent.modelData[0]; fraco: true; font.pixelSize: 13 } Rotulo { text: parent.modelData[1]; font.pixelSize: 16 } }
+                                }
+                                Botao { compacto: true; text: "Abrir o jogo"; onClicked: Nav.openGame(entrada.modelData.id) }
                             }
                         }
                     }

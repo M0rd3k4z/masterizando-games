@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "Masterizando Games (teste)"
+    title: "Masterizando Games BLACKART"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -41,7 +41,6 @@ ApplicationWindow {
     // na janela bem pequena o nome do app vira só as iniciais
     readonly property bool estreita: width < (contando ? 1080 : 900)
     property bool comBusca: false      // a busca só aparece quando é chamada
-    property string ultimaTela: ""
     readonly property bool comNomeSorteio: width >= (contando ? 1660 : 1450)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
@@ -52,7 +51,6 @@ ApplicationWindow {
     }
     function abrirPagina() {
         Qt.inputMethod.commit()
-        if (Nav.page !== ultimaTela) { Tema.mais = false; ultimaTela = Nav.page }
         // antes de trocar de tela, grava o que estava sendo digitado na tela atual
         if (carregador.item && carregador.item.descarregar) carregador.item.descarregar()
         var manterBusca = busca.activeFocus && Nav.page === "library"
@@ -303,10 +301,10 @@ ApplicationWindow {
                 }
             }
             Botao {
-                visible: Tema.mais && Nav.page === "home"
+                visible: !janela.comBusca
                 tipo: "fantasma"
                 icone: "dices"
-                text: janela.comNomeSorteio ? "O que jogar" : ""
+                text: ""
                 dica: "O que jogar agora (Ctrl+J)"
                 Layout.leftMargin: 4
                 onClicked: sugerir.abrir()
@@ -328,14 +326,6 @@ ApplicationWindow {
                 Layout.leftMargin: 2
                 onClicked: Nav.go("add", { status: Nav.page === "library" ? (Nav.libraryArgs.status || "") : "" })
             }
-            Botao {
-                objectName: "mais"
-                visible: Nav.page !== "add"
-                tipo: Tema.mais ? "ativo" : "fantasma"
-                text: Tema.mais ? "Menos" : "Mais"
-                dica: Tema.mais ? "Voltar ao essencial" : "Mostrar o resto desta tela"
-                onClicked: Tema.mais = !Tema.mais
-            }
         }
     }
 
@@ -350,7 +340,7 @@ ApplicationWindow {
             parent: carregador.parent
             z: -1
             anchors.fill: parent
-            readonly property var formas: ({ library: "library", add: "library", game: "game", diary: "diary", stats: "stats", retro: "retro", favorites: "favorites", settings: "settings" })
+            readonly property var formas: ({ library: "library", add: "library", game: "game", diary: "diary", stats: "stats", favorites: "favorites", settings: "settings" })
             visible: Nav.page in formas
             source: visible ? "../recursos/caras/linhas-" + formas[Nav.page] + ".png" : ""
             // as linhas esticam com a janela; círculos e rodas, não
@@ -360,8 +350,9 @@ ApplicationWindow {
             mipmap: true
             // onde há texto por cima, as linhas ficam bem fracas
             readonly property var tela: carregador.item
-            readonly property bool cheia: Tema.mais || Nav.page === "add" || (!!tela && (tela.editando === true || (tela.aba !== undefined && ["dados", "app", "generos", "consoles", "fila"].indexOf(tela.aba) >= 0)))
-            opacity: cheia ? .16 : (janela.width < 1150 || janela.height < 720 ? .3 : 1)
+            readonly property bool cheia: Nav.page === "add" || (!!tela && (tela.editando === true || tela.detalhes === true || (tela.aba !== undefined && ["dados", "app", "generos", "consoles", "fila"].indexOf(tela.aba) >= 0)))
+            readonly property bool coberta: Nav.page === "library" && !!tela && !!tela.dados && !!tela.dados.games && tela.dados.games.length > 12
+            opacity: coberta ? 0 : cheia ? .16 : (janela.width < 1150 || janela.height < 720 ? .3 : 1)
         }
         Image {      // a cidade ao fundo do futurista
             parent: carregador.parent

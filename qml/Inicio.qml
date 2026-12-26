@@ -11,10 +11,13 @@ Item {
         playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
         hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
-    readonly property bool larga: Tema.mais && coluna.width >= 1040
+    readonly property bool larga: false      // uma coisa embaixo da outra
+    property int escolhido: 0                  // o jogo que a pessoa pôs no alto, pelas capinhas
+    property var ritmo: ({})
     // no topo vai o jogo do cronômetro; sem ele, o último em que se mexeu
     readonly property var principalJogo: {
         var lista = h.playing
+        for (var e = 0; e < lista.length; ++e) if (lista[e].id === escolhido) return lista[e]
         for (var i = 0; i < lista.length; ++i) if (app.stopwatch.active && lista[i].id === app.stopwatch.gameId) return lista[i]
         return lista.length ? lista[0] : null
     }
@@ -26,6 +29,7 @@ Item {
         var r = app.home()
         if (r.error) { Nav.toast("error", r.error); return }
         h = r
+        ritmo = app.rhythm(0)
     }
     function mostra(secao) { return ocultas.indexOf(secao) < 0 }
     function feito(r) { if (r && r.error) Nav.toast("error", r.error) }
@@ -44,7 +48,7 @@ Item {
             id: coluna
             x: Math.max(Tema.margem, (rolagem.availableWidth - width) / 2)
             width: Math.min(rolagem.availableWidth - Tema.margem * 2, Tema.larguraMax)
-            spacing: 56
+            spacing: 30
 
             // ---------------- O jogo do momento e o ano ----------------
             RowLayout {
@@ -58,6 +62,9 @@ Item {
                     jogo: pagina.principalJogo
                     acoes: rapido
                     sobra: coluna.x
+                    outros: pagina.outros
+                    ritmo: pagina.ritmo
+                    onTrocar: function(id) { pagina.escolhido = id }
                 }
                 MetaAno {
                     visible: pagina.mostra("year") && (pagina.anoAoLado || !pagina.mostra("playing"))
@@ -126,7 +133,7 @@ Item {
 
                     // ---- Jogando agora ----
                     ColumnLayout {
-                        visible: Tema.mais && pagina.mostra("playing") && pagina.outros.length > 0
+                        visible: false      // viraram as capinhas do alto
                         Layout.fillWidth: true
                         spacing: 14
                         Secao {
@@ -174,7 +181,7 @@ Item {
                                         Rotulo {
                                             visible: botoesTempo.meu
                                             text: app.stopwatchText
-                                            color: botoesTempo.contando ? Tema.accent : Tema.text2
+                                            color: botoesTempo.contando ? Tema.agora : Tema.text2
                                             font.pixelSize: Tema.px(22)
                                             font.weight: Tema.peso(Font.ExtraBold)
                                             font.features: ({ "tnum": 1 })
@@ -218,9 +225,9 @@ Item {
                         Secao {
                             Layout.fillWidth: true
                             titulo: "Próximos"
-                            detalhe: true ? "" : pagina.h.queue.length === 0 ? "Até " + pagina.h.queueMax + " jogos, na ordem em que você quer jogar"
+                            detalhe: pagina.h.queue.length === 0 ? "Até " + pagina.h.queueMax + " jogos, na ordem em que você quer jogar"
                                      : (pagina.h.queueTime !== "" ? pagina.h.queueTime + " pela frente" : "")
-                            acao: Tema.mais ? "Ver a fila" : ""
+                            acao: "Ver a fila"
                             iconeAcao: "list"
                             onAcionado: Nav.openLibrary({ status: "backlog" })
                         }
@@ -230,7 +237,7 @@ Item {
                             spacing: 12
                             readonly property int porLinha: Math.max(1, pagina.h.queueMax)
                             readonly property int larguraVaga: Math.floor((principal.width - (porLinha - 1) * spacing) / porLinha)
-                            readonly property int larguraCapa: Math.max(84, Math.min(150, larguraVaga - 38))
+                            readonly property int larguraCapa: Math.max(84, Math.min(132, larguraVaga - 38))
                             readonly property int alturaCapa: Math.round(larguraCapa * 1.5)
                             Repeater {
                                 model: Math.min(pagina.h.queueMax, pagina.h.queue.length + 1)
@@ -361,9 +368,9 @@ Item {
                                         anchors.topMargin: 2
                                         spacing: 5
                                         visible: vaga.jogo !== null
-                                        Icone { visible: Tema.mais && !!vaga.jogo && vaga.jogo.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
+                                        Icone { visible: !!vaga.jogo && vaga.jogo.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 13; anchors.verticalCenter: parent.verticalCenter }
                                         Text {
-                                            text: Tema.mais && vaga.jogo ? (vaga.jogo.estimate || vaga.jogo.console) : ""
+                                            text: vaga.jogo ? (vaga.jogo.estimate || vaga.jogo.console) : ""
                                             color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12)
                                         }
                                     }
@@ -541,7 +548,6 @@ Item {
 
                 // ================= Coluna lateral =================
                 ColumnLayout {
-                    visible: Tema.mais
                     id: lateral
                     Layout.alignment: Qt.AlignTop
                     Layout.fillWidth: !pagina.larga
@@ -622,7 +628,7 @@ Item {
 
             // ---------------- Totais ----------------
             RowLayout {
-                visible: pagina.h.hasData && Tema.mais
+                visible: false      // estão em Estatísticas
                 Layout.fillWidth: true
                 Layout.bottomMargin: 34
                 Flow {

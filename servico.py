@@ -26,9 +26,10 @@ from regras.estatisticas import Estatisticas
 from regras.importacao import Importacao
 from regras.inicio import Inicio
 from regras.jogos import Jogos
+from regras.linhas import Linhas
 
 
-class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias):
+class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias, Linhas):
     def __init__(self, data_dir=None):
         # sempre o caminho inteiro: o endereço das capas (file://...) não existe para caminho relativo
         self.data_dir = Path(data_dir or os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()

@@ -30,7 +30,7 @@ Button {
         if (!enabled) return Tema.apagado
         switch (tipo) {
         case "primario": return Tema.principalInk
-        case "destaque": return Tema.accentInk
+        case "destaque": return Tema.agoraInk
         case "perigo": return Tema.danger
         case "ativo": return Tema.text
         case "contorno": return (hovered || down) ? Tema.accentInk : Tema.accent
@@ -78,7 +78,7 @@ Button {
             if (!b.enabled) return b.tipo === "primario" ? Tema.surface3 : "transparent"
             switch (b.tipo) {
             case "primario": return b.hovered && !b.down ? Qt.lighter(Tema.principal, 1.12) : Tema.principal
-            case "destaque": return b.hovered && !b.down ? Tema.accentStrong : Tema.accent
+            case "destaque": return b.hovered && !b.down ? Qt.lighter(Tema.agora, 1.12) : Tema.agora
             case "fantasma": return b.down ? Tema.surface3 : (b.hovered ? Tema.surface2 : "transparent")
             case "perigo": return b.hovered ? Tema.dangerSoft : "transparent"
             case "ativo": return "transparent"
