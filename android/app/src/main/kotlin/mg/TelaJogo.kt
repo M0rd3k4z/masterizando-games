@@ -66,7 +66,7 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.width(138.dp), Arrangement.spacedBy(8.dp)) {
                     Capa(j, Modifier.fillMaxWidth().aspectRatio(2f / 3f), 138.dp, comNome = true, selo = true)
-                    if (editando || j.capa == null) Botao(if (j.capa != null) "Trocar" else "Escolher capa", "image-plus", compacto = true, m = Modifier.fillMaxWidth(), aoTocar = trocarCapa)
+                    if (editando || j.capa == null) Botao(if (j.capa != null) "Trocar" else "Pôr capa", "image-plus", compacto = true, m = Modifier.fillMaxWidth(), aoTocar = trocarCapa)
                     if (editando && j.capa != null) Botao("Tirar capa", "trash-2", Tipo.FANTASMA, compacto = true, m = Modifier.fillMaxWidth()) { cb.tirarCapa(j.id) }
                 }
                 Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {

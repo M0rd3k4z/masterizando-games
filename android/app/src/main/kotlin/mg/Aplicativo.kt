@@ -126,8 +126,11 @@ private fun RowScope.Busca(cb: Cerebro, fechar: () -> Unit) {
     val foco = remember { FocusRequester() }
     var texto by remember { mutableStateOf(cb.filtros["q"].orEmpty()) }
     val q = cb.filtros["q"].orEmpty()
-    LaunchedEffect(q) { if (q != texto.trim()) texto = q }      // tirar a etiqueta "Busca" também limpa a caixa
-    LaunchedEffect(texto) { delay(160); if (texto.trim() != cb.filtros["q"].orEmpty()) cb.filtrar("q" to texto.trim()) }
+    // Só acompanha o filtro quando ele muda por fora (tirar a etiqueta "Busca"). O que saiu daqui pode voltar atrasado: se valesse, apagaria as
+    // letras de quem escreve rápido.
+    var mandado by remember { mutableStateOf(q) }
+    LaunchedEffect(q) { if (q != mandado) { mandado = q; texto = q } }
+    LaunchedEffect(texto) { delay(160); if (texto.trim() != mandado) { mandado = texto.trim(); cb.filtrar("q" to mandado) } }
     LaunchedEffect(Unit) { foco.requestFocus() }
     Botao(icone = "arrow-left", tipo = Tipo.FANTASMA, dica = "Voltar") { cb.filtrar("q" to null); fechar() }
     Campo(texto, { texto = it }, Modifier.weight(1f).focusRequester(foco), "Procurar jogo", icone = "search", limite = 100, acao = ImeAction.Search) {

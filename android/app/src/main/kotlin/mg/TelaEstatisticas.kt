@@ -22,7 +22,7 @@ import mg.nucleo.*
 private fun RowScope.Numero(nome: String, valor: String, detalhe: String = "", icone: String = "", cor: Color = cara.acento, dourado: Boolean = false) =
     Column(Modifier.weight(1f).fillMaxHeight().caixa(cara, if (dourado) cara.ouro.copy(alpha = .14f) else cara.superficie, if (dourado) cara.ouro.copy(alpha = .5f) else cara.linha).padding(13.dp), Arrangement.spacedBy(5.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { if (icone.isNotEmpty()) Icone(icone, if (dourado) cara.ouro else cor, 15.dp); Rotulo(nome, n = 13, cor = cara.fraco, linhas = 2) }
-        Rotulo(valor, n = 25, titulo = true, cor = if (dourado) cara.ouro else cara.texto)
+        Rotulo(valor, n = if (valor.length > 8) 20 else 25, titulo = true, cor = if (dourado) cara.ouro else cara.texto, linhas = 2)
         if (detalhe.isNotEmpty()) Paragrafo(detalhe, n = 12, cor = cara.fraco)
     }
 
