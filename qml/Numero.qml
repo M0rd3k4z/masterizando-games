@@ -30,7 +30,7 @@ Caixa {
         Rotulo {
             text: n.valor
             font.family: "Jersey 10"
-            font.pixelSize: 68; lineHeight: .8
+            font.pixelSize: 68; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 30; lineHeight: .8
             color: n.dourado ? Tema.goldText : Tema.text
             Layout.fillWidth: true
         }

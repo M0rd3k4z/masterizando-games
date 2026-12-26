@@ -29,8 +29,7 @@ ApplicationWindow {
         { page: "settings", label: "Ajustes", icon: "settings" }
     ]
     readonly property var listaAtalhos: [
-        ["/ ou Ctrl+F", "Procurar jogo"], ["N ou Ctrl+N", "Adicionar jogo"], ["Ctrl+J", "O que jogar agora"], ["Ctrl+T", "Trocar a cara: retrô ou futurista"],
-        ["Ctrl+1 a Ctrl+5", "Início, Biblioteca, Diário, Estatísticas e Ajustes"],
+        ["/ ou Ctrl+F", "Procurar jogo"], ["N ou Ctrl+N", "Adicionar jogo"], ["Ctrl+J", "O que jogar agora"], ["Ctrl+1 a Ctrl+5", "Início, Biblioteca, Diário, Estatísticas e Ajustes"],
         ["Tab e setas", "Andar pela tela e pelos jogos"], ["M", "Ações rápidas do jogo escolhido"],
         ["Espaço", "Escolher vários jogos na Biblioteca"],
         ["E", "Editar o jogo aberto"],
@@ -40,7 +39,7 @@ ApplicationWindow {
     readonly property bool contando: app.stopwatch.active
     readonly property bool apertada: false      // o menu fica só com os ícones
     // na janela bem pequena o nome do app vira só as iniciais
-    readonly property bool estreita: width < 940
+    readonly property bool estreita: width < (contando ? 1080 : 900)
     property bool comBusca: false      // a busca só aparece quando é chamada
     property string ultimaTela: ""
     readonly property bool comNomeSorteio: width >= (contando ? 1660 : 1450)
@@ -249,6 +248,7 @@ ApplicationWindow {
                     required property var modelData
                     text: janela.apertada ? "" : modelData.label
                     icone: ""
+                    compacto: janela.width < 1000
                     dica: janela.apertada ? modelData.label : ""
                     tipo: janela.donos[Nav.page] === modelData.page ? "ativo" : "fantasma"
                     onClicked: Nav.go(modelData.page, {})
@@ -256,7 +256,7 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true; Layout.minimumWidth: 6 }
             // O cronômetro ligado aparece em qualquer tela.
-            Relogio { visible: janela.contando; Layout.rightMargin: 4; onErro: function(texto) { janela.aviso("error", texto) } }
+            Relogio { visible: janela.contando; curto: janela.width < 940; Layout.rightMargin: 4; onErro: function(texto) { janela.aviso("error", texto) } }
             Botao { visible: !janela.comBusca; tipo: "fantasma"; icone: "search"; dica: "Procurar jogo (/)"; onClicked: Nav.focusSearch() }
             Campo {
                 id: busca

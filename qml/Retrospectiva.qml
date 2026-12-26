@@ -34,9 +34,16 @@ Item {
     }
     // `limite`: o maior lado que a placa de vídeo desenha de uma vez. Numa tela ampliada, um
     // cartão comprido passaria dele. As mais simples param na metade: se não der, tenta de novo com ela.
+    Timer { id: abrirTudo; interval: 120; property var depois: null; onTriggered: depois() }
     function gerarImagem(caminho, limite) {
+        if (!Tema.mais) {      // na imagem salva entra o ano inteiro: espera a tela crescer antes de medir
+            Tema.mais = true
+            abrirTudo.depois = function() { gerarImagem(caminho, limite) }
+            abrirTudo.start()
+            return
+        }
         var escala = Math.min(2, limite / (Math.max(cartao.width, cartao.height) * Screen.devicePixelRatio))
-        cartao.color = Tema.bg; Tema.mais = true      // na imagem salva entram o fundo e o ano inteiro
+        cartao.color = Tema.bg
         var ok = cartao.grabToImage(function(foto) {
             cartao.color = "transparent"
             if (String(foto.url) === "" && limite > 4096) { gerarImagem(caminho, 4096); return }

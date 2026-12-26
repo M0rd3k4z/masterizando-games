@@ -6,6 +6,7 @@ Caixa {
     id: relogio
     objectName: "relogio"
     signal erro(string texto)
+    property bool curto: false       // na janela estreita, só a hora: tocar nela abre o jogo
     implicitWidth: linhaRelogio.implicitWidth + 18
     implicitHeight: 40
     radius: 10
@@ -34,6 +35,7 @@ Caixa {
         }
         Botao {
             id: pausaRelogio
+            visible: !relogio.curto
             compacto: true; tipo: "fantasma"
             icone: app.stopwatch.running ? "pause" : "play"
             dica: app.stopwatch.running ? "Pausar" : "Continuar"
@@ -42,6 +44,6 @@ Caixa {
                 if (r.error) relogio.erro(r.error)
             }
         }
-        Botao { id: paraRelogio; compacto: true; tipo: "fantasma"; icone: "check"; dica: "Concluir a jogatina"; onClicked: Nav.askStop() }
+        Botao { id: paraRelogio; visible: !relogio.curto; compacto: true; tipo: "fantasma"; icone: "check"; dica: "Concluir a jogatina"; onClicked: Nav.askStop() }
     }
 }
