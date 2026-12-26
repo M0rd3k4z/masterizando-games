@@ -42,7 +42,7 @@ fun TelaDiario(cb: Cerebro, t: Tudo) {
             Paragrafo("O que você começou, zerou, largou e rejogou, pela data de cada coisa.", cor = cara.fraco)
         }
         if (d.anos.isNotEmpty()) Fileira(Modifier.padding(bottom = 8.dp)) {
-            if (d.anos.size in 2..4) Segmentos(d.anos.map { Escolha(it, it) }, d.ano) { ano = it } else if (d.anos.size > 4) Lista(d.anos.map { Escolha(it, it) }, d.ano, dica = "Ano") { ano = it }
+            if (d.anos.size in 2..4) Segmentos(d.anos.map { Escolha(it, it) }, d.ano, rola = false) { ano = it } else if (d.anos.size > 4) Lista(d.anos.map { Escolha(it, it) }, d.ano, dica = "Ano") { ano = it }
             for ((k, nome) in Resumos.TIPOS) { val n = if (k.isEmpty()) d.contagem.values.sum() else d.contagem[k] ?: 0; if (k.isEmpty() || n > 0 || k == d.tipo) Ficha(nome, d.tipo == k, quantos = n, icone = ICONES[k].orEmpty(), corDoIcone = corDoTipo(k)) { tipo = k } }
         }
         if (d.entradas.isEmpty()) Column(Modifier.fillMaxSize().padding(26.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {

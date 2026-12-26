@@ -112,11 +112,11 @@ fun Botao(texto: String = "", icone: String = "", tipo: Tipo = Tipo.SECUNDARIO, 
 
 data class Escolha(val chave: String, val nome: String, val icone: String = "")
 
-/** Opções lado a lado, uma escolhida. */
+/** Opções lado a lado, uma escolhida. Dentro de uma Fileira, que já rola, use `rola = false`: uma rolagem dentro da outra fecha o aplicativo. */
 @Composable
-fun Segmentos(opcoes: List<Escolha>, atual: String, m: Modifier = Modifier, aoEscolher: (String) -> Unit) {
+fun Segmentos(opcoes: List<Escolha>, atual: String, m: Modifier = Modifier, rola: Boolean = true, aoEscolher: (String) -> Unit) {
     val c = cara
-    Row(m.horizontalScroll(rememberScrollState()).caixa(c, c.superficie, c.linha, raio = 10.dp).padding(3.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+    Row(m.then(if (rola) Modifier.horizontalScroll(rememberScrollState()) else Modifier).caixa(c, c.superficie, c.linha, raio = 10.dp).padding(3.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
         for (o in opcoes) {
             val sim = o.chave == atual
             Row(Modifier.heightIn(min = 38.dp).caixa(c, if (sim) c.superficie3 else Color.Transparent, if (sim) c.linha2 else Color.Transparent, raio = 8.dp).toque(papel = Role.RadioButton) { aoEscolher(o.chave) }.semantics { if (o.nome.isEmpty()) contentDescription = o.chave }

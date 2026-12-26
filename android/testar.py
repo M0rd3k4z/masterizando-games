@@ -42,7 +42,7 @@ def foto(nome):
 
 
 def quedas():
-    return shell("logcat -b crash -d")
+    return shell("logcat -b crash -d -v raw")
 
 
 def itens():
@@ -76,7 +76,7 @@ def achar(texto, tempo=20, inteiro=False, ultimo=False):
             return i
         time.sleep(.5)
     foto("nao-achei-" + re.sub(r"\W+", "-", texto)[:30])
-    raise SystemExit(f"ERRADO: não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:60]}\nQuedas: {quedas()[-3500:] or 'nenhuma'}")
+    raise SystemExit(f"ERRADO: não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:60]}\nQuedas: {chr(10).join(l for l in quedas().splitlines() if not l.strip().startswith('at android.'))[:3500] or 'nenhuma'}")
 
 
 def tocar(texto, **o):

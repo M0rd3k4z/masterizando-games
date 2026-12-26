@@ -17,7 +17,13 @@ def n(x):
 def caminho(e):
     g, tag = e.get, e.tag.split("}")[-1]
     if tag == "path":
-        return g("d")
+        # um "m" minúsculo no começo é relativo a nada; junto de outro desenho, passaria a contar do fim dele
+        n1 = r"([-+]?(?:\d+\.?\d*|\.\d+))"
+        m = re.match(rf"m\s*{n1}[\s,]*{n1}(.*)", g("d"), re.S)
+        if not m:
+            return g("d")
+        resto = m.group(3).strip()
+        return f"M{m.group(1)} {m.group(2)}" + ("l" if resto and resto[0] in "-.0123456789" else "") + resto
     if tag == "circle":
         x, y, r = float(g("cx")), float(g("cy")), float(g("r"))
         return f"M{n(x - r)} {n(y)}a{n(r)} {n(r)} 0 1 0 {n(2 * r)} 0a{n(r)} {n(r)} 0 1 0 {n(-2 * r)} 0Z"
