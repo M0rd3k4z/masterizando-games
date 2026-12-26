@@ -14,7 +14,7 @@ Janela {
         if (r.error) { Nav.toast("error", r.error); return }
         close()
     }
-    onOpened: if (!Tema.toque) { campo.forceActiveFocus(); campo.selectAll() }
+    onOpened: { campo.forceActiveFocus(); campo.selectAll() }
     RowLayout {
         Layout.fillWidth: true
         spacing: 10

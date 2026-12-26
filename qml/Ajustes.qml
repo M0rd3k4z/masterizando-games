@@ -83,14 +83,6 @@ Item {
                         text: "Guarda num arquivo .zip tudo o que é seu: jogos, notas, opiniões, favoritos, próximos, rejogadas, jogatinas, selos de 100% e capas. "
                               + "O aplicativo restaura cópias feitas em qualquer versão, inclusive as antigas."
                     }
-                    Rotulo {
-                        visible: app.mobile
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        color: Tema.warn
-                        text: "Desinstalar o aplicativo apaga tudo o que está nele. A cópia .zip fica fora dele, no lugar que você escolher, e também abre no computador."
-                    }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
@@ -119,10 +111,9 @@ Item {
                             }
                         }
                     }
-                    Rectangle { visible: !app.mobile; Layout.fillWidth: true; height: 1; color: Tema.line; Layout.topMargin: 4 }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Tema.line; Layout.topMargin: 4 }
 
                   ColumnLayout {      // a cópia automática e as pastas são do computador
-                    visible: !app.mobile
                     Layout.fillWidth: true
                     spacing: 14
                     // Cópia automática da semana
@@ -224,7 +215,7 @@ Item {
                             }
                             Botao {
                                 compacto: true
-                                text: Tema.celular ? "Devolver" : "Devolver à biblioteca"
+                                text: "Devolver à biblioteca"
                                 icone: "undo-2"
                                 onClicked: { var r = app.runAction("undoDelete:" + removido.modelData.id); if (r.error) Nav.toast("error", r.error) }
                             }
@@ -282,7 +273,7 @@ Item {
                     }
                     Interruptor {
                         id: planilhaManda
-                        Layout.fillWidth: Tema.celular
+                        Layout.fillWidth: false
                         text: "A planilha manda: substituir os valores do aplicativo pelos da planilha"
                     }
                     Rotulo {
@@ -351,7 +342,7 @@ Item {
                             onModelChanged: currentIndex = -1
                             displayText: currentIndex < 0 ? "Escolha o que renomear" : currentText
                         }
-                        Icone { visible: !Tema.celular; nome: "arrow-right"; cor: Tema.muted; tamanho: 18 }
+                        Icone { nome: "arrow-right"; cor: Tema.muted; tamanho: 18 }
                         Campo { id: novoNome; Layout.fillWidth: true; Layout.preferredWidth: 1; maximumLength: 60; placeholderText: "Nome novo" }
                         Botao {
                             text: "Renomear"
@@ -466,7 +457,7 @@ Item {
                             }
                         }
                     }
-                    Rotulo { Layout.fillWidth: true; fraco: true; text: "Para trocar de qualquer tela, use o botão no topo" + (Tema.toque ? "." : " ou Ctrl+T."); wrapMode: Text.WordWrap }
+                    Rotulo { Layout.fillWidth: true; fraco: true; text: "Para trocar de qualquer tela, use o botão no topo" + " ou Ctrl+T."; wrapMode: Text.WordWrap }
 
                     // Tamanhos
                     Linha {
@@ -483,10 +474,9 @@ Item {
                             opcoes: [{ key: "p", label: "Pequenas" }, { key: "m", label: "Médias" }, { key: "g", label: "Grandes" }]
                             onEscolhido: function(k) { pagina.resposta(app.setUi("coverSize", k)) }
                         }
-                        Item { visible: !Tema.celular; Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true }
                     }
                     Linha {
-                        visible: !app.mobile      // o Android já tem o tamanho dele
                         Layout.fillWidth: true
                         spacing: 16
                         ColumnLayout {
@@ -508,7 +498,7 @@ Item {
                                 if (pagina.resposta(app.setUi("scale", k))) Nav.toast("info", "O tamanho novo vale a partir da próxima vez que você abrir o Masterizando Games.")
                             }
                         }
-                        Item { visible: !Tema.celular; Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true }
                     }
                 }
 
@@ -531,7 +521,7 @@ Item {
                             opcoes: [{ key: "home", label: "Início", icon: "house" }, { key: "library", label: "Biblioteca", icon: "library-big" }]
                             onEscolhido: function(k) { if (pagina.resposta(app.setUi("start", k))) Nav.inicio = k }
                         }
-                        Item { visible: !Tema.celular; Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true }
                     }
                     Linha {
                         Layout.fillWidth: true
@@ -552,7 +542,7 @@ Item {
                             onAccepted: pagina.resposta(app.setGoal(text))
                         }
                         Botao { text: "Salvar meta"; icone: "target"; onClicked: pagina.resposta(app.setGoal(campoMeta.text)) }
-                        Item { visible: !Tema.celular; Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -561,7 +551,7 @@ Item {
                         Rotulo { text: "O Início começa com quatro seções. Ligue as outras que quiser ver."; Layout.fillWidth: true; wrapMode: Text.WordWrap; fraco: true; font.pixelSize: Tema.px(14) }
                         GridLayout {
                             Layout.fillWidth: true
-                            columns: Math.max(Tema.celular ? 1 : 2, Math.floor(width / 300))
+                            columns: Math.max(2, Math.floor(width / 300))
                             columnSpacing: 18
                             rowSpacing: 10
                             Repeater {
@@ -593,7 +583,7 @@ Item {
                     }
                     Linha {
                         spacing: 10
-                        CampoData { id: jornada; Layout.preferredWidth: 320; Layout.fillWidth: Tema.celular; text: pagina.info.journeyStart }
+                        CampoData { id: jornada; Layout.preferredWidth: 320; Layout.fillWidth: false; text: pagina.info.journeyStart }
                         Botao { text: "Salvar data"; icone: "check"; onClicked: pagina.resposta(app.setJourney(jornada.text)) }
                     }
                 }
@@ -638,7 +628,7 @@ Item {
                             Rotulo { text: "Subgêneros de cada gênero"; font.weight: Tema.peso(Font.Bold); Layout.topMargin: 6 }
                             GridLayout {
                                 Layout.fillWidth: true
-                                columns: Tema.celular ? 1 : 3
+                                columns: 3
                                 columnSpacing: 12
                                 rowSpacing: 12
                                 Repeater {
@@ -691,10 +681,8 @@ Item {
                     titulo: "Onde ficam os seus dados"
                     icone: "folder-open"
                     Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2
-                             text: app.mobile ? "Jogos e capas ficam na área particular do aplicativo, onde nenhum outro aplicativo entra. Atualizar não mexe neles. Desinstalar apaga: antes, faça uma cópia de segurança."
-                                              : "Jogos, capas e cópias automáticas ficam numa pasta separada do aplicativo. Trocar a versão do aplicativo não mexe nessa pasta." }
+                             text: "Jogos, capas e cópias automáticas ficam numa pasta separada do aplicativo. Trocar a versão do aplicativo não mexe nessa pasta." }
                     Caixa {
-                        visible: !app.mobile
                         Layout.fillWidth: true
                         implicitHeight: 40
                         radius: 10
@@ -715,11 +703,11 @@ Item {
                             font.pixelSize: Tema.px(14)
                         }
                     }
-                    Botao { visible: !app.mobile; text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openDataFolder() }
+                    Botao { text: "Abrir a pasta"; icone: "folder-open"; onClicked: app.openDataFolder() }
                 }
 
                 Painel {
-                    visible: !pagina.info.menuReady && !app.mobile      // no Windows, o instalador já põe no menu
+                    visible: !pagina.info.menuReady      // no Windows, o instalador já põe no menu
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"
@@ -741,7 +729,6 @@ Item {
                 }
 
                 Painel {
-                    visible: !app.mobile
                     Layout.fillWidth: true
                     titulo: "Se a janela aparecer com defeito"
                     icone: "monitor"
@@ -760,7 +747,6 @@ Item {
                 }
 
                 Painel {
-                    visible: !app.mobile
                     Layout.fillWidth: true
                     titulo: "Atalhos de teclado"
                     icone: "keyboard"
@@ -786,7 +772,7 @@ Item {
                     Rotulo { text: "Masterizando Games " + pagina.info.version; font.weight: Tema.peso(Font.Bold) }
                     component Frase: Rotulo { Layout.fillWidth: true; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Tema.text2 }
                     Frase { text: "O diário dos seus jogos: guarde a sua coleção, cronometre cada jogatina, dê nota, escreva o que achou e veja o seu ano em jogos. Para Linux, Windows e Android." }
-                    Frase { text: "Não coleta nenhum dado seu e funciona 100% sem internet. Não tem conta, anúncio nem rastreador: o que você escreve fica só neste " + Tema.aparelho + "." }
+                    Frase { text: "Não coleta nenhum dado seu e funciona 100% sem internet. Não tem conta, anúncio nem rastreador: o que você escreve fica só neste computador." }
                     Frase { text: "É um programa de código aberto (licença GPL-3.0): qualquer pessoa pode ler como ele é feito, conferir e melhorar." }
                     Frase { text: "Achou um defeito ou teve uma ideia? Conte na página do projeto:" }
                     TextEdit {
@@ -859,7 +845,7 @@ Item {
         anchors.centerIn: parent
         modal: true
         focus: true
-        width: Math.min(720, (parent ? parent.width : 800) - (Tema.celular ? 20 : 60))
+        width: Math.min(720, (parent ? parent.width : 800) - 60)
         height: Math.min(640, (parent ? parent.height : 700) - 60)
         padding: 24
         closePolicy: Popup.CloseOnEscape

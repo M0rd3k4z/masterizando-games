@@ -11,7 +11,7 @@ Janela {
     fechaFora: false
     titulo: "Limpar tudo e começar do zero?"
     onAboutToShow: palavra.trocar("")
-    onOpened: if (!Tema.toque) palavra.forceActiveFocus()
+    onOpened: palavra.forceActiveFocus()
     function limpar() {
         if (!confirmar.enabled) return
         var r = app.wipeLibrary(palavra.escrito)
@@ -35,7 +35,7 @@ Janela {
     }
     Linha {
         icone: "archive"; cor: Tema.ok
-        texto: "Antes de limpar, o Masterizando Games guarda uma cópia de tudo neste " + Tema.aparelho + ". Se mudar de ideia, dá para trazer de volta em Ajustes › Seus dados."
+        texto: "Antes de limpar, o Masterizando Games guarda uma cópia de tudo neste computador. Se mudar de ideia, dá para trazer de volta em Ajustes › Seus dados."
     }
     Linha {
         icone: "palette"; cor: Tema.muted

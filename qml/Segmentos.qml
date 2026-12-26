@@ -7,11 +7,9 @@ Caixa {
     property string atual: ""
     property bool compacto: false
     signal escolhido(string chave)
-    // no celular, as opções que não cabem numa linha descem para a outra
     readonly property real natural: { var t = 0; for (var i = 0; i < linha.children.length; ++i) if (linha.children[i].width > 0) t += linha.children[i].width + linha.spacing; return Math.max(0, t - linha.spacing) }
-    readonly property real cabe: Tema.larguraJanela - 80
-    implicitWidth: (Tema.celular ? Math.min(natural, cabe) : natural) + 8
-    implicitHeight: Tema.celular ? linha.height + 8 : (compacto ? 28 : 32) + 8
+    implicitWidth: natural + 8
+    implicitHeight: (compacto ? 28 : 32) + 8
     radius: 12
     color: Tema.surface2
     border.width: 1
@@ -19,7 +17,7 @@ Caixa {
     Flow {
         id: linha
         anchors.centerIn: parent
-        width: Tema.celular ? Math.min(s.natural + 1, s.cabe) : s.natural + .01
+        width: s.natural + .01
         spacing: 2
         Repeater {
             model: s.opcoes
@@ -29,7 +27,7 @@ Caixa {
                 readonly property bool marcado: s.atual === modelData.key
                 readonly property bool desligado: !!modelData.desligado
                 opacity: desligado ? .42 : 1
-                width: conteudo.implicitWidth + (Tema.celular ? 14 : (s.compacto ? 18 : 24))
+                width: conteudo.implicitWidth + (s.compacto ? 18 : 24)
                 height: s.compacto ? 28 : 32
                 radius: 9
                 color: marcado ? Tema.surface : (area.containsMouse && !desligado ? Tema.surface3 : "transparent")
@@ -40,7 +38,7 @@ Caixa {
                     anchors.centerIn: parent
                     spacing: 6
                     Icone {
-                        visible: !!op.modelData.icon && !(Tema.celular && op.modelData.label)      // no celular, só o nome
+                        visible: !!op.modelData.icon
                         nome: op.modelData.icon || ""
                         cor: op.marcado ? Tema.accent : Tema.muted
                         tamanho: 15

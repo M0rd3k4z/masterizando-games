@@ -21,7 +21,7 @@ Item {
     Keys.onEnterPressed: abrir()
     Keys.onSpacePressed: abrir()
     function abrir() { if (jogo && jogo.id) Nav.openGame(jogo.id) }
-    HoverHandler { id: sobre; enabled: !Tema.toque; cursorShape: Qt.PointingHandCursor }
+    HoverHandler { id: sobre; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: c.abrir() }
     Capa {
         id: capa

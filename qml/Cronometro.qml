@@ -10,7 +10,7 @@ RowLayout {
     readonly property bool meu: app.stopwatch.active && app.stopwatch.gameId === jogoId
     readonly property bool contando: meu && app.stopwatch.running
     property bool semAnotar: false       // no cartão estreito, anotar o tempo fica nas ações rápidas
-    readonly property bool curto: compacto || Tema.celular
+    readonly property bool curto: compacto
     spacing: 8
     Botao {
         compacto: c.compacto

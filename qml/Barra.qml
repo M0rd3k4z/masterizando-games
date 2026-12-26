@@ -11,7 +11,7 @@ RowLayout {
     property color cor: Tema.accent
     property int larguraRotulo: 170
     spacing: 12
-    Rotulo { text: b.rotulo; Layout.preferredWidth: Tema.celular ? Math.min(b.larguraRotulo, Math.round(Tema.larguraJanela * .33)) : b.larguraRotulo; font.pixelSize: Tema.px(14); color: Tema.text2 }
+    Rotulo { text: b.rotulo; Layout.preferredWidth: b.larguraRotulo; font.pixelSize: Tema.px(14); color: Tema.text2 }
     Rectangle {
         Layout.fillWidth: true
         height: 10
@@ -24,6 +24,6 @@ RowLayout {
             color: b.cor
         }
     }
-    Rotulo { text: b.valor; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold); Layout.preferredWidth: Tema.celular ? 26 : 34; horizontalAlignment: Text.AlignRight }
-    Rotulo { visible: b.extra !== ""; text: b.extra; fraco: true; font.pixelSize: Tema.px(13); Layout.preferredWidth: Tema.celular ? 52 : 96 }
+    Rotulo { text: b.valor; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold); Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight }
+    Rotulo { visible: b.extra !== ""; text: b.extra; fraco: true; font.pixelSize: Tema.px(13); Layout.preferredWidth: 96}
 }

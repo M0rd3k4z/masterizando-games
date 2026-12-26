@@ -13,25 +13,23 @@ Item {
     readonly property bool contando: meu && app.stopwatch.running
     property int hora: new Date().getHours()
     readonly property bool noite: hora >= 19 || hora < 6
-    // no celular a cena fica em cima, menor, e o texto embaixo dela
-    readonly property bool empilhado: Tema.celular && Tema.retro
-    readonly property int u: empilhado ? 3 : 4                     // pontos da tela para cada ponto do desenho
+    readonly property int u: 4 // pontos da tela para cada ponto do desenho
     readonly property int alturaCena: 104 * u
-    implicitHeight: empilhado ? alturaCena + quadroTexto.height - 20 : (Tema.retro ? 416 : (Tema.celular ? coisas.implicitHeight + 48 : 392))
+    implicitHeight: Tema.retro ? 416 : 392
 
     // ---------------- Retrô: a cena ----------------
     Loader {
         active: Tema.retro
         x: -d.sobra
         width: d.width + 2 * d.sobra
-        height: d.empilhado ? d.alturaCena : d.height
+        height: d.height
         sourceComponent: Component {
             Item {
                 id: cena
                 clip: true
                 component Ponto: Image { smooth: false; width: implicitWidth * d.u; height: implicitHeight * d.u }
                 readonly property string pasta: "../recursos/caras/retro-"
-                readonly property real xTv: d.empilhado ? Math.round(width / 2) - 30 * d.u : width - d.sobra - 60 * 4 - Math.max(0, Math.min(120, (d.width - 1000) / 2))
+                readonly property real xTv: width - d.sobra - 60 * 4 - Math.max(0, Math.min(120, (d.width - 1000) / 2))
                 // a cidade se repete nas telas muito largas
                 Row {
                     Repeater {
@@ -40,7 +38,7 @@ Item {
                     }
                 }
                 Ponto {
-                    x: d.empilhado ? 24 : Math.max(cena.xTv - 210, d.sobra + quadroTexto.width + 16); y: 14 * d.u
+                    x: Math.max(cena.xTv - 210, d.sobra + quadroTexto.width + 16); y: 14 * d.u
                     source: cena.pasta + (d.noite ? "lua" : "sol") + ".png"
                 }
                 Row {       // o sol se põe atrás dos prédios
@@ -129,9 +127,9 @@ Item {
     Caixa {
         id: quadroTexto
         x: Tema.retro ? 3 : 0
-        y: d.empilhado ? d.alturaCena - 20 : (Tema.retro ? 22 : 0)
-        width: d.empilhado ? d.width - 6 : (Tema.retro ? Math.min(590, d.width * .6) : d.width)
-        height: d.empilhado ? coisas.implicitHeight + 40 : (Tema.retro ? d.height - 44 : d.height)
+        y: Tema.retro ? 22 : 0
+        width: Tema.retro ? Math.min(590, d.width * .6) : d.width
+        height: Tema.retro ? d.height - 44 : d.height
         radius: 18
         color: Tema.retro ? Tema.alfa(Tema.bg, .95) : "transparent"
         border.width: Tema.retro ? 2 : 0
@@ -139,9 +137,9 @@ Item {
         ColumnLayout {
             id: coisas
             anchors.left: parent.left
-            anchors.leftMargin: Tema.celular ? 18 : 28
+            anchors.leftMargin: 28
             anchors.verticalCenter: parent.verticalCenter
-            width: Tema.celular ? parent.width - 36 : (Tema.retro ? parent.width - 52 : Math.min(parent.width - 56, 620))
+            width: Tema.retro ? parent.width - 52 : Math.min(parent.width - 56, 620)
             spacing: Tema.retro ? 6 : 10
             Caixa {
                 visible: d.temJogo
@@ -159,7 +157,7 @@ Item {
             }
             Item {
                 Layout.fillWidth: true
-                Layout.maximumWidth: Tema.retro ? 10000 : (Tema.celular ? 10000 : Math.max(300, d.width * .56))
+                Layout.maximumWidth: Tema.retro ? 10000 : Math.max(300, d.width * .56)
                 implicitHeight: nome.implicitHeight
                 Repeater {      // sombra colorida das letras do futurista
                     model: Tema.retro ? [] : [{ x: 2, cor: "#ff2a4d" }, { x: -2, cor: "#3df2e4" }]
@@ -172,7 +170,7 @@ Item {
                     width: parent.width
                     text: d.temJogo ? d.jogo.name : "Nada em andamento"
                     titulo: Tema.retro
-                    font.pixelSize: Tema.celular ? (Tema.retro ? 42 : 34) : (Tema.retro ? 60 : 52)
+                    font.pixelSize: Tema.retro ? 60 : 52
                     font.weight: Tema.peso(Font.Bold)
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
@@ -194,7 +192,7 @@ Item {
                 text: d.meu ? app.stopwatchText : (d.temJogo && d.jogo.playtime ? d.jogo.playtime : "0h")
                 titulo: true
                 color: d.meu && !d.contando ? Tema.muted : (Tema.retro ? Tema.accent : Tema.accent)
-                font.pixelSize: Tema.celular ? (Tema.retro ? 72 : 54) : (Tema.retro ? 92 : 66)
+                font.pixelSize: Tema.retro ? 92 : 66
                 font.weight: Tema.peso(Font.ExtraBold)
                 font.features: ({ "tnum": 1 })
                 lineHeight: Tema.retro ? .78 : 1
@@ -206,7 +204,7 @@ Item {
                 Rectangle {
                     visible: d.temJogo && d.jogo.progress >= 0
                     Layout.preferredWidth: 200
-                    Layout.fillWidth: Tema.celular
+                    Layout.fillWidth: false
                     Layout.preferredHeight: 8
                     color: Tema.surface3
                     Rectangle { width: parent.width * Math.min(100, d.temJogo ? d.jogo.progress : 0) / 100; height: parent.height; color: Tema.dado }
@@ -225,7 +223,7 @@ Item {
             RowLayout {
                 Layout.topMargin: 8
                 spacing: 8
-                Cronometro { visible: d.temJogo; jogoId: d.temJogo ? d.jogo.id : 0; compacto: false; destaque: true; semAnotar: Tema.apertado }
+                Cronometro { visible: d.temJogo; jogoId: d.temJogo ? d.jogo.id : 0; compacto: false; destaque: true; semAnotar: false }
                 Botao { visible: d.temJogo && !d.meu; icone: "flag"; text: "Zerei!"; onClicked: Nav.askFinish(d.jogo.id) }
                 Botao { visible: d.temJogo; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: d.acoes.abrir(d.jogo, this) }
                 Botao { visible: !d.temJogo; tipo: "primario"; text: "O que jogar agora"; icone: "dices"; onClicked: Nav.askSuggest() }

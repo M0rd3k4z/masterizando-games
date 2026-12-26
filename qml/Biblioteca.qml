@@ -157,14 +157,14 @@ Item {
                 Item { Layout.fillWidth: true }
                 Botao {
                     visible: pagina.dados.total > 0
-                    text: Tema.celular ? "" : "Escolher vários"
+                    text: "Escolher vários"
                     icone: "list-checks"
                     dica: "Mudar a situação, o console ou o gênero de vários jogos de uma vez"
                     tipo: pagina.escolhendo ? "ativo" : "secundario"
                     onClicked: if (pagina.escolhendo) pagina.pararDeEscolher(); else pagina.escolhendo = true
                 }
                 Segmentos {
-                    visible: pagina.vista === "grid" && !Tema.celular      // no celular, fica em Ajustes › Personalizar
+                    visible: pagina.vista === "grid"
                     compacto: true
                     atual: app.ui.coverSize
                     opcoes: [{ key: "p", label: "P", dica: "Capas pequenas" }, { key: "m", label: "M", dica: "Capas médias" },
@@ -174,8 +174,7 @@ Item {
                 Segmentos {
                     compacto: true
                     atual: pagina.vista
-                    opcoes: Tema.celular ? [{ key: "grid", icon: "layout-grid", dica: "Capas" }, { key: "table", icon: "table-2", dica: "Tabela" }]
-                                         : [{ key: "grid", label: "Capas", icon: "layout-grid" }, { key: "table", label: "Tabela", icon: "table-2" }]
+                    opcoes: [{ key: "grid", label: "Capas", icon: "layout-grid" }, { key: "table", label: "Tabela", icon: "table-2" }]
                     onEscolhido: function(k) { app.setUi("view", k) }
                 }
             }
@@ -267,12 +266,10 @@ Item {
                         Text { anchors.centerIn: parent; text: pagina.dados.panelCount || ""; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: Tema.px(11); font.weight: Tema.peso(Font.Bold) }
                     }
                 }
-                Item { visible: Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: 1 }
-                Flow {      // no celular, as etiquetas ganham uma linha só para elas
-                    visible: !Tema.celular || (!!pagina.dados.chips && pagina.dados.chips.length > 0)
-                    Layout.row: Tema.celular ? 1 : 0
-                    Layout.column: Tema.celular ? 0 : 1
-                    Layout.columnSpan: Tema.celular ? 4 : 1
+                Flow {
+                    Layout.row: 0
+                    Layout.column: 1
+                    Layout.columnSpan: 1
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
@@ -296,7 +293,7 @@ Item {
                     nomeLeitor: "Ordem"
                     Layout.row: 0
                     Layout.column: 2
-                    Layout.preferredWidth: Tema.apertado ? 140 : (Tema.celular ? 170 : 200)
+                    Layout.preferredWidth: 200
                     model: pagina.constantes.sorts.filter(function(s) { return pagina.abaFila || pagina.aba === "" || s.key !== "priority" })
                                                   .map(function(s) { return { value: s.key, label: s.label } })
                     onModelChanged: selecionar(pagina.dados.sort || "updated")
@@ -327,20 +324,20 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Tema.celular ? 10 : 16
+                    anchors.leftMargin: 16
                     anchors.rightMargin: 10
                     spacing: 8
                     Rotulo {
                         Layout.fillWidth: true
                         font.weight: Tema.peso(Font.DemiBold)
-                        text: pagina.quantosEscolhidos === 0 ? (Tema.toque ? "Toque" : "Clique") + " nos jogos que quer mudar"
+                        text: pagina.quantosEscolhidos === 0 ? "Clique" + " nos jogos que quer mudar"
                               : pagina.quantosEscolhidos + (pagina.quantosEscolhidos === 1 ? " jogo escolhido" : " jogos escolhidos")
                     }
                   RowLayout {
-                    spacing: Tema.celular ? 2 : 8
+                    spacing: 8
                     Botao {
                         visible: pagina.quantosEscolhidos < pagina.dados.games.length
-                        tipo: "fantasma"; text: (Tema.celular ? "Todos (" : "Escolher todos (") + pagina.dados.games.length + ")"; onClicked: pagina.escolherTodos()
+                        tipo: "fantasma"; text: "Escolher todos (" + pagina.dados.games.length + ")"; onClicked: pagina.escolherTodos()
                     }
                     Botao { visible: pagina.quantosEscolhidos > 0; tipo: "fantasma"; text: "Nenhum"; onClicked: pagina.escolhidos = ({}) }
                     Botao { text: "Mudar…"; icone: "pencil"; tipo: "primario"; enabled: pagina.quantosEscolhidos > 0; onClicked: pagina.mudarEscolhidos() }
@@ -415,7 +412,7 @@ Item {
                 Accessible.name: "Lista de jogos"
                 readonly property int colunas: Math.max(2, Math.floor(width / Tema.larguraCapa))
                 cellWidth: Math.floor(width / colunas)
-                readonly property int vao: Tema.celular ? 14 : 22
+                readonly property int vao: 22
                 cellHeight: Math.round((cellWidth - vao) * 1.5) + 86
                 model: pagina.vista === "grid" ? pagina.dados.games : []
                 boundsBehavior: Flickable.StopAtBounds
@@ -427,7 +424,6 @@ Item {
                     width: grade.cellWidth
                     height: grade.cellHeight
                     readonly property int largura: width - grade.vao
-                    readonly property bool estreito: Tema.celular && largura <= 130
                     readonly property bool marcado: pagina.escolhendo && !!pagina.escolhidos[modelData.id]
                     readonly property bool escolhido: GridView.isCurrentItem && grade.activeFocus
                     Accessible.role: Accessible.ListItem
@@ -437,7 +433,7 @@ Item {
                     Accessible.checked: marcado
                     readonly property var capaDele: capa
                     readonly property bool naFila: modelData.status === "backlog" || modelData.status === "wishlist"
-                    HoverHandler { id: sobre; enabled: !Tema.toque }      // no celular, o realce acendia a cada toque e travava a rolagem
+                    HoverHandler { id: sobre }
                     TapHandler { acceptedButtons: Qt.RightButton; enabled: !pagina.escolhendo; onTapped: rapido.abrir(cartao.modelData, capa) }
                     Item {
                         id: corpo
@@ -493,12 +489,11 @@ Item {
                                 Icone { anchors.centerIn: parent; visible: cartao.marcado; nome: "check"; cor: Tema.accentInk; tamanho: 18 }
                             }
                             Botao {
-                                visible: (sobre.hovered || (Tema.toque && capa.width > 120)) && !pagina.escolhendo
-                                // no celular fica sempre à vista: embaixo, longe do nome que vem no alto das capas
-                                anchors.top: Tema.toque ? undefined : parent.top
-                                anchors.left: Tema.toque ? undefined : parent.left
-                                anchors.right: Tema.toque ? parent.right : undefined
-                                anchors.bottom: Tema.toque ? parent.bottom : undefined
+                                visible: (sobre.hovered) && !pagina.escolhendo
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: undefined
+                                anchors.bottom: undefined
                                 anchors.margins: 8
                                 compacto: true
                                 icone: "ellipsis"
@@ -511,7 +506,6 @@ Item {
                             z: -1
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pagina.clicado(cartao.modelData)
-                            onPressAndHold: if (Tema.toque && !pagina.escolhendo) rapido.abrir(cartao.modelData, capa)
                         }
                         Rotulo {
                             id: nomeJogo
@@ -531,14 +525,12 @@ Item {
                             Rectangle { width: 8; height: 8; radius: 0; color: Tema.statusColor(cartao.modelData.status) }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
-                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.fillWidth: cartao.estreito; Layout.maximumWidth: implicitWidth
+                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.fillWidth: false; Layout.maximumWidth: implicitWidth
                             }
                             Rotulo {
                                 text: pagina.aba === "" ? cartao.modelData.console : (cartao.modelData.console ? cartao.modelData.genre : "")
-                                visible: !cartao.estreito          // capas pequenas no celular: não cabem os dois
                                 fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true
                             }
-                            Item { visible: cartao.estreito; Layout.fillWidth: true }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 14 }
                             Icone { visible: cartao.naFila && cartao.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 14 }
                             Rotulo {
@@ -590,7 +582,6 @@ Item {
                 // colunas da aba atual: a fila mostra duração e vontade no lugar de nota, tempo e término
                 readonly property var colunas: {
                     var c = [{ key: "name", label: "Jogo", w: 0 }]
-                    if (Tema.celular) return c.concat(pagina.abaFila ? [{ key: "estimate", label: "Duração", w: 72 }] : [{ key: "score", label: "Nota", w: 52 }])
                     if (pagina.aba === "") c.push({ key: "status", label: "Situação", w: compacta ? 118 : 134 })
                     c.push({ key: "console", label: "Console", w: compacta ? 112 : 128 })
                     c.push({ key: "genre", label: "Gênero", w: compacta ? 160 : 200 })
@@ -607,7 +598,7 @@ Item {
                 readonly property var larguras: {
                     var m = {}, fixas = 0
                     colunas.forEach(function(c) { m[c.key] = c.w; fixas += c.w })
-                    m.name = Math.max(Tema.celular ? 100 : 170, util - fixas - 56)
+                    m.name = Math.max(170, util - fixas - 56)
                     return m
                 }
                 header: Rectangle {
@@ -674,7 +665,6 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: function(m) { if (m.button === Qt.RightButton && !pagina.escolhendo) rapido.abrir(linha.modelData, miniCapa); else pagina.clicado(linha.modelData) }
-                        onPressAndHold: if (Tema.toque && !pagina.escolhendo) rapido.abrir(linha.modelData, miniCapa)
                     }
                     Capa {
                         id: miniCapa
@@ -707,7 +697,7 @@ Item {
                                 Selo { id: selo; visible: linha.modelData.hundred; anchors.verticalCenter: parent.verticalCenter }
                                 Caixa {
                                     id: lugar
-                                    visible: linha.modelData.queuePos > 0 && !Tema.celular
+                                    visible: linha.modelData.queuePos > 0
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: textoLugar.implicitWidth + 14; height: 20; radius: 10
                                     color: Tema.accentSoft; border.width: 1; border.color: Tema.alfa(Tema.accent, .5)
@@ -717,7 +707,7 @@ Item {
                             }
                         }
                         Item {
-                            visible: pagina.aba === "" && !Tema.celular
+                            visible: pagina.aba === ""
                             width: tabela.larguras.status || 0; height: parent.height
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter; spacing: 7
@@ -726,13 +716,11 @@ Item {
                             }
                         }
                         Item {
-                            visible: !Tema.celular
                             width: tabela.larguras.console || 0; height: parent.height
                             Etiqueta2 { anchors.verticalCenter: parent.verticalCenter; texto: linha.modelData.console; pequena: true
                                         fundo: linha.modelData.consoleColor || Tema.surface3; tinta: app.inkOn(linha.modelData.consoleColor) }
                         }
                         Item {
-                            visible: !Tema.celular
                             width: tabela.larguras.genre || 0; height: parent.height
                             Rotulo { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 10; font.pixelSize: Tema.px(14); color: Tema.text2
                                      text: linha.modelData.genre + (linha.modelData.subgenre ? " › " + linha.modelData.subgenre : "") }
@@ -743,7 +731,7 @@ Item {
                             Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.estimate; font.pixelSize: Tema.px(14); color: Tema.text2 }
                         }
                         Item {
-                            visible: pagina.abaFila && !Tema.celular
+                            visible: pagina.abaFila
                             width: tabela.larguras.interest || 0; height: parent.height
                             Row {
                                 anchors.verticalCenter: parent.verticalCenter; spacing: 6
@@ -759,13 +747,13 @@ Item {
                             Nota { anchors.verticalCenter: parent.verticalCenter; jogo: linha.modelData; comNome: tabela.comNomeNota }
                         }
                         Item {
-                            visible: !pagina.abaFila && !Tema.celular
+                            visible: !pagina.abaFila
                             width: tabela.larguras.playtime || 0; height: parent.height
                             Rotulo { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Tema.px(14); color: Tema.text2
                                      text: linha.modelData.playtime || (linha.modelData.status === "playing" ? linha.modelData.estimate : "") }
                         }
                         Item {
-                            visible: !pagina.abaFila && !Tema.celular
+                            visible: !pagina.abaFila
                             width: tabela.larguras.finished || 0; height: parent.height
                             Rotulo { anchors.verticalCenter: parent.verticalCenter; text: linha.modelData.finished; font.pixelSize: Tema.px(14); color: Tema.text2 }
                         }

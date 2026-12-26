@@ -9,7 +9,7 @@ from PySide6.QtTest import QTest
 
 import catalog
 import store
-from apoio import consulta, jogo, so_no_computador
+from apoio import consulta, jogo
 
 
 # ------------------------------------------------- regras
@@ -66,7 +66,6 @@ def campo(j, nome):
 
 
 @pytest.mark.telas
-@so_no_computador
 def test_jogo_abre_para_ler_e_editar_mostra_os_campos(janela, sem_avisos):
     j = sem_avisos(janela)
     alvo = j.jogos["played"]
@@ -132,7 +131,6 @@ def test_proximo_jogo_continua_editando(janela, sem_avisos):
 
 
 @pytest.mark.telas
-@so_no_computador
 def test_dar_nota_com_um_clique_e_tirar_clicando_de_novo(janela, sem_avisos):
     j = sem_avisos(janela)
     alvo = j.jogos["played"]
@@ -152,7 +150,6 @@ def test_dar_nota_com_um_clique_e_tirar_clicando_de_novo(janela, sem_avisos):
 
 
 @pytest.mark.telas
-@so_no_computador
 def test_retrospectiva_salva_a_imagem_sem_as_opinioes(janela, sem_avisos, tmp_path, monkeypatch):
     j = sem_avisos(janela)
     j.dia(monkeypatch, f"{time.strftime('%Y')}-12-10")

@@ -80,9 +80,9 @@ Item {
             Rotulo { text: "Zerados em " + m.ano.year; titulo: true; color: Tema.titulo; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold) }
             Caixa {
                 visible: m.ano.goal > 0
-                Layout.row: Tema.celular ? 1 : 0
-                Layout.column: Tema.celular ? 0 : 1
-                Layout.columnSpan: Tema.celular ? 4 : 1
+                Layout.row: 0
+                Layout.column: 1
+                Layout.columnSpan: 1
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 color: Tema.surface
@@ -90,17 +90,17 @@ Item {
                 border.color: Tema.text
                 Barra8 { anchors.fill: parent; anchors.margins: 6; altura: 22 }
             }
-            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: Tema.celular ? 3 : 2 }
-            Item { visible: m.ano.goal <= 0 || Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: Tema.celular ? 2 : 3 }
+            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: 2}
+            Item { visible: m.ano.goal <= 0; Layout.fillWidth: true; Layout.row: 0; Layout.column: 3}
         }
         Linha {
             Layout.fillWidth: true
             spacing: 8
-            Rotulo { Layout.fillWidth: true; wrapMode: Tema.celular ? Text.WordWrap : Text.NoWrap; fraco: true; text: m.faltam + (m.detalhes ? ". " + m.detalhes + "." : ".") }
+            Rotulo { Layout.fillWidth: true; wrapMode: Text.NoWrap; fraco: true; text: m.faltam + (m.detalhes ? ". " + m.detalhes + "." : ".") }
             RowLayout {
               spacing: 8
-              Botao { visible: app.retrospectiveSeason; compacto: true; tipo: Tema.celular ? "secundario" : "fantasma"; icone: "calendar-days"; text: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
-              Botao { compacto: true; tipo: Tema.celular ? "secundario" : "fantasma"; icone: "target"; text: m.ano.goal > 0 ? "Mudar a meta" : "Definir meta"; onClicked: m.mudarMeta() }
+              Botao { visible: app.retrospectiveSeason; compacto: true; tipo: "fantasma"; icone: "calendar-days"; text: "Ver a retrospectiva"; onClicked: Nav.go("retro", {}) }
+              Botao { compacto: true; tipo: "fantasma"; icone: "target"; text: m.ano.goal > 0 ? "Mudar a meta" : "Definir meta"; onClicked: m.mudarMeta() }
             }
         }
     }

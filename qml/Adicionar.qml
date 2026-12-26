@@ -104,7 +104,7 @@ Item {
     Component.onCompleted: {
         if (Nav.params.console) campos.consoleCampo.text = Nav.params.console
         escolherSituacao(situacao)
-        if (!Tema.toque) nome.forceActiveFocus()      // no celular o teclado cobriria metade da tela antes da hora
+        nome.forceActiveFocus()
     }
     Component.onDestruction: if (capaArquivo && !enviado) app.discardCover(capaArquivo)
     Keys.onEscapePressed: { if (pagina.digitando() && nome.text.trim() !== "") pagina.forceActiveFocus(); else pagina.cancelar() }
@@ -144,13 +144,13 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 ColumnLayout {
-                    Layout.fillWidth: Tema.celular
+                    Layout.fillWidth: false
                     spacing: 2
                     Rotulo { text: "Adicionar jogo"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                    Rotulo { text: "Só o nome é obrigatório. Os campos mudam conforme a situação."; fraco: true; Layout.fillWidth: Tema.celular; wrapMode: Tema.celular ? Text.WordWrap : Text.NoWrap }
+                    Rotulo { text: "Só o nome é obrigatório. Os campos mudam conforme a situação."; fraco: true; Layout.fillWidth: false; wrapMode: Text.NoWrap}
                 }
-                Item { visible: !Tema.celular; Layout.fillWidth: true }
-                Botao { visible: !Tema.celular; text: "Cancelar"; tipo: "fantasma"; dica: "Esc"; onClicked: pagina.cancelar() }
+                Item { Layout.fillWidth: true }
+                Botao { text: "Cancelar"; tipo: "fantasma"; dica: "Esc"; onClicked: pagina.cancelar() }
             }
 
             Linha {
@@ -160,8 +160,8 @@ Item {
                 // Capa
                 ColumnLayout {
                     id: colunaCapa
-                    readonly property int larga: Tema.celular ? 160 : 240
-                    Layout.alignment: Tema.celular ? Qt.AlignHCenter : Qt.AlignTop
+                    readonly property int larga: 240
+                    Layout.alignment: Qt.AlignTop
                     Layout.preferredWidth: larga
                     Layout.maximumWidth: larga
                     spacing: 8
@@ -195,7 +195,7 @@ Item {
                                 elide: Text.ElideNone
                                 fraco: true
                                 font.pixelSize: Tema.px(13)
-                                text: Tema.toque ? "Toque para escolher uma imagem" : "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
+                                text: "Clique para escolher, arraste uma imagem para cá ou cole com Ctrl+V"
                             }
                         }
                         Clique {
@@ -326,7 +326,7 @@ Item {
                         spacing: 10
                         Botao { text: "Adicionar jogo"; icone: "check"; tipo: "primario"; onClicked: pagina.enviar(false) }
                         Botao { text: "Adicionar e cadastrar outro"; icone: "plus"; onClicked: pagina.enviar(true) }
-                        Item { visible: !Tema.celular; Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true }
                         Botao { text: "Cancelar"; tipo: "fantasma"; onClicked: pagina.cancelar() }
                     }
                     Item { Layout.preferredHeight: 30 }

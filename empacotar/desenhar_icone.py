@@ -3,7 +3,7 @@
 Uso: python empacotar/desenhar_icone.py
 O desenho é feito numa grade de 32 x 32 e gravado em recursos/icon.svg, recursos/icon-256.png e, com vários
 tamanhos dentro, em empacotar/windows/icone.ico. O Android recorta o ícone de cada aparelho num formato: para ele vão
-separados o fundo e as letras, em empacotar/android/icone-fundo.png e icone-letras.png.
+separados o fundo e as letras, em android/app/src/main/res/drawable-xxxhdpi/.
 """
 import struct
 from pathlib import Path
@@ -151,5 +151,5 @@ if __name__ == "__main__":
         QSvgRenderer(camada(peca).encode()).render(pintor)
         pintor.end()
         tela = tela.scaled(432, 432, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        tela.save(str(Path(__file__).resolve().parent / "android" / f"icone-{peca}.png"), "PNG", 0)
+        tela.save(str(PASTA.parent / "android/app/src/main/res/drawable-xxxhdpi" / f"icone_{peca}.png"), "PNG", 0)
     print("icon.svg", (PASTA / "icon.svg").stat().st_size, "icon-256.png", (PASTA / "icon-256.png").stat().st_size)

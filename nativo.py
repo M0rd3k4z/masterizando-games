@@ -114,7 +114,7 @@ def build_ui(app, svc):
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icone", ponte.IconProvider())
     engine.addImageProvider("moldura", ponte.FrameProvider())
-    engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir, enlarge=not bridge.mobile))
+    engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir))
     engine.rootContext().setContextProperty("app", bridge)
     engine.addImportPath(str(BASE_DIR / "qml"))
     engine.load(QUrl.fromLocalFile(str(BASE_DIR / "qml" / "Main.qml")))
@@ -183,7 +183,7 @@ def main() -> int:
         mine = os.environ.pop("BACKLOG_ESCALA", None)    # marca de que o tamanho foi posto por este app
         if mine and os.environ.get("QT_SCALE_FACTOR") == mine:
             del os.environ["QT_SCALE_FACTOR"]            # reabertura: vale o que estiver gravado agora
-        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ and not desktop.ANDROID:
+        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ:
             os.environ["QT_SCALE_FACTOR"] = scale        # tamanho da interface escolhido em Ajustes
             os.environ["BACKLOG_ESCALA"] = scale
         from PySide6.QtCore import QLibraryInfo, QLocale, QMetaObject, QTimer, QTranslator, Qt
@@ -208,8 +208,6 @@ def main() -> int:
     app.setOrganizationName("BacklogLocal")
     app.setDesktopFileName(APP_KEY)
     app.setWindowIcon(QIcon(str(BASE_DIR / "recursos" / "icon-256.png")))
-    if desktop.ANDROID:
-        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)      # hora e bateria em branco, no alto da tela escura
     app.setStyle("Fusion")       # só vale para as janelas do próprio Qt (abrir/salvar arquivo, avisos)
     # Essas janelas também ficam em português do Brasil.
     brasil = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
@@ -236,8 +234,7 @@ def main() -> int:
 
     # Uma janela só: abrir o app de novo traz a janela que já está aberta para a frente.
     # A trava prova que há outro app nos mesmos dados; os servidores locais são a conversa com ele.
-    # No Android quem garante a janela única é o próprio sistema.
-    server_names = [] if desktop.ANDROID else desktop.socket_names(data_dir)
+    server_names = desktop.socket_names(data_dir)
 
     def already_open(wait_ms) -> bool:
         answer = next(filter(None, (_hand_over(name, wait_ms) for name in server_names)), "")

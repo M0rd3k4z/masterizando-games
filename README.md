@@ -234,12 +234,14 @@ dos seus donos e não fazem parte da licença.
 - O instalador do Windows é montado e testado pelo GitHub (`.github/workflows/windows.yml`), com os roteiros de
   `empacotar/windows/`: `montar.py` junta o Python, o Qt e o aplicativo; `instalador.iss` faz o instalador; e
   `conferir.py` instala, usa, atualiza e remove, com dados inventados.
-- O pacote do Android também é montado e testado pelo GitHub (`.github/workflows/android.yml`), com os roteiros de
-  `empacotar/android/`: `montar.py` usa o caminho oficial do Qt (pyside6-android-deploy); `testar.sh` roda os testes dentro de
-  um Android virtual; e `conferir.py` instala e usa, com dados inventados. O que muda no Android fica em `aparelho.py` (arquivos), em
-  `desktop.ANDROID` e, nas telas, em `Tema.celular` (tela estreita) e `Tema.toque` (sem mouse).
+- **O Android é um aplicativo à parte**, na pasta `android/`, escrito em Kotlin com Jetpack Compose. `android/nucleo` tem as regras
+  (as mesmas da pasta `regras/`) e `android/app`, as telas. As listas de gêneros, consoles e textos vêm do Python: mudou lá, rode
+  `python android/ferramentas/gerar_listas.py`.
+- O GitHub monta e testa o pacote do Android (`.github/workflows/android.yml`): `android/ferramentas/prova.py` sorteia
+  centenas de ações e confere se o Kotlin e o Python chegam ao mesmo resultado; `android/testar.py` instala o aplicativo num
+  celular virtual e o usa, com dados inventados, inclusive atualizando a versão anterior por cima.
 
 </details>
 
-<sub>Feito com Qt e PySide6 (LGPL-3.0), fontes Jersey 10, Rajdhani e Oxanium (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
+<sub>Feito com Qt e PySide6 (LGPL-3.0) no computador e Jetpack Compose (Apache-2.0) no Android, fontes Jersey 10, Rajdhani e Oxanium (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
 `recursos/`) e openpyxl (MIT, em `vendor/`).</sub>
