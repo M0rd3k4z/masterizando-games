@@ -56,7 +56,7 @@ class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajust
         with self.db() as db:
             self._remove_cover_files(db, store.purge_trash(db))
             db.commit()
-        self._load_stopwatch(resume=True)
+        self._load_stopwatch()
         # Sobras de uma cópia ou restauração interrompida (queda de energia, app fechado à força)
         _clean_old_files(self.tmp_dir, "*", max_age=3600, folders=True)
         for folder in (self.data_dir, self.covers_dir):

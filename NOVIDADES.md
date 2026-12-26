@@ -1,3 +1,13 @@
+# Novidades do Masterizando Games 1.7
+
+- **O aplicativo de Android foi refeito do zero** em Kotlin, a linguagem própria do Android. A Biblioteca cheia de capas,
+  que travava ao rolar, agora desliza com o dedo.
+- **Muito menor:** o arquivo para baixar foi de 54 MB para cerca de 3 MB.
+- **Capas do tamanho que você preferir:** 2, 3 ou 4 por linha, em Ajustes › Personalizar.
+- **Instale por cima da 1.6:** os seus jogos, capas e ajustes continuam lá. As cópias de segurança (.zip) seguem abrindo nos
+  dois sentidos, entre o celular e o computador.
+- **No Windows e no Linux, as telas e as funções são as mesmas** da 1.6.
+
 # Novidades do Masterizando Games 1.6
 
 - **Masterizando Games para Android 10 ou mais novo.** As mesmas telas, arrumadas para o celular: menu no rodapé, botões

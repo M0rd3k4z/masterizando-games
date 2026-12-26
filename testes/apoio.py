@@ -1,6 +1,5 @@
 """Dados inventados usados pelos testes."""
 import struct
-import sys
 import zlib
 from pathlib import Path
 
@@ -8,8 +7,6 @@ import pytest
 
 import store
 
-# O pacote de testes do Android roda numa tela de celular: lá não há mouse, janela grande nem cópia automática.
-so_no_computador = pytest.mark.skipif(sys.platform == "android", reason="usa a tela, o mouse ou os ajustes do computador")
 RAIZ_QML = Path(__file__).resolve().parent.parent / "qml"
 
 def bug(numero):

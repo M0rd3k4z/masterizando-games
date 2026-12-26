@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Coisas lado a lado no computador; uma embaixo da outra no celular. Usa-se como um RowLayout.
+// Coisas lado a lado. Usa-se como um RowLayout, com a ordem mudável por Layout.column.
 GridLayout {
     property int spacing: 12
-    columns: Tema.celular ? 1 : 99
+    columns: 99
     columnSpacing: spacing
-    rowSpacing: Tema.celular ? Math.min(spacing, 12) : 0
+    rowSpacing: 0
 }

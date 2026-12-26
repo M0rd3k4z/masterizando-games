@@ -9,7 +9,7 @@ Popup {
     property var constantes: app.constants()
     readonly property bool naFila: !!jogo && (jogo.status === "backlog" || jogo.status === "wishlist")
     width: Math.min(404, (parent ? parent.width : 800) - 20)
-    padding: Tema.celular ? 14 : 18
+    padding: 18
     modal: false
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -65,13 +65,6 @@ Popup {
                      { key: "someday", label: "Talvez um dia", icon: "snowflake" }]
             onEscolhido: function(k) { rapido.atualizar({ interest: k }) }
         }
-        RowLayout {      // mudar de lugar na fila, para quem não tem mouse
-            visible: Tema.toque && !!rapido.jogo && rapido.jogo.queuePos > 0
-            Layout.fillWidth: true
-            spacing: 8
-            Botao { Layout.fillWidth: true; icone: "arrow-left"; text: "Jogar antes"; enabled: !!rapido.jogo && rapido.jogo.queuePos > 1; onClicked: rapido.mover(-1) }
-            Botao { Layout.fillWidth: true; icone: "arrow-right"; text: "Jogar depois"; onClicked: rapido.mover(1) }
-        }
         Linha {
             visible: rapido.naFila
             Layout.fillWidth: true
@@ -86,19 +79,12 @@ Popup {
                 }
             }
             Botao {
-                Layout.fillWidth: Tema.celular
+                Layout.fillWidth: false
                 icone: "play"
                 text: "Começar"
                 tipo: "primario"
                 onClicked: { var id = rapido.jogo.id; rapido.close(); var r = app.quickStatus(id, "playing"); if (r.error) Nav.toast("error", r.error) }
             }
-        }
-        Botao {
-            visible: Tema.celular && !!rapido.jogo && rapido.jogo.status === "playing"
-            Layout.fillWidth: true
-            icone: "clock"
-            text: "Anotar tempo"
-            onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askTime(id) }
         }
         Botao {
             visible: !!rapido.jogo && rapido.jogo.status === "playing"

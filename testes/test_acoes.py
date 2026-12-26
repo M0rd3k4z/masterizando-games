@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from apoio import consulta, png, so_no_computador
+from apoio import consulta, png
 
 pytestmark = pytest.mark.telas
 
@@ -44,7 +44,6 @@ def com_automatica(janela, tmp_path):
     return janela, pasta, rodar
 
 
-@so_no_computador
 def test_copia_automatica_com_disco_cheio_avisa_na_tela(com_automatica, monkeypatch):
     janela, _pasta, rodar = com_automatica
 
@@ -57,7 +56,6 @@ def test_copia_automatica_com_disco_cheio_avisa_na_tela(com_automatica, monkeypa
     assert janela.aberta("Ajustes")
 
 
-@so_no_computador
 def test_copia_automatica_sem_a_pasta_avisa_na_tela(com_automatica):
     janela, pasta, rodar = com_automatica
     pasta.rmdir()
@@ -65,7 +63,6 @@ def test_copia_automatica_sem_a_pasta_avisa_na_tela(com_automatica):
     assert "não foi feita: não encontrei a pasta" in aviso and str(pasta) in aviso
 
 
-@so_no_computador
 def test_copia_automatica_fora_do_prazo_nao_incomoda(com_automatica):
     janela, pasta, rodar = com_automatica
     assert len(rodar()) == 1                      # "Cópia automática da semana salva em..."

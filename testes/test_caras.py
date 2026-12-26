@@ -6,7 +6,7 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage
 
 import store
-from apoio import RAIZ_QML, jogo, so_no_computador
+from apoio import RAIZ_QML, jogo
 from janela import Janela
 
 RAIZ = RAIZ_QML.parent
@@ -181,7 +181,6 @@ def test_cena_muda_com_a_hora(janela, sem_avisos):
 
 
 @pytest.mark.telas
-@so_no_computador
 def test_capa_na_tv_e_nitida_e_mostra_o_topo(janela, sem_avisos):
     """Já foi feita em 43 x 35 pontos: uma foto virava um borrão, e a cabeça das pessoas ficava de fora."""
     j = sem_avisos(janela)

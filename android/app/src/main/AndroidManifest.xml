@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:icon="@drawable/icone"
+        android:icon="@mipmap/icone"
         android:label="Masterizando Games"
         android:theme="@style/Tema">
         <activity

@@ -15,8 +15,8 @@ Popup {
     anchors.centerIn: parent
     modal: true
     focus: true
-    width: Math.min(480, (parent ? parent.width : 600) - (Tema.celular ? 20 : 40))
-    padding: Tema.celular ? 18 : 24
+    width: Math.min(480, (parent ? parent.width : 600) - 40)
+    padding: 24
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }
     background: Caixa { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }

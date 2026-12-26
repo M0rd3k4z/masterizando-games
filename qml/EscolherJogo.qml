@@ -17,7 +17,7 @@ Janela {
         lista.currentIndex = jogos.length ? 0 : -1
     }
     function escolher(jogo) { close(); escolhido(jogo.id, jogo.name) }
-    onOpened: if (!Tema.toque) busca.forceActiveFocus()
+    onOpened: busca.forceActiveFocus()
 
     Campo {
         id: busca

@@ -71,4 +71,4 @@ dist/
 
 # Desenhos das duas caras (feitos por empacotar/desenhar_cena.py, sem nada pessoal)
 !recursos/caras/*.png
-!empacotar/android/icone-*.png
+!android/app/src/main/res/**/*.png

@@ -3,109 +3,96 @@ name: Android
 on:
   pull_request:
   workflow_dispatch:
-    inputs:
-      execucao:
-        description: Número de uma montagem já feita, para só experimentar os pacotes dela
-        required: false
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: kotlin-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  montar:
-    if: ${{ !inputs.execucao }}
+  nucleo:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arquitetura: x86_64, nome: x86_64 }
-          - { arquitetura: aarch64, nome: aarch64 }
-          - { arquitetura: x86_64, nome: testes, opcao: --testes }
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .python-version
-      - name: Ferramentas do Android
+      - name: Gradle
+        run: android/ferramentas/gradle.sh --version
+      - name: Fazer a prova nas regras do computador
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0" >/dev/null
-          # o buildozer ainda procura o sdkmanager no lugar antigo
-          mkdir -p "$ANDROID_HOME/tools/bin"; ln -sf ../../cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME/tools/bin/sdkmanager"
-          echo "NDK_28C=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends autoconf automake autopoint libtool libltdl-dev pkg-config ccache libffi-dev libssl-dev zlib1g-dev >/dev/null
-          python -m venv "$RUNNER_TEMP/ferramentas"
-          "$RUNNER_TEMP/ferramentas/bin/pip" install -q -r empacotar/android/requirements.txt
-      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
-        id: compilado
+          python3 android/ferramentas/gerar_listas.py --conferir && python3 android/ferramentas/gerar_icones.py --conferir
+          for semente in 1 2 3 $GITHUB_RUN_NUMBER; do python3 android/ferramentas/prova.py "$RUNNER_TEMP/provas/$semente" $semente; done
+      - name: Repetir em Kotlin
+        run: android/ferramentas/gradle.sh --console=plain :nucleo:test -Pprova="$RUNNER_TEMP/provas"
+      - name: Abrir no computador as cópias feitas em Kotlin
+        run: python3 android/ferramentas/conferir_volta.py "$RUNNER_TEMP/provas"
+
+  montar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          path: ${{ runner.temp }}/obra/compilado
-          key: compilado-2-${{ matrix.nome }}-${{ hashFiles('empacotar/android/requirements.txt') }}
+          persist-credentials: false
       - name: Montar
-        run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/sem-assinatura.apk" ${{ matrix.opcao }}'
-      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
-        if: ${{ !cancelled() && steps.compilado.outputs.cache-hit != 'true' }}
-        with:
-          path: ${{ runner.temp }}/obra/compilado
-          key: ${{ steps.compilado.outputs.cache-primary-key }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          android/ferramentas/gradle.sh --console=plain :app:assembleRelease
       - name: Assinar      # com a chave do projeto só na versão principal; nos outros ramos, com uma descartável
         env:
           CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.CHAVE_ANDROID || '' }}
           SENHA_CHAVE_ANDROID: ${{ github.ref == 'refs/heads/main' && secrets.SENHA_CHAVE_ANDROID || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/saida"
-          empacotar/android/assinar.sh "$RUNNER_TEMP/sem-assinatura.apk" "$RUNNER_TEMP/saida/Masterizando-Games-${{ matrix.nome }}.apk"
+          android/ferramentas/assinar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/saida/Masterizando-Games-Android.apk"
           ls -l "$RUNNER_TEMP/saida"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: apk-${{ matrix.nome }}
+          name: apk
           path: ${{ runner.temp }}/saida
           retention-days: 7
           compression-level: 0
 
   usar:
     needs: montar
-    if: ${{ !cancelled() && needs.montar.result != 'failure' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          # o desenho "lavapipe" é o único que mostra as imagens inteiras; nos outros, o simulador corta metade de cada uma
-          - { api: 35, imagem: google_apis, arquitetura: x86_64, desenho: lavapipe }
-          - { api: 29, imagem: google_apis, arquitetura: x86_64, desenho: lavapipe }
-          - { api: 34, imagem: google_apis, arquitetura: aarch64, desenho: lavapipe }
-          - { api: 34, imagem: google_apis, arquitetura: testes, desenho: lavapipe }
+          - { api: 29, nome: do-zero }
+          - { api: 35, nome: do-zero }
+          - { api: 35, nome: por-cima }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: apk-${{ matrix.arquitetura }}
+          name: apk
           path: apk
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.execucao || github.run_id }}
+      - name: A versão antiga, com a mesma chave de teste
+        if: matrix.nome == 'por-cima'
+        run: |
+          curl -sSfL --retry 3 -o antigo.apk https://github.com/M0rd3k4z/masterizando-games/releases/download/v1.6/Masterizando-Games-Android.apk
+          echo "1b3e722c4b4624dca6a963e55b1de6ea3f6b3cea634ce86316ab248b06aafe2b  antigo.apk" | sha256sum -c
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" >/dev/null
+          keytool -genkeypair -keystore teste.p12 -storetype PKCS12 -storepass provisoria -alias teste -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Teste" 2>/dev/null
+          for a in antigo.apk apk/*.apk; do "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks teste.p12 --ks-pass pass:provisoria --ks-key-alias teste "$a"; done
       - name: Celular virtual
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }} ${{ matrix.desenho }}
-      - name: Usar o aplicativo
-        run: ${{ matrix.arquitetura == 'testes' && 'empacotar/android/testar.sh' || 'python3 -u empacotar/android/conferir.py' }} apk/*.apk "$RUNNER_TEMP/fotos"
+          android/ferramentas/ligar_celular.sh ${{ matrix.api }} google_apis lavapipe
+      - name: Usar
+        run: python3 -u android/testar.py apk/*.apk "$RUNNER_TEMP/fotos" ${{ matrix.nome == 'por-cima' && 'antigo.apk' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: fotos-${{ matrix.api }}-${{ matrix.arquitetura }}-${{ matrix.desenho }}
+          name: fotos-${{ matrix.api }}-${{ matrix.nome }}
           path: ${{ runner.temp }}/fotos
           retention-days: 7

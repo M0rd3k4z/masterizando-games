@@ -11,15 +11,15 @@ Button {
     property bool compacto: false
     property bool soIcone: text === ""
     property string dica: ""
-    hoverEnabled: !Tema.toque      // sem mouse, o botão tocado ficaria aceso
+    hoverEnabled: true
     // sem teclado, os atalhos não fazem sentido no que o leitor de tela fala
-    Accessible.name: text || (Tema.toque ? dica.replace(/ \((Ctrl\+.|N|Esc)\)$/, "") : dica)
+    Accessible.name: text || dica
     Accessible.description: text ? dica : ""
     focusPolicy: Qt.StrongFocus
     font.family: Tema.fonte
     font.pixelSize: Tema.px(compacto ? 13 : 14)
     font.weight: Tema.peso(Font.DemiBold)
-    implicitHeight: compacto ? (Tema.toque ? 38 : 32) : (Tema.toque ? 44 : 40)
+    implicitHeight: compacto ? 32 : 40
     implicitWidth: soIcone ? implicitHeight : Math.max(implicitHeight, linha.implicitWidth + leftPadding + rightPadding)
     leftPadding: soIcone ? 0 : (compacto ? 11 : 16)
     rightPadding: soIcone ? 0 : (compacto ? 12 : 18)

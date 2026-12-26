@@ -26,7 +26,7 @@ Item {
                 id: aba
                 required property var modelData
                 readonly property bool marcada: a.atual === modelData.key
-                width: rot.implicitWidth + (Tema.celular ? 22 : 28)
+                width: rot.implicitWidth + 28
                 height: linha.height
                 Text {
                     id: rot

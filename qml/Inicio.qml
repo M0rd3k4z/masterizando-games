@@ -98,7 +98,7 @@ Item {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     fraco: true
-                    text: "Adicione os jogos que você zerou, está jogando ou ainda quer jogar. Tudo fica guardado só neste " + Tema.aparelho + ", sem internet."
+                    text: "Adicione os jogos que você zerou, está jogando ou ainda quer jogar. Tudo fica guardado só neste computador, sem internet."
                 }
                 Linha {
                     Layout.alignment: Qt.AlignHCenter
@@ -150,7 +150,7 @@ Item {
                                     color: sobreJogando.hovered ? Tema.surface2 : Tema.surface
                                     border.width: 1
                                     border.color: Tema.line
-                                    HoverHandler { id: sobreJogando; enabled: !Tema.toque }
+                                    HoverHandler { id: sobreJogando }
                                     Clique { nome: "Abrir " + cj.modelData.name; raio: Tema.raioG; onClicked: Nav.openGame(cj.modelData.id) }
                                     Capa {
                                         id: capaJogando
@@ -200,8 +200,8 @@ Item {
                                         RowLayout {
                                             Layout.topMargin: 4
                                             spacing: 8
-                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id; semAnotar: Tema.celular }
-                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: Tema.apertado ? "" : "Zerei"; dica: Tema.apertado ? "Zerei este jogo" : ""; onClicked: Nav.askFinish(cj.modelData.id) }
+                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id; semAnotar: false }
+                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: "Zerei"; dica: ""; onClicked: Nav.askFinish(cj.modelData.id) }
                                             Botao { compacto: true; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: rapido.abrir(cj.modelData, this) }
                                         }
                                     }
@@ -228,9 +228,9 @@ Item {
                             id: fila
                             Layout.fillWidth: true
                             spacing: 12
-                            readonly property int porLinha: Tema.celular ? 3 : Math.max(1, pagina.h.queueMax)
+                            readonly property int porLinha: Math.max(1, pagina.h.queueMax)
                             readonly property int larguraVaga: Math.floor((principal.width - (porLinha - 1) * spacing) / porLinha)
-                            readonly property int larguraCapa: Math.max(Tema.celular ? 60 : 84, Math.min(126, larguraVaga - (Tema.celular ? 28 : 38)))
+                            readonly property int larguraCapa: Math.max(84, Math.min(126, larguraVaga - 38))
                             readonly property int alturaCapa: Math.round(larguraCapa * 1.5)
                             Repeater {
                                 model: pagina.h.queueMax
@@ -241,7 +241,7 @@ Item {
                                     readonly property bool primeiraVazia: index === pagina.h.queue.length
                                     width: fila.larguraVaga
                                     height: fila.alturaCapa + 48
-                                    HoverHandler { id: sobreVaga; enabled: !Tema.toque }
+                                    HoverHandler { id: sobreVaga }
                                     // o lugar na fila, grande, atrás da capa
                                     Text {
                                         x: -3
@@ -301,15 +301,9 @@ Item {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                             }
                                         }
-                                        Botao {      // sem mouse não há o que passar por cima: as mesmas ações ficam num botão
-                                            visible: Tema.toque && vaga.jogo !== null
-                                            anchors { right: parent.right; bottom: parent.bottom; margins: 5 }
-                                            compacto: true; icone: "ellipsis"; dica: "Ações rápidas"
-                                            onClicked: rapido.abrir(vaga.jogo, this)
-                                        }
                                         // ações da vaga ocupada
                                         Caixa {
-                                            visible: vaga.jogo !== null && sobreVaga.hovered && !Tema.toque
+                                            visible: vaga.jogo !== null && sobreVaga.hovered
                                             anchors.bottom: parent.bottom
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             anchors.bottomMargin: 5

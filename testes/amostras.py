@@ -1,4 +1,4 @@
-"""Capas de amostra de 40 x 60, de uma cor só, nos formatos que o aplicativo aceita além do PNG. Também usadas por empacotar/android."""
+"""Capas de amostra de 40 x 60, de uma cor só, nos formatos que o aplicativo aceita além do PNG."""
 import base64
 
 COR_JPG, COR_WEBP = (0xc0, 0x20, 0x40), (0x20, 0xa0, 0x60)

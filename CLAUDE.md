@@ -1,6 +1,6 @@
 # Masterizando Games: regras para trabalhar neste projeto
 
-App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (no Android, Python 3.14 e PySide6 6.12.1), Qt Quick/QML, SQLite e openpyxl (em `vendor/`).
+App pessoal de Linux, Windows e Android para acervo de jogos. No computador: Python 3.13, PySide6 6.8.2.1, Qt Quick/QML, SQLite e openpyxl (em `vendor/`). No Android: Kotlin e Jetpack Compose.
 
 ## Como falar com a pessoa
 - Ela não é programadora: português do Brasil simples, explicando cada termo técnico no primeiro uso.
@@ -17,7 +17,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySid
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("1.6") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("1.7") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
@@ -27,7 +27,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySid
 - Só uma janela por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também com o Flatpak das versões 1.3 a 1.5, que alguém ainda pode ter. Nunca abrir mesmo com a trava ocupada.
 - O Flatpak existiu da 1.3 à 1.5 e saiu na 1.6, por decisão dela. Está no histórico do Git.
 - O que muda no Windows fica em `desktop.py` (`desktop.WINDOWS`). O `AppId` de `empacotar/windows/instalador.iss` não pode mudar: a versão nova deixaria de substituir a antiga.
-- O que muda no Android fica em `desktop.py` (`desktop.ANDROID`) e em `aparelho.py` (arquivos escolhidos pela pessoa). Nas telas, `Tema.celular` é a tela estreita e `Tema.toque` é não ter mouse: o que no computador aparece ao passar o mouse precisa de um botão. Texto e botão não podem passar da borda em 360 de largura (`testes/test_android.py`).
+- O Android é outro aplicativo, em Kotlin e Compose, na pasta `android/` (na 1.6 era o mesmo código em Qt, e travava). As regras existem duas vezes, em `regras/` e em `android/nucleo`: mudou uma, mudar a outra; `android/ferramentas/prova.py` compara as duas. Depois de mexer nas listas ou em `VERSION`, rodar `android/ferramentas/gerar_listas.py`. Os dados e as cópias `.zip` têm de continuar no mesmo formato nos dois.
 - No Android, o nome do pacote (`io.github.m0rd3k4z.masterizandogames`) e a chave de assinatura não podem mudar: a versão nova não instalaria por cima, e desinstalar apaga os jogos da pessoa. Nenhuma permissão, nem a de internet (regra 6).
 - A chave do Android fica fora do projeto, no computador dela (`~/.local/share/masterizando-games-chave`), e nos segredos do GitHub (`CHAVE_ANDROID` e `SENHA_CHAVE_ANDROID`). O `android.yml` só a usa na `main`; nos outros ramos, assina com uma descartável. Nunca mostrar, copiar para o projeto nem criar outra.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.

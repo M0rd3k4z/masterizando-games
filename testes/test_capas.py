@@ -120,22 +120,3 @@ def test_a_capa_aparece_em_todos_os_formatos(s, formato):
     if cor:
         visto = imagem.pixelColor(40, 60)
         assert all(abs(a - b) <= 8 for a, b in zip((visto.red(), visto.green(), visto.blue()), cor, strict=True)), visto.getRgb()
-
-
-def test_no_celular_a_capa_pequena_nao_e_esticada_pelo_aplicativo(s):
-    """Esticar no processador parava a tela a cada capa que entrava na Biblioteca. Quem estica é a placa de vídeo."""
-    from PySide6.QtCore import QSize
-    from PySide6.QtWidgets import QApplication
-
-    import amostras
-    import ponte
-    app = QApplication.instance() or QApplication(["testes"])  # noqa: F841
-    nome = s.save_cover_bytes(amostras.JPG)                                        # 40 x 60
-    celular = ponte.CoverProvider(s.covers_dir, enlarge=False)
-    pedir = lambda quem, corte, *lado: quem.requestImage(f"{corte}/0/{nome}", QSize(), QSize(*lado))  # noqa: E731
-    assert pedir(celular, 0, 1000, 1500).size() == QSize(40, 60)
-    assert pedir(celular, 0, 1000, 1000).size() == QSize(40, 40)                   # o recorte continua o mesmo
-    assert pedir(celular, 0, 20, 30).size() == QSize(20, 30)                       # reduzir continua valendo
-    assert pedir(ponte.CoverProvider(s.covers_dir), 0, 80, 120).size() == QSize(80, 120)
-    cortada = pedir(celular, .3, 1000, 1500)
-    assert cortada.pixelColor(39, 59).alpha() == 0 and cortada.pixelColor(39, 40).alpha() == cortada.pixelColor(0, 59).alpha() == 255

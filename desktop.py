@@ -10,8 +10,6 @@ import time
 from pathlib import Path
 
 WINDOWS = sys.platform.startswith("win")
-ANDROID = sys.platform == "android"
-MOBILE = ANDROID or os.environ.get("BACKLOG_CELULAR") == "1"      # a variável é só para os testes no computador
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
 APP_ID = "backlog-local"
@@ -24,9 +22,6 @@ def default_data_dir() -> Path:
     if WINDOWS:
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
         return base / "BacklogLocal"
-    if ANDROID:
-        # a pasta particular do aplicativo. Fora de "app", que é trocada inteira a cada atualização
-        return Path(os.environ["ANDROID_PRIVATE"]) / "dados"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BacklogLocal"
     base = os.environ.get("XDG_DATA_HOME") or ""
@@ -160,10 +155,7 @@ def awake_clock() -> float:
     """Segundos que só andam com o computador ligado: suspenso não conta, e mudar a hora do sistema não mexe nele.
 
     No Linux, time.monotonic já é assim. No Windows ele conta também o tempo suspenso.
-    No Android é o contrário: a pessoa joga em outro aparelho com a tela do celular apagada, e esse tempo tem de contar.
     """
-    if ANDROID:
-        return time.clock_gettime(time.CLOCK_BOOTTIME)
     if not WINDOWS:
         return time.monotonic()
     import ctypes
