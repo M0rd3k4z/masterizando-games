@@ -164,6 +164,16 @@ def preparar_p4a(pasta, testes):
            '        <item name="android:windowBackground">#1a1024</item>\n')
 
 
+def libcpp_nova(sdk, arquitetura) -> Path:
+    """A biblioteca de C++ que o PySide6 pede. A do NDK 28c, que o p4a usa, é velha para ele: falta __hash_memory."""
+    achadas = Path(sdk).glob(f"ndk/*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/{arquitetura}-linux-android/libc++_shared.so")
+    for lib in sorted(achadas, key=lambda p: [int(n) for n in re.findall(r"\d+", p.relative_to(sdk).parts[1])]):
+        if b"__hash_memory" in lib.read_bytes():
+            print("Biblioteca de C++:", lib.relative_to(sdk))
+            return lib
+    raise SystemExit("Nenhum NDK deste computador tem a biblioteca de C++ que o PySide6 pede.")
+
+
 def ajustar(spec, valores):
     """Escreve cada opção na seção [app] do buildozer.spec. Com None, tira a opção."""
     linhas = [l for l in spec.read_text("utf-8").splitlines() if l.split("=")[0].strip() not in valores]
@@ -192,6 +202,9 @@ def main():
           "--name", nome, "--wheel-pyside", enxugar(baixar_roda("pyside6", op.arquitetura, rodas), obra, ndk, op.testes),
           "--wheel-shiboken", baixar_roda("shiboken6", op.arquitetura, rodas), "--ndk-path", ndk, "--sdk-path", sdk,
           "--extra-ignore-dirs", "vendor,testes", cwd=app)
+    trocar(app / "deployment/recipes/PySide6/__init__.py",
+           'libcpp_path = f"{self.ctx.ndk.sysroot_lib_dir}/{arch.command_prefix}/libc++_shared.so"',
+           f'libcpp_path = "{libcpp_nova(sdk, op.arquitetura)}"')
     spec = app / "buildozer.spec"
     ajustar(spec, {
         "title": "Testes do MG" if op.testes else "Masterizando Games", "package.name": nome, "package.domain": PACOTE[0],

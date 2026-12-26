@@ -114,9 +114,11 @@ def abrir():
     inicio = time.monotonic()
     shell(f"am start -W -n {ID}/org.kivy.android.PythonActivity")
     while registro().count("aberto (dados em") <= antes:
-        if time.monotonic() - inicio > 150:
+        if time.monotonic() - inicio > 100:
             foto("nao-abriu")
-            raise RuntimeError("o aplicativo não abriu\n" + adb("logcat", "-d", ok=False)[-6000:])
+            linhas = adb("logcat", "-d", ok=False).splitlines()
+            raise RuntimeError("o aplicativo não abriu\n" + "\n".join([l for l in linhas if re.search(
+                r"QtLoader|python  :|Python|AndroidRuntime|DEBUG   :|Qt JAVA| E Qt", l) and "extracting" not in l][-60:]))
         time.sleep(1)
     print(f"   abriu em {time.monotonic() - inicio:.0f} s", flush=True)
     time.sleep(3)

@@ -77,7 +77,7 @@ jobs:
       matrix:
         include:
           - { api: 35, imagem: google_apis, arquitetura: x86_64 }
-          - { api: 28, imagem: default, arquitetura: x86_64 }
+          - { api: 28, imagem: google_apis, arquitetura: x86_64 }
           - { api: 34, imagem: google_apis, arquitetura: aarch64 }
           - { api: 34, imagem: google_apis, arquitetura: testes }
     steps:
