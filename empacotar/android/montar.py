@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -171,6 +172,12 @@ def preparar_p4a(pasta, testes):
     # O tradutor de ARM dos computadores não repassa ao Python as variáveis que a atividade define; num celular isto não muda nada.
     inicio_c = pasta / "pythonforandroid/bootstraps/common/build/jni/application/src/start.c"
     trocar(inicio_c, "int main(int argc, char *argv[]) {", (AQUI / "variaveis.c").read_text("utf-8") + "\nint main(int argc, char *argv[]) {\n  variaveis_que_faltam();")
+    # as peças do Java vêm primeiro da cópia do Google: o endereço principal às vezes recusa os computadores do GitHub
+    gradle = pasta / "pythonforandroid/bootstraps/common/build/templates/build.tmpl.gradle"
+    texto = gradle.read_text("utf-8")
+    if texto.count("mavenCentral()") != 2:
+        raise SystemExit(f"{gradle}: esperava dois mavenCentral()")
+    gradle.write_text(texto.replace("mavenCentral()", 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()'), "utf-8")
     # a tela já nasce escura, da cor do aplicativo, e as janelas do próprio Android combinam
     trocar(qt / "templates/strings.tmpl.xml", '<style name="KivySupportCutout">\n',
            '<style name="KivySupportCutout" parent="android:Theme.Material.NoActionBar">\n'
@@ -250,7 +257,15 @@ def main():
         if (obra / "compilado" / nome_parte).is_dir():
             shutil.copytree(obra / "compilado" / nome_parte, lugar, symlinks=True)
     try:
-        rodar(sys.executable, "-m", "buildozer", "-v", "android", "release", cwd=app)
+        for tentativa in (1, 2, 3):                # a internet pode falhar no meio; o que já foi compilado não se perde
+            try:
+                rodar(sys.executable, "-m", "buildozer", "-v", "android", "release", cwd=app)
+                break
+            except subprocess.CalledProcessError:
+                if tentativa == 3:
+                    raise
+                print(f"A montagem parou. Tentando de novo em 45 segundos ({tentativa + 1} de 3)", flush=True)
+                time.sleep(45)
     finally:
         inteiro = any((compilado / "build/other_builds").glob("python3/**/libpython3.*.so"))
         for nome_parte, lugar in partes:
