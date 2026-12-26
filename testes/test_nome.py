@@ -78,6 +78,19 @@ def test_imagens_do_leia_me_existem():
     assert len(imagens) >= 7 and all((RAIZ / i).is_file() for i in imagens)
 
 
+@pytest.mark.skipif(not (RAIZ / "README.md").exists(), reason="o LEIA-ME não vai dentro do AppImage")
+def test_leia_me_so_cita_o_que_existe():
+    texto = (RAIZ / "README.md").read_text("utf-8")
+    for citado in re.findall(r"`((?:empacotar|\.github|qml|regras|fontes|recursos|vendor)/[^` ]*)`", texto):
+        assert (RAIZ / citado).exists(), citado
+    pacotes = {".github/workflows/windows.yml": "Masterizando-Games-Instalador.exe", ".github/workflows/appimage.yml": "Masterizando-Games-x86_64.AppImage",
+               ".github/workflows/android.yml": "Masterizando-Games-Android.apk"}
+    for montagem, arquivo in pacotes.items():
+        assert (RAIZ / montagem).exists() and f"/releases/latest/download/{arquivo})" in texto
+    titulos = {re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-") for t in re.findall(r"^#+ (.+)$", texto, re.M)}
+    assert set(re.findall(r'(?:\]\(|href=")#([^)"]+)', texto)) <= titulos       # os atalhos da página levam a algum lugar
+
+
 @pytest.mark.telas
 @pytest.mark.parametrize("largura, contando", [(1160, False), (900, False), (1380, True), (1010, True)])
 def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):

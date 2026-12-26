@@ -4,18 +4,27 @@
 
 <p align="center">
   <b>Anote o que você joga, dê nota, cronometre cada jogatina e veja o seu ano em jogos.</b><br>
-  Um programa de verdade, com janela própria, para Linux, Windows e Android.<br>
-  100% sem internet, sem coletar nenhum dado seu e de código aberto.
+  Grátis, em português, sem internet e sem coletar nenhum dado seu.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇ Baixar</b></a> &nbsp;·&nbsp;
-  <a href="#como-instalar">Como instalar</a> &nbsp;·&nbsp;
+  <a href="#baixar"><b>⬇ Baixar</b></a> &nbsp;·&nbsp;
   <a href="#o-que-ele-faz">O que ele faz</a> &nbsp;·&nbsp;
+  <a href="#como-instalar">Como instalar</a> &nbsp;·&nbsp;
   <a href="#seus-dados-são-seus">Seus dados</a> &nbsp;·&nbsp;
   <a href="#achou-um-defeito-ou-teve-uma-ideia">Defeitos e ideias</a> &nbsp;·&nbsp;
   <a href="NOVIDADES.md">Novidades</a>
 </p>
+
+## Baixar
+
+| Sistema | Arquivo da versão mais nova | Ajuda |
+|---|---|---|
+| **Windows** 10 ou 11, 64 bits | [**Masterizando-Games-Instalador.exe**](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-Instalador.exe) | [Instalar no Windows](#no-windows) |
+| **Linux** 64 bits | [**Masterizando-Games-x86_64.AppImage**](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-x86_64.AppImage) | [Instalar no Linux](#no-linux) |
+| **Android** 10 ou mais novo | [**Masterizando-Games-Android.apk**](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-Android.apk) | [Instalar no Android](#no-android) |
+
+As versões anteriores e o `SHA256SUMS`, para conferir se o arquivo chegou inteiro, estão na [página de versões](../../releases).
 
 ## Duas caras, um botão
 
@@ -35,8 +44,8 @@ quando o cronômetro está contando.
 
 <img src="docs/imagens/celular.webp" alt="O aplicativo no celular: Início e Biblioteca na cara Retrô, Início e Diário na cara Futurista" width="100%">
 
-As mesmas telas, arrumadas para a mão: o menu desce para o rodapé e os botões crescem. Para levar os jogos de um para o
-outro, use a cópia de segurança.
+As mesmas telas, arrumadas para a mão: o menu desce para o rodapé e os botões crescem. Cada aparelho tem a sua biblioteca, e
+você [leva os jogos de um para o outro](#levar-os-jogos-para-outro-aparelho) quando quiser.
 
 ## Por dentro
 
@@ -62,74 +71,88 @@ exemplo: o Masterizando Games não vem com capas, você põe as suas.</sub>
 
 | | |
 |:--:|---|
-| ⏱️ | **Cronômetro.** Inicie, pause, continue e conclua a jogatina. O tempo soma no jogo e fica no histórico. Ele aparece no topo em qualquer tela, é gravado a cada 10 segundos e não conta o computador suspenso. |
-| 🕹️ | **Duas caras,** Retrô e Futurista, com um botão para trocar. |
+| ⏱️ | **Cronômetro.** Inicie, pause, continue e conclua a jogatina: o tempo soma no jogo e fica no histórico. No computador, ele para enquanto a máquina está suspensa. No celular, continua com a tela apagada ou o aplicativo fechado. |
 | 🏆 | **Zerei!** Um botão para guardar nota, tempo, data e 100% numa janela só. |
 | 💙 | **Notas de 1 a 10, e a 11.** A 11 é do Jogo da vida. |
 | 🎲 | **O que jogar agora.** Um sorteio que respeita o tempo que você tem e o gênero que quer. |
 | 📋 | **Próximos.** Uma fila de até 5 jogos, em ordem, para decidir de antemão. |
 | 🎯 | **Meta do ano e rejogadas,** tudo no diário. |
-| 🖼️ | **Capas** por arquivo, arrastando, colando com Ctrl+V ou várias de uma vez. |
-| ⌨️ | **Tudo pelo teclado,** com nomes para leitor de tela. |
+| 🖼️ | **Capas** que você escolhe entre as suas imagens, uma por jogo ou várias de uma vez. No computador, também arrastando ou colando com Ctrl+V. |
+| ⌨️ | **Tudo pelo teclado** no computador, com nomes para leitor de tela. |
 
 ## Como instalar
 
-### No Linux
+### No Windows
 
-1. Baixe o `Masterizando-Games-x86_64.AppImage` na [página de versões](../../releases/latest).
-2. Clique nele com o botão direito › **Propriedades** › **Permissões** › marque **Permitir executar como programa**.
-3. Dê dois cliques.
-4. Para ter o ícone no menu: **Ajustes** › **O aplicativo** › **Colocar no menu**.
-
-### No Windows 10 ou 11 (64 bits)
-
-1. Baixe o `Masterizando-Games-Instalador.exe` na [página de versões](../../releases/latest) e dê dois cliques.
+1. Baixe o [instalador](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-Instalador.exe) e dê dois cliques.
 2. O Windows pode mostrar o aviso azul "O Windows protegeu o computador", porque o instalador não tem assinatura digital
    (um certificado pago que identifica o autor). Clique em **Mais informações** › **Executar assim mesmo**.
 3. Siga o instalador. Ele não pede senha de administrador e põe o Masterizando Games no menu Iniciar.
 
-Para atualizar, instale a versão nova por cima. Remover o Masterizando Games não apaga os seus jogos.
+### No Linux
 
-### No Android 10 ou mais novo
+1. Baixe o [AppImage](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-x86_64.AppImage), um arquivo único que já é o programa inteiro.
+2. Clique nele com o botão direito › **Propriedades** › **Permissões** › marque **Permitir executar como programa**.
+3. Dê dois cliques.
+4. Para ter o ícone no menu: **Ajustes** › **O aplicativo** › **Colocar no menu**.
 
-1. No celular, baixe o `Masterizando-Games-Android.apk` na [página de versões](../../releases/latest) e toque nele.
+### No Android
+
+1. No celular, baixe o [APK](https://github.com/M0rd3k4z/masterizando-games/releases/latest/download/Masterizando-Games-Android.apk), que é o instalador do Android, e toque nele.
 2. O Android pergunta se pode instalar aplicativos vindos do navegador ou do gerenciador de arquivos, porque este não vem
    da loja. Permita só para instalar e, se quiser, desligue depois.
 3. O Play Protect (a proteção do Google) pode avisar que não conhece o aplicativo. Toque em **Mais detalhes** ›
    **Instalar assim mesmo**.
 
-Para atualizar, instale a versão nova por cima. Serve para celulares de 64 bits, que são quase todos desde 2017.
+Serve para celulares de 64 bits, que são quase todos desde 2017.
 
-O cronômetro continua contando com a tela apagada ou o aplicativo fechado. O Masterizando Games do celular não pede nenhuma
-permissão, nem a de internet: o próprio Android bloqueia a rede dele.
+### Atualizar e remover
 
-> **No Android, desinstalar apaga os seus jogos.** Antes, faça uma cópia de segurança em Ajustes › Seus dados. O celular e o
-> computador não se atualizam sozinhos um pelo outro: cada um tem a sua biblioteca.
+- **Atualizar:** no Windows e no Android, instale a versão nova por cima. No Linux, troque o arquivo antigo pelo novo. Os
+  jogos continuam lá.
+- **Remover no Windows ou no Linux** não apaga os seus jogos.
 
-> **Para levar os jogos de um aparelho para o outro,** faça uma cópia de segurança (.zip) num e restaure no outro.
-> Vale entre Linux, Windows e Android, em qualquer sentido.
+> ⚠️ **No Android, desinstalar apaga os seus jogos.** Antes, faça uma cópia de segurança em Ajustes › Seus dados.
 
-> **Já usava o Zerei ou o Backlog Local?** É o mesmo aplicativo, com nome novo. Feche o antigo e abra este: seus jogos
-> aparecem sozinhos, e as cópias de segurança antigas continuam abrindo.
+### Levar os jogos para outro aparelho
+
+Em **Ajustes** › **Seus dados**, faça uma cópia de segurança (.zip) num aparelho e restaure no outro. Vale entre Windows,
+Linux e Android, em qualquer sentido. Restaurar troca a biblioteca do aparelho pela da cópia, sem juntar as duas.
+
+### Já usava o Zerei ou o Backlog Local?
+
+É o mesmo aplicativo, com nome novo. Feche o antigo e abra este: seus jogos aparecem sozinhos, e as cópias de segurança
+antigas continuam abrindo.
 
 ## Seus dados são seus
 
-**O Masterizando Games não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
-**100% sem internet**: não existe nele nenhuma parte que envie ou baixe alguma coisa. Um teste automático confere isso a
-cada mudança no código, e no Android o próprio sistema bloqueia a internet do aplicativo.
+**O Masterizando Games não coleta nada.** Não tem conta, anúncio nem rastreador, e nenhuma parte dele envia ou baixa alguma
+coisa. Um teste automático confere isso a cada mudança no código. No celular ele não pede nenhuma permissão, nem a de
+internet, e por isso o próprio Android bloqueia a rede dele.
 
-Ele guarda um registro de erros (`backlog.log`) só no seu computador. Ninguém recebe esse arquivo, a não ser que você
-mesmo resolva mostrar. Tudo o que você escreve fica no seu computador, na pasta `~/.local/share/backlog-local`
-(o nome antigo ficou para nada se perder na troca). No Windows, a pasta é `%LOCALAPPDATA%\BacklogLocal`.
-No Android, é a área particular do aplicativo, onde nenhum outro entra.
-
-- **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões e jogatinas.
+- **Cópia de segurança (.zip):** leva jogos, capas, notas, opiniões e jogatinas.
 - **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD (só no computador).
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
-- **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Masterizando Games. Ele pede que você escreva LIMPAR e
-  guarda uma cópia de tudo antes; o botão "Trazer de volta" desfaz.
+- **Começar do zero:** "Limpar tudo" pede que você escreva LIMPAR e guarda uma cópia antes; "Trazer de volta" desfaz.
 - **Planilha:** dá para exportar e importar. O histórico de jogatinas vai só na cópia .zip.
+
+Tudo isso fica em **Ajustes** › **Seus dados**.
+
+<details>
+<summary><b>Onde os dados ficam guardados</b></summary>
+<br>
+
+| Sistema | Pasta |
+|---|---|
+| Windows | `%LOCALAPPDATA%\BacklogLocal` |
+| Linux | `~/.local/share/backlog-local` |
+| Android | a área particular do aplicativo, onde nenhum outro entra |
+
+O nome antigo da pasta ficou para nada se perder na troca de nome. Nela também fica o registro de erros (`backlog.log`), que
+ninguém recebe, a não ser que você mesmo resolva mostrar.
+
+</details>
 
 ## Achou um defeito ou teve uma ideia?
 
@@ -213,7 +236,7 @@ dos seus donos e não fazem parte da licença.
   `conferir.py` instala, usa, atualiza e remove, com dados inventados.
 - O pacote do Android também é montado e testado pelo GitHub (`.github/workflows/android.yml`), com os roteiros de
   `empacotar/android/`: `montar.py` usa o caminho oficial do Qt (pyside6-android-deploy); `testar.sh` roda os testes dentro de
-  um Android virtual; e `conferir.sh` instala e usa. O que muda no Android fica em `aparelho.py` (arquivos), em
+  um Android virtual; e `conferir.py` instala e usa, com dados inventados. O que muda no Android fica em `aparelho.py` (arquivos), em
   `desktop.ANDROID` e, nas telas, em `Tema.celular` (tela estreita) e `Tema.toque` (sem mouse).
 
 </details>
