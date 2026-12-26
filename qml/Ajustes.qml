@@ -848,7 +848,7 @@ Item {
         onConfirmado: {
             var v = pagina.valores[listaValores.currentIndex]
             if (!v) return
-            if (pagina.resposta(app.renameValue(pagina.renomearTipo, v.value, novoNome.text, v.genre))) { novoNome.text = ""; pagina.carregarValores() }
+            if (pagina.resposta(app.renameValue(pagina.renomearTipo, v.value, novoNome.text, v.genre))) { novoNome.trocar(""); pagina.carregarValores() }
         }
     }
 

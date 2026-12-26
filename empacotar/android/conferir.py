@@ -42,6 +42,14 @@ def foto(nome):
     (FOTOS / f"{nome}.png").write_bytes(adb("exec-out", "screencap -p", bruto=True))
 
 
+def pontos(cor, folga=12):
+    """Quantos pontos da tela têm essa cor."""
+    crua = adb("exec-out", "screencap", bruto=True)
+    corpo = crua[len(crua) - LARGURA * ALTURA * 4:]
+    return sum(abs(corpo[i] - cor[0]) <= folga and abs(corpo[i + 1] - cor[1]) <= folga and abs(corpo[i + 2] - cor[2]) <= folga
+               for i in range(0, len(corpo), 4 * 7)) * 7
+
+
 def itens():
     """O que está na tela, como o leitor de tela vê: [(texto, x, y, largura, altura)]."""
     for _ in range(4):
@@ -161,8 +169,8 @@ def passo(nome):
 
 def copia_inventada():
     """Uma cópia de segurança feita no computador, com jogos inventados: tem de abrir no Android."""
-    programa = ("import struct,sys,zlib; sys.path[:0]=[sys.argv[1],sys.argv[1]+'/vendor']\n"
-                "import servico\n"
+    programa = ("import struct,sys,zlib; sys.path[:0]=[sys.argv[1],sys.argv[1]+'/vendor',sys.argv[1]+'/testes']\n"
+                "import amostras,servico\n"
                 "def png(cor,l,a):\n"
                 "    def b(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))\n"
                 "    return b'\\x89PNG\\r\\n\\x1a\\n'+b(b'IHDR',struct.pack('>IIBBBBB',l,a,8,2,0,0,0))+b(b'IDAT',zlib.compress((b'\\0'+bytes([cor,40,90])*l)*a))+b(b'IEND',b'')\n"
@@ -170,7 +178,8 @@ def copia_inventada():
                 "for n,(nome,sit) in enumerate([('Aventura Inventada','playing'),('Corrida Inventada','playing'),('Castelo Inventado','played'),('Fila Inventada','backlog')]):\n"
                 "    d={'name':nome,'status':sit,'console':'PS5','genre':'RPG'}\n"
                 "    if sit=='played': d.update(finished_on='05/01/2026',playtime='12h',score='9')\n"
-                "    s.add_game(d,cover_file=s.save_cover_bytes(png(n*60,300,450)),confirm_dup=True)\n"
+                "    capa=png(n*60,300,450) if n>1 else (amostras.JPG,amostras.WEBP)[n]\n"
+                "    s.add_game(d,cover_file=s.save_cover_bytes(capa),confirm_dup=True)\n"
                 "s.make_backup(sys.argv[2]+'/copia-do-computador.zip')\n")
     subprocess.run([sys.executable, "-c", programa, str(RAIZ), str(TRABALHO)], check=True)
     return TRABALHO / "copia-do-computador.zip"
@@ -273,6 +282,11 @@ try:
     passo("Voltar, girar e trocar a cara")
     tocar("Biblioteca", inteiro=True)
     foto("11-biblioteca")
+    sys.path.insert(0, str(RAIZ / "testes"))
+    import amostras
+    for formato, cor in (("JPG", amostras.COR_JPG), ("WebP", amostras.COR_WEBP)):
+        vistos = pontos(cor)
+        conferir(vistos > 40_000, f"a capa em {formato} aparece ({vistos} pontos da cor dela)")
     tocar("Procurar jogo", inteiro=True)
     palavras = ("caste", "inventado", "corrida", "castelo", "fila", "aventura", "zelda", "mario")
     certas = []
@@ -280,7 +294,7 @@ try:
         digitar(palavra)
         time.sleep(2)
         visto = [i[0] for i in itens() if i[0].startswith("Tirar o filtro Busca")]
-        certas.append(any(palavra in v.lower() for v in visto))
+        certas.append([v.lower() for v in visto] == [f"tirar o filtro busca: “{palavra}”"])      # exata: nem sobra da anterior
         print("  ", palavra, visto)
         tocar("Tirar o filtro Busca")
         tocar("Procurar jogo", inteiro=True)

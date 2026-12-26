@@ -100,3 +100,23 @@ def test_disco_cheio_no_meio_diz_o_que_entrou_e_o_que_faltou(s, imagem, monkeypa
     assert len(list(s.covers_dir.iterdir())) == (4 if ja_existem else 2)      # sem imagem cortada nem sobrando
     if ja_existem:
         assert capa(s, "Jogo 2") == png(102)
+
+
+@pytest.mark.parametrize("formato", ["png", "jpg", "webp", "gif"])
+def test_a_capa_aparece_em_todos_os_formatos(s, formato):
+    """Guardar não basta: cada formato é lido por uma peça do Qt, que já faltou no pacote do Android."""
+    from PySide6.QtCore import QSize
+    from PySide6.QtWidgets import QApplication
+
+    import amostras
+    import ponte
+    app = QApplication.instance() or QApplication(["testes"])  # noqa: F841
+    dados, cor = {"png": (png(200), (200, 40, 90)), "jpg": (amostras.JPG, amostras.COR_JPG), "webp": (amostras.WEBP, amostras.COR_WEBP),
+                  "gif": (amostras.GIF, None)}[formato]
+    nome = s.save_cover_bytes(dados)
+    assert nome.endswith("." + formato)
+    imagem = ponte.CoverProvider(s.covers_dir).requestImage(f"0/0/{nome}", QSize(), QSize(80, 120))
+    assert not imagem.isNull() and (imagem.width(), imagem.height()) == (80, 120)
+    if cor:
+        visto = imagem.pixelColor(40, 60)
+        assert all(abs(a - b) <= 8 for a, b in zip((visto.red(), visto.green(), visto.blue()), cor, strict=True)), visto.getRgb()

@@ -12,7 +12,7 @@ RowLayout {
     property bool comHoje: true
     signal confirmado(string valor)
     spacing: 6
-    function definir(v) { campo.text = v; r.confirmado(v) }
+    function definir(v) { campo.trocar(v); r.confirmado(v) }
     Campo {
         id: campo
         Layout.fillWidth: true
@@ -22,7 +22,7 @@ RowLayout {
         inputMethodHints: Qt.ImhDate
         onEditingFinished: {
             var n = app.normalizeDate(text)
-            if (n !== text) text = n
+            if (n !== text) trocar(n)
             r.confirmado(text)
         }
     }

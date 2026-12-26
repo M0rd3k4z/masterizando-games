@@ -80,7 +80,7 @@ Item {
     }
     function limpar(consoleMantido) {
         capaArquivo = ""; capaUrl = ""; nota = 0; enviado = false; parecidos = []
-        nome.text = ""
+        nome.trocar("")
         opiniao.text = ""
         cem.checked = false
         proximos.checked = false

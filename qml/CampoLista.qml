@@ -35,7 +35,7 @@ Campo {
         if (aberta && lista.currentIndex >= 0) escolher(filtradas[lista.currentIndex])
         else { fechar(); confirmado(text.trim()) }
     }
-    function escolher(v) { firmar(); text = v; fechar(); confirmado(v) }
+    function escolher(v) { trocar(v); fechar(); confirmado(v) }
     function fechar() { aberta = false }
 
     Icone {

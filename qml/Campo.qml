@@ -9,6 +9,12 @@ TextField {
     // O teclado do celular segura a palavra (sublinhada) até ela terminar, e `text` só a recebe depois. `escrito` já conta com ela.
     readonly property string escrito: preeditText === "" ? text : text.slice(0, cursorPosition) + preeditText + text.slice(cursorPosition)
     function firmar() { if (preeditText !== "") Qt.inputMethod.commit() }
+    // Troca o texto com o campo aberto. Sem recomeçar, o teclado do celular continuaria da palavra que tinha antes e a traria de volta.
+    function trocar(novo) {
+        if (preeditText !== "") clear()           // joga fora também a palavra que o teclado ainda segura
+        text = novo
+        if (activeFocus && Tema.toque) Qt.inputMethod.reset()
+    }
     Accessible.name: nomeLeitor || placeholderText
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
