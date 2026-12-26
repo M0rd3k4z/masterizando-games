@@ -82,7 +82,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }}
       - name: Usar o aplicativo
-        run: empacotar/android/${{ matrix.arquitetura == 'testes' && 'testar' || 'conferir' }}.sh apk/*.apk "$RUNNER_TEMP/fotos"
+        run: ${{ matrix.arquitetura == 'testes' && 'empacotar/android/testar.sh' || 'python3 -u empacotar/android/conferir.py' }} apk/*.apk "$RUNNER_TEMP/fotos"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
