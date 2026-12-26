@@ -28,21 +28,27 @@ class ProvaReal {
         if (q == t) return
         if (q is Map<*, *> && t is Map<*, *>) for (k in q.keys + t.keys) conferir(q[k], t[k], "$onde.$k")
         if (q is List<*> && t is List<*> && q.size == t.size) q.indices.forEach { conferir(q[it], t[it], "$onde[$it]") }
-        fail("$onde\n  no computador: $q\n  em Kotlin:     $t")
+        throw Diferente("$onde\n  no computador: ${q.toString().take(600)}\n  em Kotlin:     ${t.toString().take(600)}")
     }
+
+    private class Diferente(m: String) : Exception(m)
+    private val diferencas = ArrayList<String>()
+    private fun anotando(fazer: () -> Unit) { try { fazer() } catch (e: Diferente) { diferencas += e.message!! } }
+    private fun concluir() { if (diferencas.isNotEmpty()) { println("DIFERENÇAS: ${diferencas.size}"); diferencas.take(25).forEach { println("DIF $it") }; fail("${diferencas.size} diferenças") } }
 
     @Test fun textosTemposEDatas() {
         for (p in pastas) {
             val t = Json.ler(File(p, "prova.json").readText()).m()["textos"].m()
-            for (x in t["chaves"].l()) x.l().let { conferir(it.drop(1), listOf(chave(it[0] as String), chaveDoNome(it[0] as String), chaveDaBusca(it[0] as String), solta(it[0] as String)), "chaves de “${it[0]}”") }
-            for (x in t["tempos"].l()) x.l().let { conferir(it[1], try { lerDuracao(it[0] as String) } catch (e: Invalido) { "erro" }, "tempo “${it[0]}”") }
-            for (x in t["datas"].l()) x.l().let { conferir(it[1], try { lerData(it[0] as String) } catch (e: Invalido) { "erro" }, "data “${it[0]}”") }
-            for (x in t["generos"].l()) x.l().let { conferir(it.drop(2), converterGenero(it[0] as String, it[1] as String), "gênero ${it[0]}/${it[1]}") }
-            for (x in t["segundos"].l()) x.l().let { val s = it[0] as Long; conferir(it.drop(1), listOf(duracao(s), horasExatas(s), estimativa(s), horas(s)), "$s segundos") }
-            for (x in t["ha"].l()) x.l().let { conferir(it[1], haQuantoTempo(it[0] as Long?), "há ${it[0]} dias") }
-            for (x in t["cores"].l()) x.l().let { conferir(it[1], corDoConsole(it[0] as String), "cor de “${it[0]}”") }
-            for (x in t["letras"].l()) x.l().let { conferir(it[1], letraSobre(it[0] as String), "letra sobre ${it[0]}") }
+            for (x in t["chaves"].l()) x.l().let { anotando { conferir(it.drop(1), listOf(chave(it[0] as String), chaveDoNome(it[0] as String), chaveDaBusca(it[0] as String), solta(it[0] as String)), "chaves de “${it[0]}”") } }
+            for (x in t["tempos"].l()) x.l().let { anotando { conferir(it[1], try { lerDuracao(it[0] as String) } catch (e: Invalido) { "erro" }, "tempo “${it[0]}”") } }
+            for (x in t["datas"].l()) x.l().let { anotando { conferir(it[1], try { lerData(it[0] as String) } catch (e: Invalido) { "erro" }, "data “${it[0]}”") } }
+            for (x in t["generos"].l()) x.l().let { anotando { conferir(it.drop(2), converterGenero(it[0] as String, it[1] as String), "gênero ${it[0]}/${it[1]}") } }
+            for (x in t["segundos"].l()) x.l().let { val s = it[0] as Long; anotando { conferir(it.drop(1), listOf(duracao(s), horasExatas(s), estimativa(s), horas(s)), "$s segundos") } }
+            for (x in t["ha"].l()) x.l().let { anotando { conferir(it[1], haQuantoTempo(it[0] as Long?), "há ${it[0]} dias") } }
+            for (x in t["cores"].l()) x.l().let { anotando { conferir(it[1], corDoConsole(it[0] as String), "cor de “${it[0]}”") } }
+            for (x in t["letras"].l()) x.l().let { anotando { conferir(it[1], letraSobre(it[0] as String), "letra sobre ${it[0]}") } }
         }
+        concluir()
     }
 
     private fun estado(a: Acervo): Map<String, Any?> {
@@ -143,10 +149,13 @@ class ProvaReal {
                 a.seguranca.desfazerRestaurar(r.desfazer)
                 conferir(antes - "settings", estado(a) - "settings", "${p.name}: restauração desfeita")
                 a.close()
+            } catch (e: Diferente) {
+                diferencas += e.message!!
             } finally {
                 Agora.instante = { Instant.now() }
                 casa.deleteRecursively()
             }
         }
+        concluir()
     }
 }

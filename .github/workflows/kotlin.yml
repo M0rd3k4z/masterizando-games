@@ -26,7 +26,7 @@ jobs:
           python3 android/ferramentas/gerar_listas.py --conferir
           for semente in 1 2 3 $GITHUB_RUN_NUMBER; do python3 android/ferramentas/prova.py "$RUNNER_TEMP/provas/$semente" $semente; done
       - name: Repetir em Kotlin
-        run: android/ferramentas/gradle.sh -q :nucleo:test -Pprova="$RUNNER_TEMP/provas"
+        run: android/ferramentas/gradle.sh --console=plain :nucleo:test -Pprova="$RUNNER_TEMP/provas"
       - name: Abrir no computador as cópias feitas em Kotlin
         run: python3 android/ferramentas/conferir_volta.py "$RUNNER_TEMP/provas"
 
