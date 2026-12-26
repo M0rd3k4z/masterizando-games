@@ -16,7 +16,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
+import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -56,6 +58,61 @@ def baixar_roda(peca, arquitetura, pasta) -> Path:
         destino.unlink()
         raise SystemExit(f"{nome} veio diferente do esperado: {soma}")
     return destino
+
+
+# O que fica do Qt. As bibliotecas (pasta lib) são as que essas peças pedem, calculadas em enxugar().
+LIGACOES = {"QtCore", "QtGui", "QtWidgets", "QtQml", "QtQuick", "QtSvg", "QtNetwork", "QtOpenGL"}
+PLUGINS = {"platforms": {"qtforandroid"}, "styles": {"qandroidstyle"}, "iconengines": {"qsvgicon"},
+           "imageformats": {"qgif", "qico", "qjpeg", "qsvg", "qwebp"}}
+TELAS = ("QtQml", "QtQuick/Controls/Basic", "QtQuick/Controls/impl", "QtQuick/Templates", "QtQuick/Layouts", "QtQuick/Window")
+FORA = ("QtQml/XmlListModel", "QtQml/StateMachine", "QtQml/DesignSupport", "QtQuick/Controls/Basic/designer")
+
+
+def fica(caminho, testes) -> bool:
+    """O arquivo da roda do PySide6 vai para o aplicativo? As bibliotecas são decididas depois."""
+    partes = caminho.split("/")
+    if partes[0] != "PySide6" or len(partes) == 2:
+        nome = partes[-1].split(".")[0]
+        return not caminho.endswith(".pyi") and not (caminho.endswith(".abi3.so") and nome.startswith("Qt")
+                                                     and nome not in LIGACOES | ({"QtTest"} if testes else set()))
+    if partes[1] != "Qt":
+        return partes[1] in ("jar", "support")
+    if partes[2] == "lib":
+        return caminho.endswith(".xml")
+    if partes[2] == "plugins":
+        return any(f"_{nome}_" in partes[-1] for nome in PLUGINS.get(partes[3], ()))
+    if partes[2] == "qml":
+        pasta = "/".join(partes[3:-1])
+        return pasta in ("QtQuick", "QtQuick/Controls") or (any(f"{pasta}/".startswith(f"{tela}/") for tela in TELAS)
+                                                            and not any(f"{pasta}/".startswith(f"{tela}/") for tela in FORA))
+    if partes[2] == "translations":
+        return partes[-1] == "qtbase_pt_BR.qm"
+    return partes[2] == "jar"
+
+
+def enxugar(roda, pasta, ndk, testes) -> Path:
+    """Uma cópia da roda do PySide6 só com o que o aplicativo usa: o Qt inteiro deixaria o pacote umas dez vezes maior."""
+    leitor = next(Path(ndk).glob("toolchains/llvm/prebuilt/*/bin/llvm-readelf"))
+    nova = pasta / roda.name
+    with tempfile.TemporaryDirectory(dir=pasta) as provisoria, zipfile.ZipFile(roda) as origem:
+        raiz = Path(provisoria)
+        origem.extractall(raiz)
+        nomes = [n for n in origem.namelist() if not n.endswith("/")]
+        ficam = {n for n in nomes if fica(n, testes)}
+        libs = {n.rpartition("/")[2]: n for n in nomes if n.startswith("PySide6/Qt/lib/") and n.endswith(".so")}
+        fila = [n for n in ficam if n.endswith(".so")]
+        while fila:
+            saida = subprocess.run([str(leitor), "-d", str(raiz / fila.pop())], capture_output=True, text=True, check=True).stdout
+            for pedida in re.findall(r"\(NEEDED\).*\[(.+?)\]", saida):
+                if pedida in libs and libs[pedida] not in ficam:
+                    ficam.add(libs[pedida])
+                    fila.append(libs[pedida])
+        with zipfile.ZipFile(nova, "w", zipfile.ZIP_STORED) as destino:
+            for n in sorted(ficam):
+                destino.write(raiz / n, n)
+    print("Bibliotecas do Qt que ficam:", ", ".join(sorted(n for n in libs if libs[n] in ficam)))
+    print(f"Roda do Qt: {roda.stat().st_size >> 20} MB comprimida, {nova.stat().st_size >> 20} MB só com o que se usa")
+    return nova
 
 
 def versao() -> str:
@@ -130,7 +187,7 @@ def main():
     os.environ["VIRTUAL_ENV"] = str(Path(sys.executable).parents[1])                 # e instalam o que falta aqui, não na conta
     ndk, sdk = os.environ["NDK_28C"], os.environ["ANDROID_HOME"]
     rodar(Path(sys.executable).with_name("pyside6-android-deploy"), "--init", "--keep-deployment-files", "--force", "--verbose",
-          "--name", nome, "--wheel-pyside", baixar_roda("pyside6", op.arquitetura, rodas),
+          "--name", nome, "--wheel-pyside", enxugar(baixar_roda("pyside6", op.arquitetura, rodas), obra, ndk, op.testes),
           "--wheel-shiboken", baixar_roda("shiboken6", op.arquitetura, rodas), "--ndk-path", ndk, "--sdk-path", sdk,
           "--extra-ignore-dirs", "vendor,testes", cwd=app)
     spec = app / "buildozer.spec"
