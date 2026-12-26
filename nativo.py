@@ -175,10 +175,15 @@ def no_place_for_data(data_dir) -> int:
     return 1
 
 
+def data_folder() -> Path:
+    import desktop
+    return Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
+
+
 def main() -> int:
     import desktop
 
-    data_dir = Path(os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
+    data_dir = data_folder()
     if desktop.data_would_vanish(data_dir):
         return no_place_for_data(data_dir)
     log = setup_logging(data_dir)
@@ -190,7 +195,7 @@ def main() -> int:
         mine = os.environ.pop("BACKLOG_ESCALA", None)    # marca de que o tamanho foi posto por este app
         if mine and os.environ.get("QT_SCALE_FACTOR") == mine:
             del os.environ["QT_SCALE_FACTOR"]            # reabertura: vale o que estiver gravado agora
-        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ:
+        if scale in ("1.1", "1.25", "1.5") and "QT_SCALE_FACTOR" not in os.environ and not desktop.ANDROID:
             os.environ["QT_SCALE_FACTOR"] = scale        # tamanho da interface escolhido em Ajustes
             os.environ["BACKLOG_ESCALA"] = scale
         from PySide6.QtCore import QLibraryInfo, QLocale, QMetaObject, QTimer, QTranslator, Qt

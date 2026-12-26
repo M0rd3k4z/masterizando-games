@@ -1,0 +1,241 @@
+"""O que é só do Android: arquivos entregues pelo sistema, cronômetro que continua sozinho e telas de celular."""
+import hashlib
+import json
+
+import pytest
+
+import aparelho
+import desktop
+from apoio import consulta, jogo, nomes, png
+from regras import cronometro
+
+
+# ---------- Cronômetro: o Android fecha o aplicativo enquanto a pessoa joga ----------
+@pytest.fixture
+def relogio(monkeypatch):
+    class Relogio:
+        ligado, parede = 1000.0, 1_800_000_000.0
+
+        def andar(self, segundos):
+            self.ligado += segundos
+            self.parede += segundos
+    r = Relogio()
+    monkeypatch.setattr(cronometro.Cronometro, "_clock", staticmethod(lambda: r.ligado))
+    monkeypatch.setattr(cronometro.Cronometro, "_wall", staticmethod(lambda: r.parede))
+    monkeypatch.setattr(cronometro.Cronometro, "_keeps_running", True)
+    return r
+
+
+def test_fechado_pelo_sistema_o_cronometro_continua(novo, relogio):
+    s = novo()
+    alvo = jogo(s, "Alvo", "playing")
+    s.start_stopwatch(alvo)
+    relogio.andar(30)
+    s.save_stopwatch()
+    relogio.andar(3600)                    # aplicativo fechado, tela apagada
+    s = novo()
+    assert s.stopwatch()["running"] and not s.stopwatch()["recovered"]
+    assert s.stopwatch_seconds() == 3630
+    s.pause_stopwatch()
+    relogio.andar(500)
+    s = novo()                             # pausado continua parado, e pergunta o que fazer
+    assert not s.stopwatch()["running"] and s.stopwatch()["recovered"]
+    assert s.stopwatch_seconds() == 3630
+
+
+def test_fechado_logo_depois_de_ligar_tambem_continua(novo, relogio):
+    s = novo()
+    s.start_stopwatch(jogo(s, "Alvo", "playing"))
+    relogio.andar(40)
+    assert novo().stopwatch_seconds() == 40
+
+
+@pytest.mark.parametrize("ligado, parede", [(5.0, 1_800_000_600.0),              # reiniciou: o relógio voltou a zero
+                                            (99_000.0, 1_800_000_600.0),         # reiniciou há muito tempo
+                                            (1600.0, 1_800_090_000.0)])          # a hora do aparelho mudou
+def test_depois_de_reiniciar_o_tempo_volta_pausado(novo, relogio, ligado, parede):
+    s = novo()
+    s.start_stopwatch(jogo(s, "Alvo", "playing"))
+    relogio.andar(45)
+    s.save_stopwatch()
+    relogio.ligado, relogio.parede = ligado, parede
+    s = novo()
+    assert not s.stopwatch()["running"] and s.stopwatch()["recovered"] and s.stopwatch_seconds() == 45
+
+
+def test_copia_restaurada_nunca_volta_contando(novo, relogio, tmp_path):
+    s = novo()
+    s.start_stopwatch(jogo(s, "Alvo", "playing"))
+    relogio.andar(45)
+    s.save_stopwatch()
+    s.make_backup(tmp_path / "copia.zip")
+    outro = novo("outro")
+    outro.restore(tmp_path / "copia.zip")
+    assert outro.stopwatch()["recovered"] and not outro.stopwatch()["running"]
+
+
+def test_no_computador_continua_voltando_pausado(novo):
+    s = novo()
+    s.start_stopwatch(jogo(s, "Alvo", "playing"))
+    s._watch["since"] -= 50
+    s.save_stopwatch()
+    assert set(json.loads(s.setting("stopwatch"))) == {"game_id", "day", "seconds"}      # nada novo gravado no computador
+    s = novo()
+    assert s.stopwatch()["recovered"] and not s.stopwatch()["running"]
+
+
+# ---------- Arquivos ----------
+def test_arquivo_vem_com_o_nome_e_vai_conferido(tmp_path):
+    origem = tmp_path / "Hollow Knight ç.png"
+    origem.write_bytes(png(3) * 90000)
+    copia = aparelho.bring(str(origem), tmp_path / "provisoria")
+    assert copia.name == origem.name and copia.read_bytes() == origem.read_bytes()
+    destino = tmp_path / "destino.zip"
+    destino.write_bytes(b"x" * 9_000_000)                      # maior que o novo: não pode sobrar nada do antigo
+    assert aparelho.take(copia, str(destino)) == "destino.zip"
+    assert hashlib.sha256(destino.read_bytes()).digest() == hashlib.sha256(origem.read_bytes()).digest()
+
+
+def test_arquivo_que_nao_abre_explica(tmp_path):
+    with pytest.raises(ValueError, match="Não consegui ler"):
+        aparelho.bring(str(tmp_path / "nada.zip"), tmp_path / "p")
+    (tmp_path / "a").write_bytes(b"1")
+    with pytest.raises(ValueError, match="Não consegui gravar"):
+        aparelho.take(tmp_path / "a", str(tmp_path / "pasta que não existe" / "b"))
+
+
+@pytest.mark.parametrize("endereco, nome", [("content://com.android.providers.media.documents/document/image%3A33", "33"),
+                                            ("/x/primary%3ADownload%2FZelda.png", "Zelda.png"), ("/x/Jogo 1.png", "Jogo 1.png")])
+def test_nome_tirado_do_endereco(endereco, nome):
+    assert aparelho._name(endereco) == nome
+
+
+@pytest.fixture
+def android(janela, monkeypatch, tmp_path):
+    """A ponte como no Android: a janela do sistema devolve endereços, que aqui são arquivos desta pasta."""
+    j, escolhas = janela, []
+    monkeypatch.setattr(desktop, "ANDROID", True)
+    monkeypatch.setattr(j.ponte, "_ask_android",
+                        lambda titulo, filtros, nome, varios: j.ponte._android_files(escolhas.pop(0), nome))
+    j.escolher = lambda *arquivos: escolhas.append([str(a) for a in arquivos])
+    return j
+
+
+def provisorios(j):
+    return [p for p in j.svc.tmp_dir.rglob("*") if p.is_file()]
+
+
+def test_copia_de_seguranca_vai_e_volta(android, tmp_path):
+    j, destino = android, tmp_path / "Minha copia.zip"
+    antes = nomes(j.svc)
+    j.escolher(destino)
+    assert j.ponte.makeBackup()["games"] == len(antes)
+    assert j.svc.setting("last_zip_backup") and provisorios(j) == []
+    j.svc.wipe("LIMPAR")
+    assert nomes(j.svc) == []
+    j.escolher(destino)
+    assert not j.ponte.restoreBackup(j.ponte.chooseBackup()).get("error")
+    assert nomes(j.svc) == antes
+
+
+def test_desistir_nao_faz_nada(android):
+    android.escolher()
+    assert android.ponte.makeBackup() == {"cancelled": True}
+    android.escolher()
+    assert android.ponte.chooseBackup() == ""
+
+
+def test_copia_que_nao_chegou_ao_destino_nao_conta(android, tmp_path):
+    j = android
+    j.escolher(tmp_path / "não existe" / "copia.zip")
+    assert "Não consegui gravar" in j.ponte.makeBackup()["error"]
+    assert not j.svc.setting("last_zip_backup") and provisorios(j) == []
+
+
+def test_capa_planilha_e_capas_em_lote(android, tmp_path):
+    j = android
+    capa = tmp_path / "Jogo da Capa.png"
+    capa.write_bytes(png(9))
+    j.escolher(capa)
+    assert j.ponte.setCover(j.jogos["playing"], "arquivo")["url"]
+    j.escolher(capa)
+    j.ponte.bulkCovers(False)
+    assert "Jogo da Capa" in nomes(j.svc)
+    planilha = tmp_path / "saida.xlsx"
+    j.escolher(planilha)
+    assert j.ponte.exportSheet() == {"path": "saida.xlsx"} and planilha.stat().st_size > 1000
+    j.escolher(planilha)
+    assert "error" not in j.ponte.importPreview(False)
+
+
+# ---------- Telas no tamanho de celular ----------
+TELAS = [("home", {}), ("library", {}), ("game", {"id": "playing"}), ("game", {"id": "played", "editar": True}), ("game", {"id": "backlog"}),
+         ("add", {}), ("diary", {}), ("stats", {}), ("retro", {}), ("favorites", {}), ("settings", {"aba": "dados"}),
+         ("settings", {"aba": "personalizar"}), ("settings", {"aba": "app"})]
+
+
+@pytest.fixture
+def celular(monkeypatch, tmp_path):
+    from janela import Janela
+    monkeypatch.setattr(desktop, "MOBILE", True)
+    j = Janela(tmp_path / "dados", True)
+    yield j
+    j.fechar()
+
+
+def passam_da_borda(j):
+    """Textos e botões que terminam fora da tela, sem contar o que corre de lado com o dedo."""
+    from PySide6.QtCore import QPointF
+    largura, fora = j.janela.width(), []
+    for item in j.itens():
+        if not item.isVisible() or item.width() <= 0 or not (item.property("text") or item.property("icone")):
+            continue
+        pai, corre = item.parentItem(), False
+        while pai is not None and not corre:
+            corre = pai.inherits("QQuickFlickable") and pai.property("contentWidth") > pai.width() + 1
+            pai = pai.parentItem()
+        x = item.mapToScene(QPointF(0, 0)).x()
+        if not corre and (x < -1 or x + item.width() > largura + 1):
+            fora.append((str(item.property("text"))[:40] or item.property("icone"), round(x), round(x + item.width())))
+    return fora
+
+
+@pytest.mark.parametrize("cara", ["retro", "futurista"])
+@pytest.mark.parametrize("largura", [360, 412])
+def test_nada_passa_da_borda_no_celular(celular, sem_avisos, cara, largura):
+    j = sem_avisos(celular)
+    j.ponte.setUi("cara", cara)
+    j.ponte.setGoal("12")
+    j.janela.setWidth(largura)
+    j.janela.setHeight(800)
+    ruins = {}
+    for tela, params in TELAS:
+        j.pedir("ir", {"page": tela, "params": {k: j.jogos.get(v, v) if k == "id" else v for k, v in params.items()}})
+        j.esperar(200)
+        if fora := passam_da_borda(j):
+            ruins[tela, str(params)] = fora
+    assert ruins == {}
+
+
+def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
+    from PySide6.QtCore import QMetaObject
+    j = sem_avisos(celular)
+    j.janela.setWidth(412)
+    j.janela.setHeight(800)
+    j.esperar(200)
+    pagina = lambda: next(i for i in j.itens() if i.objectName() == "rodape")      # noqa: E731
+    assert pagina().isVisible()
+    j.pedir("ir", {"page": "library"})
+    j.esperar(200)
+    j.pedir("ir", {"page": "game", "params": {"id": j.jogos["playing"]}})
+    j.esperar(200)
+    j.janela.close()                       # é o que o gesto de voltar do Android faz
+    j.esperar(200)
+    assert j.janela.isVisible(), "voltar não pode fechar o aplicativo no meio"
+    j.janela.close()
+    j.esperar(200)
+    assert j.janela.isVisible()
+    j.janela.close()
+    j.esperar(100)
+    assert not j.janela.isVisible(), "no começo, voltar sai do aplicativo"
+    QMetaObject.invokeMethod(j.janela, "show")

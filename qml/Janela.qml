@@ -15,13 +15,21 @@ Popup {
     modal: true
     focus: true
     // `largura` é a preferida: cresce quando o conteúdo precisa de mais (a letra de cada cara tem uma largura diferente)
-    width: Math.min(Math.max(largura, Math.ceil(corpo.Layout.minimumWidth) + leftPadding + rightPadding), (parent ? parent.width : 800) - 40)
-    padding: 24
+    width: Math.min(Math.max(largura, Math.ceil(corpo.Layout.minimumWidth) + leftPadding + rightPadding), (parent ? parent.width : 800) - (Tema.celular ? 20 : 40))
+    // conteúdo maior que a tela (ou o teclado do celular aberto): rola dentro da janela
+    height: Math.min(corpo.implicitHeight + topPadding + bottomPadding, (parent ? parent.height : 600) - (Tema.celular ? 20 : 0))
+    padding: Tema.celular ? 16 : 24
     closePolicy: fechaFora ? (Popup.CloseOnEscape | Popup.CloseOnPressOutside) : Popup.CloseOnEscape
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .55) }
     background: Caixa { color: Tema.surface; radius: 18; border.width: 1; border.color: Tema.line2 }
-    contentItem: ColumnLayout {
+    contentItem: Flickable {
+        contentHeight: corpo.height
+        interactive: contentHeight > height + 1
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
+      ColumnLayout {
         id: corpo
+        width: parent.width
         spacing: 14
         RowLayout {
             Layout.fillWidth: true
@@ -34,5 +42,6 @@ Popup {
             }
             Botao { compacto: true; tipo: "fantasma"; icone: "x"; dica: "Fechar (Esc)"; Layout.alignment: Qt.AlignTop; onClicked: j.close() }
         }
+      }
     }
 }

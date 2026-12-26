@@ -12,6 +12,7 @@ from pathlib import Path
 
 WINDOWS = sys.platform.startswith("win")
 ANDROID = sys.platform == "android"
+MOBILE = ANDROID or os.environ.get("BACKLOG_CELULAR") == "1"      # a variável é só para os testes no computador
 FLATPAK = os.environ.get("FLATPAK_ID", "") if Path("/.flatpak-info").exists() else ""      # o nome do aplicativo lá
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
@@ -177,7 +178,10 @@ def awake_clock() -> float:
     """Segundos que só andam com o computador ligado: suspenso não conta, e mudar a hora do sistema não mexe nele.
 
     No Linux, time.monotonic já é assim. No Windows ele conta também o tempo suspenso.
+    No Android é o contrário: a pessoa joga em outro aparelho com a tela do celular apagada, e esse tempo tem de contar.
     """
+    if ANDROID:
+        return time.clock_gettime(time.CLOCK_BOOTTIME)
     if not WINDOWS:
         return time.monotonic()
     import ctypes

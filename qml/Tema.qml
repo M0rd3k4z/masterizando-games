@@ -8,6 +8,11 @@ QtObject {
     // definidos pela janela (Main.qml) a partir dos Ajustes
     property string cara: "retro"
     property string capas: "m"
+    property real larguraJanela: 1320
+    property bool toque: false                      // o Android: não há mouse, e o dedo pede alvos maiores
+    readonly property bool celular: larguraJanela < 700
+    readonly property bool apertado: larguraJanela < 400      // celular estreito
+    readonly property string aparelho: toque ? "aparelho" : "computador"      // nos textos: "guardado neste…"
     readonly property bool retro: cara !== "futurista"
 
     readonly property var paletaRetro: ({ bg: "#1a1024", bgDeep: "#120a1a", surface: "#24172f", surface2: "#30203f", surface3: "#45305a",
@@ -93,7 +98,7 @@ QtObject {
     // medidas
     readonly property int raio: 12
     readonly property int raioG: 18
-    readonly property int margem: 28
+    readonly property int margem: celular ? 16 : 28
     readonly property int larguraMax: 1280
     // Os "raios" das telas viram o recorte de cada cara: degrau de pixel no retrô, canto cortado no futurista.
     function corte(raio, largura, altura) {
@@ -102,5 +107,6 @@ QtObject {
         return Math.round(Math.min(menor * .42, raio >= 12 ? raio * 1.25 : raio))
     }
     // largura mínima de cada capa na grade da Biblioteca (P, M ou G)
-    readonly property int larguraCapa: capas === "p" ? 158 : (capas === "g" ? 248 : 200)
+    // no celular: 3, 2 ou 1 por linha
+    readonly property int larguraCapa: celular ? (capas === "p" ? 100 : (capas === "g" ? 260 : 150)) : (capas === "p" ? 158 : (capas === "g" ? 248 : 200))
 }

@@ -87,8 +87,8 @@ Janela {
         Layout.fillWidth: true
         spacing: 22
         Capa {
-            Layout.preferredWidth: 150
-            Layout.preferredHeight: 225
+            Layout.preferredWidth: Tema.celular ? 110 : 150
+            Layout.preferredHeight: Tema.celular ? 165 : 225
             url: s.sugestao && s.sugestao.game ? s.sugestao.game.cover : ""
             nome: s.sugestao && s.sugestao.game ? s.sugestao.game.name : ""
             corBase: s.sugestao && s.sugestao.game ? (s.sugestao.game.consoleColor || Tema.surface3) : Tema.surface3

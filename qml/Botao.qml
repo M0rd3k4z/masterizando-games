@@ -18,7 +18,7 @@ Button {
     font.family: Tema.fonte
     font.pixelSize: Tema.px(compacto ? 13 : 14)
     font.weight: Tema.peso(Font.DemiBold)
-    implicitHeight: compacto ? 32 : 40
+    implicitHeight: compacto ? (Tema.toque ? 38 : 32) : (Tema.toque ? 44 : 40)
     implicitWidth: soIcone ? implicitHeight : Math.max(implicitHeight, linha.implicitWidth + leftPadding + rightPadding)
     leftPadding: soIcone ? 0 : (compacto ? 11 : 16)
     rightPadding: soIcone ? 0 : (compacto ? 12 : 18)

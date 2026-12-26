@@ -3,8 +3,12 @@
 O cronômetro fica na memória e é gravado de tempos em tempos no ajuste "stopwatch". Se o app fechar ou
 cair no meio, na próxima abertura ele volta pausado e marcado como `recovered`, para a tela perguntar o
 que fazer. O relógio usado (desktop.awake_clock) não anda com o computador suspenso nem muda com a hora do sistema.
+
+No Android é diferente: o sistema fecha sozinho o aplicativo que ficou para trás, enquanto a pessoa joga. Lá o que se grava é
+também a hora em que a contagem estava, e ao voltar ela continua como se nunca tivesse parado.
 """
 import json
+import time
 from datetime import date
 
 import catalog
@@ -14,6 +18,7 @@ import store
 from regras.comum import _date_field
 
 WATCH = "stopwatch"
+SAME_BOOT = 90          # segundos de diferença entre os dois relógios que ainda são o mesmo aparelho, sem ter reiniciado
 
 
 def _clock_fields(raw: dict) -> int:
@@ -50,6 +55,8 @@ def clock_parts(seconds) -> dict:
 
 class Cronometro:
     _clock = staticmethod(desktop.awake_clock)      # os testes trocam por um relógio de mentira
+    _wall = staticmethod(time.time)
+    _keeps_running = desktop.ANDROID                # a contagem continua com o aplicativo fechado
     _watch = None                              # {"game_id", "seconds", "since" (None = pausado), "day", "recovered"}
 
     # ------------------------------------------------------------------
@@ -126,8 +133,23 @@ class Cronometro:
                         "day": catalog.fmt_date(self._watch["day"])}
         return {"active": False, "gameId": 0, "name": "", "running": False, "recovered": False, "day": ""}
 
-    def _load_stopwatch(self) -> None:
-        """Ao abrir (ou depois de restaurar uma cópia): o tempo que ficou contado volta pausado."""
+    def _still_running(self, saved):
+        """O instante em que a contagem gravada estava, se ela ainda vale: mesmo aparelho, que não foi reiniciado.
+
+        O relógio de `_clock` volta a zero quando o aparelho reinicia; o da parede, não. Se os dois andaram igual, é a mesma vez.
+        """
+        try:
+            clock, wall = float(saved["clock"]), float(saved["wall"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        passed = self._clock() - clock
+        return clock if passed >= 0 and abs(self._wall() - wall - passed) <= SAME_BOOT else None
+
+    def _load_stopwatch(self, resume=False) -> None:
+        """Ao abrir (ou depois de restaurar uma cópia): o tempo que ficou contado volta pausado.
+
+        `resume`: no Android, ao abrir, uma contagem que estava ligada segue ligada.
+        """
         self._watch = None
         with self.db() as db:
             raw = store.get_setting(db, WATCH)
@@ -137,16 +159,19 @@ class Cronometro:
                 day = date.fromisoformat(saved["day"]).isoformat()
             except (ValueError, TypeError, KeyError):
                 return
-            if seconds > 0 and db.execute("SELECT 1 FROM games WHERE id = ?", (game_id,)).fetchone():
-                self._watch = {"game_id": game_id, "seconds": seconds, "since": None, "day": day, "recovered": True}
+            since = self._still_running(saved) if resume and self._keeps_running else None
+            if (seconds > 0 or since is not None) and db.execute("SELECT 1 FROM games WHERE id = ?", (game_id,)).fetchone():
+                self._watch = {"game_id": game_id, "seconds": seconds, "since": since, "day": day, "recovered": since is None}
 
     def save_stopwatch(self) -> None:
         """Grava o tempo contado até agora, sem parar de contar."""
         if self._watch is None:
             return
+        saved = {"game_id": self._watch["game_id"], "day": self._watch["day"], "seconds": self.stopwatch_seconds()}
+        if self._keeps_running and self._watch["since"] is not None:
+            saved |= {"clock": self._clock(), "wall": self._wall()}
         with self.db() as db:
-            store.set_setting(db, WATCH, json.dumps({"game_id": self._watch["game_id"], "day": self._watch["day"],
-                                                     "seconds": self.stopwatch_seconds()}))
+            store.set_setting(db, WATCH, json.dumps(saved))
             db.commit()
 
     def start_stopwatch(self, game_id) -> None:

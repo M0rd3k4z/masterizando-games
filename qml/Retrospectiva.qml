@@ -31,8 +31,9 @@ Item {
         if (!caminho) return
         var escala = cartao.width * 2 <= 4096 ? 2 : 1
         var ok = cartao.grabToImage(function(foto) {
-            if (foto.saveToFile(caminho)) Nav.toast("ok", "Imagem salva em " + caminho)
-            else Nav.toast("error", "Não consegui salvar a imagem em " + caminho)
+            var r = foto.saveToFile(caminho) ? app.deliver(caminho) : { error: true }
+            if (!r.error) Nav.toast("ok", "Imagem salva em " + r.path)
+            else Nav.toast("error", "Não consegui salvar a imagem" + (app.mobile ? "." : " em " + caminho))
         }, Qt.size(Math.round(cartao.width * escala), Math.round(cartao.height * escala)))
         if (!ok) Nav.toast("error", "Não consegui gerar a imagem.")
     }
@@ -69,7 +70,8 @@ Item {
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                Layout.rightMargin: controles.width
+                Layout.rightMargin: Tema.celular ? 0 : controles.width
+                Layout.bottomMargin: Tema.celular ? 50 : 0
                 Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold); Layout.fillWidth: true }
                 Rotulo { text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
@@ -107,7 +109,7 @@ Item {
                         objectName: "numero"
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1      // todos com a mesma largura, seja qual for o texto
-                        Layout.preferredHeight: 128
+                        Layout.preferredHeight: Tema.celular ? 148 : 128
                         folga: 16
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -347,9 +349,9 @@ Item {
         RowLayout {
             id: controles
             anchors.right: cartao.right
-            anchors.rightMargin: Tema.margem
-            y: 26
-            spacing: 8
+            anchors.rightMargin: Tema.celular ? cartao.width - width - 6 : Tema.margem
+            y: Tema.celular ? 94 : 26
+            spacing: Tema.celular ? 2 : 8
             Botao { compacto: true; tipo: "fantasma"; text: "← " + (parseInt(pagina.r.year) - 1); visible: pagina.r.year !== ""
                     dica: "Ver o ano anterior"; onClicked: pagina.mudaAno(-1) }
             Botao { compacto: true; tipo: "fantasma"; text: (parseInt(pagina.r.year) + 1) + " →"

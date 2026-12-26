@@ -190,7 +190,7 @@ Item {
                 // Voltar e Anterior/Próximo
                 RowLayout {
                     Layout.fillWidth: true
-                    Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                    Botao { visible: !Tema.celular; text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
                     Item { Layout.fillWidth: true }
                     Botao { text: "Anterior"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
                             dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
@@ -200,18 +200,19 @@ Item {
                 }
 
                 // ---------------- Capa e dados principais ----------------
-                RowLayout {
+                Linha {
                     Layout.fillWidth: true
                     spacing: 32
                     ColumnLayout {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.preferredWidth: 240
-                        Layout.maximumWidth: 240
+                        Layout.alignment: Tema.celular ? Qt.AlignHCenter : Qt.AlignTop
+                        Layout.preferredWidth: capaGrande.larga
+                        Layout.maximumWidth: capaGrande.larga
                         spacing: 10
                         Capa {
                             id: capaGrande
-                            Layout.preferredWidth: 240
-                            Layout.preferredHeight: 360
+                            readonly property int larga: Tema.celular ? 180 : 240
+                            Layout.preferredWidth: larga
+                            Layout.preferredHeight: larga * 1.5
                             url: pagina.jogo.cover || ""
                             nome: pagina.jogo.name || ""
                             detalhe: pagina.jogo.console || ""
@@ -258,12 +259,12 @@ Item {
                                 Layout.fillWidth: true
                                 text: pagina.jogo.name || ""
                                 titulo: true
-                                font.pixelSize: Tema.px(34)
+                                font.pixelSize: Tema.px(Tema.celular ? 25 : 34)
                                 font.weight: Tema.peso(Font.ExtraBold)
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
-                            Botao { Layout.alignment: Qt.AlignTop; text: "Editar"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
+                            Botao { Layout.alignment: Qt.AlignTop; text: Tema.celular ? "" : "Editar"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
                         }
                         RowLayout {
                             visible: pagina.editando
@@ -279,7 +280,7 @@ Item {
                             Layout.leftMargin: -8
                             font.family: Tema.fonteTitulo
                             font.variableAxes: Tema.eixosTitulo
-                            font.pixelSize: Tema.px(34)
+                            font.pixelSize: Tema.px(Tema.celular ? 25 : 34)
                             font.weight: Tema.peso(Font.ExtraBold)
                             color: Tema.text
                             selectionColor: Tema.accent
@@ -388,7 +389,7 @@ Item {
                         }
 
                         // ---- Jogando: progresso e "Zerei" ----
-                        RowLayout {
+                        Linha {
                             visible: pagina.jogo.status === "playing"
                             Layout.fillWidth: true
                             Layout.topMargin: 4

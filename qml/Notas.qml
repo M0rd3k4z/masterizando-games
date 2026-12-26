@@ -6,7 +6,7 @@ ColumnLayout {
     id: n
     property int nota: 0
     property int previa: 0
-    property int tamanho: 32
+    property int tamanho: Tema.celular ? Math.min(32, Math.floor((Tema.larguraJanela - 116) / 11)) : 32
     readonly property int mostrada: previa > 0 ? previa : nota
     readonly property var escala: app.constants().scores
     signal escolhida(int nota)

@@ -8,6 +8,7 @@ Item {
     property var vagas: []            // 10 lugares: um jogo ou { position, id: 0 }
     property var sugestoes: []
     property int quantos: 0
+    property int mexendo: -1          // no celular: o lugar que está com os botões abertos
     property int vagaEscolhida: 0     // lugar (0 a 9) que vai receber o jogo escolhido na janela
     readonly property bool larga: coluna.width >= 1100
 
@@ -65,15 +66,16 @@ Item {
             spacing: 22
 
             Item { Layout.preferredHeight: 0 }
-            RowLayout {
+            Linha {
                 Layout.fillWidth: true
-                Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                Botao { visible: !Tema.celular; text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
                 Item { Layout.fillWidth: true }
             }
             ColumnLayout {
                 spacing: 0
+                Layout.fillWidth: true
                 Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold) }
-                Rotulo { text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true }
+                Rotulo { text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
 
             GridLayout {
@@ -86,10 +88,10 @@ Item {
                     id: estante
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
-                    columns: 5
-                    columnSpacing: 18
+                    columns: Tema.celular ? 3 : 5
+                    columnSpacing: Tema.celular ? 12 : 18
                     rowSpacing: 22
-                    readonly property int larguraVaga: Math.max(110, Math.min(180, Math.floor((width - 4 * columnSpacing) / 5)))
+                    readonly property int larguraVaga: Math.max(Tema.celular ? 80 : 110, Math.min(180, Math.floor((width - (columns - 1) * columnSpacing) / columns)))
                     Repeater {
                         model: pagina.vagas
                         Item {
@@ -155,29 +157,37 @@ Item {
                                 Text { visible: !(vaga.index === 0 && vaga.ocupada); anchors.centerIn: parent; text: vaga.index + 1
                                        color: vaga.ocupada ? "#ffffff" : Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold) }
                             }
+                            Botao {
+                                visible: Tema.toque && vaga.ocupada
+                                anchors { right: capaVaga.right; top: capaVaga.top; margins: 5 }
+                                compacto: true; icone: pagina.mexendo === vaga.index ? "x" : "ellipsis"; dica: "Mudar este lugar"
+                                onClicked: pagina.mexendo = pagina.mexendo === vaga.index ? -1 : vaga.index
+                            }
                             // ações do lugar ocupado
                             Caixa {
-                                visible: vaga.ocupada && sobreVaga.hovered
+                                visible: vaga.ocupada && (Tema.toque ? pagina.mexendo === vaga.index : sobreVaga.hovered)
                                 anchors.horizontalCenter: capaVaga.horizontalCenter
                                 anchors.bottom: capaVaga.bottom
                                 anchors.bottomMargin: 6
                                 width: acoes.implicitWidth + 8
-                                height: 36
+                                height: acoes.implicitHeight + 8
                                 radius: 10
                                 color: Tema.alfa(Tema.bgDeep, .92)
                                 border.width: 1
                                 border.color: Tema.line2
-                                Row {
+                                Grid {
                                     id: acoes
+                                    readonly property int lado: Tema.toque ? 40 : 28
                                     anchors.centerIn: parent
+                                    columns: Tema.toque ? 2 : 4
                                     spacing: 1
-                                    Botao { compacto: true; implicitWidth: 28; implicitHeight: 28; tipo: "fantasma"; icone: "arrow-left"; dica: "Subir uma posição"
+                                    Botao { compacto: true; implicitWidth: acoes.lado; implicitHeight: acoes.lado; tipo: "fantasma"; icone: "arrow-left"; dica: "Subir uma posição"
                                             visible: vaga.index > 0; onClicked: pagina.mover(vaga.index, -1) }
-                                    Botao { compacto: true; implicitWidth: 28; implicitHeight: 28; tipo: "fantasma"; icone: "arrow-right"; dica: "Descer uma posição"
+                                    Botao { compacto: true; implicitWidth: acoes.lado; implicitHeight: acoes.lado; tipo: "fantasma"; icone: "arrow-right"; dica: "Descer uma posição"
                                             visible: vaga.index < 9; onClicked: pagina.mover(vaga.index, 1) }
-                                    Botao { compacto: true; implicitWidth: 28; implicitHeight: 28; tipo: "fantasma"; icone: "repeat"; dica: "Trocar por outro jogo"
+                                    Botao { compacto: true; implicitWidth: acoes.lado; implicitHeight: acoes.lado; tipo: "fantasma"; icone: "repeat"; dica: "Trocar por outro jogo"
                                             onClicked: { pagina.vagaEscolhida = vaga.index; escolher.abrir() } }
-                                    Botao { compacto: true; implicitWidth: 28; implicitHeight: 28; tipo: "fantasma"; icone: "x"; dica: "Tirar dos favoritos"
+                                    Botao { compacto: true; implicitWidth: acoes.lado; implicitHeight: acoes.lado; tipo: "fantasma"; icone: "x"; dica: "Tirar dos favoritos"
                                             onClicked: pagina.tirar(vaga.index) }
                                 }
                             }

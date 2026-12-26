@@ -35,7 +35,7 @@ Item {
             spacing: 20
 
             Item { Layout.preferredHeight: 2 }
-            RowLayout {
+            Linha {
                 Layout.fillWidth: true
                 spacing: 12
                 ColumnLayout {

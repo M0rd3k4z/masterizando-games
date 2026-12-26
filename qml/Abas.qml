@@ -9,9 +9,16 @@ Item {
     implicitHeight: 44
     implicitWidth: linha.implicitWidth
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.line }
-    Row {
+    Flickable {
+      anchors.fill: parent
+      contentWidth: linha.width
+      interactive: contentWidth > width
+      clip: interactive
+      flickableDirection: Flickable.HorizontalFlick
+      boundsBehavior: Flickable.StopAtBounds
+      Row {
         id: linha
-        height: parent.height
+        height: a.height
         spacing: 4
         Repeater {
             model: a.lista
@@ -19,7 +26,7 @@ Item {
                 id: aba
                 required property var modelData
                 readonly property bool marcada: a.atual === modelData.key
-                width: rot.implicitWidth + 28
+                width: rot.implicitWidth + (Tema.celular ? 22 : 28)
                 height: linha.height
                 Text {
                     id: rot
@@ -49,5 +56,6 @@ Item {
                 }
             }
         }
+      }
     }
 }
