@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Anote o que você joga, dê nota, cronometre cada jogatina e veja o seu ano em jogos.</b><br>
-  Um programa de verdade, com janela própria, para Linux e Windows.<br>
+  Um programa de verdade, com janela própria, para Linux, Windows e Android.<br>
   100% sem internet, sem coletar nenhum dado seu e de código aberto.
 </p>
 
@@ -96,8 +96,24 @@ Na primeira vez, o Flatpak pode baixar a base que os aplicativos dele dividem (u
 
 Para atualizar, instale a versão nova por cima. Remover o Masterizando Games não apaga os seus jogos.
 
-> **Para levar os jogos de um computador para o outro,** faça uma cópia de segurança (.zip) num e restaure no outro.
-> Vale do Linux para o Windows e do Windows para o Linux.
+### No Android 9 ou mais novo
+
+1. No celular, baixe o `Masterizando-Games-Android.apk` na [página de versões](../../releases/latest) e toque nele.
+2. O Android pergunta se pode instalar aplicativos vindos do navegador ou do gerenciador de arquivos, porque este não vem
+   da loja. Permita só para instalar e, se quiser, desligue depois.
+3. O Play Protect (a proteção do Google) pode avisar que não conhece o aplicativo. Toque em **Mais detalhes** ›
+   **Instalar assim mesmo**.
+
+Para atualizar, instale a versão nova por cima. Serve para celulares de 64 bits, que são quase todos desde 2017.
+
+O cronômetro continua contando com a tela apagada ou o aplicativo fechado. O Masterizando Games do celular não pede nenhuma
+permissão, nem a de internet: o próprio Android bloqueia a rede dele.
+
+> **No Android, desinstalar apaga os seus jogos.** Antes, faça uma cópia de segurança em Ajustes › Seus dados. O celular e o
+> computador não se atualizam sozinhos um pelo outro: cada um tem a sua biblioteca.
+
+> **Para levar os jogos de um aparelho para o outro,** faça uma cópia de segurança (.zip) num e restaure no outro.
+> Vale entre Linux, Windows e Android, em qualquer sentido.
 
 > **Já usava o Zerei ou o Backlog Local?** É o mesmo aplicativo, com nome novo. Feche o antigo e abra este: seus jogos
 > aparecem sozinhos, e as cópias de segurança antigas continuam abrindo.
@@ -106,14 +122,15 @@ Para atualizar, instale a versão nova por cima. Remover o Masterizando Games n�
 
 **O Masterizando Games não coleta nenhum dado.** Não tem conta, anúncio, estatística de uso nem rastreador, e funciona
 **100% sem internet**: não existe nele nenhuma parte que envie ou baixe alguma coisa. Um teste automático confere isso a
-cada mudança no código, e no Flatpak o próprio Linux bloqueia a internet do aplicativo.
+cada mudança no código, e no Flatpak e no Android o próprio sistema bloqueia a internet do aplicativo.
 
 Ele guarda um registro de erros (`backlog.log`) só no seu computador. Ninguém recebe esse arquivo, a não ser que você
 mesmo resolva mostrar. Tudo o que você escreve fica no seu computador, na pasta `~/.local/share/backlog-local`
 (o nome antigo ficou para nada se perder na troca). No Windows, a pasta é `%LOCALAPPDATA%\BacklogLocal`.
+No Android, é a área particular do aplicativo, onde nenhum outro entra.
 
 - **Cópia de segurança (.zip):** em Ajustes › Seus dados. Leva jogos, capas, notas, opiniões e jogatinas.
-- **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD.
+- **Cópia automática toda semana** na pasta que você escolher, como um pen drive ou outro HD (só no computador).
 - **Restaurar tem volta:** a biblioteca atual é guardada antes, e o aviso traz o botão "Desfazer".
 - **Removeu sem querer?** O jogo fica 30 dias em "Removidos recentemente".
 - **Começar do zero:** em Ajustes › Seus dados, "Limpar tudo" esvazia o Masterizando Games. Ele pede que você escreva LIMPAR e
@@ -200,6 +217,10 @@ dos seus donos e não fazem parte da licença.
 - O instalador do Windows é montado e testado pelo GitHub (`.github/workflows/windows.yml`), com os roteiros de
   `empacotar/windows/`: `montar.py` junta o Python, o Qt e o aplicativo; `instalador.iss` faz o instalador; e
   `conferir.py` instala, usa, atualiza e remove, com dados inventados.
+- O pacote do Android também é montado e testado pelo GitHub (`.github/workflows/android.yml`), com os roteiros de
+  `empacotar/android/`: `montar.py` usa o caminho oficial do Qt (pyside6-android-deploy); `testar.sh` roda os testes dentro de
+  um Android virtual; e `conferir.sh` instala e usa. O que muda no Android fica em `aparelho.py` (arquivos), em
+  `desktop.ANDROID` e, nas telas, em `Tema.celular` (tela estreita) e `Tema.toque` (sem mouse).
 
 </details>
 

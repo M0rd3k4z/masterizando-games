@@ -106,10 +106,10 @@ def preparar_p4a(pasta, testes):
 
 
 def ajustar(spec, valores):
-    """Escreve cada opção na seção [app] do buildozer.spec."""
+    """Escreve cada opção na seção [app] do buildozer.spec. Com None, tira a opção."""
     linhas = [l for l in spec.read_text("utf-8").splitlines() if l.split("=")[0].strip() not in valores]
     onde = linhas.index("[app]") + 1
-    linhas[onde:onde] = [f"{nome} = {valor}" for nome, valor in valores.items()]
+    linhas[onde:onde] = [f"{nome} = {valor}" for nome, valor in valores.items() if valor is not None]
     spec.write_text("\n".join(linhas) + "\n", "utf-8")
 
 
@@ -137,7 +137,8 @@ def main():
     ajustar(spec, {
         "title": "Testes do MG" if op.testes else "Masterizando Games", "package.name": nome, "package.domain": PACOTE[0],
         "version": versao(), "android.numeric_version": numero(versao()),
-        "source.include_exts": "", "source.exclude_exts": "spec",
+        "source.include_exts": None,                        # entram todos os tipos de arquivo
+        "source.exclude_exts": "spec",
         "android.permissions": "",                          # sem a de internet, o próprio Android bloqueia a rede
         "android.allow_backup": "False",                    # senão os dados iriam para a conta do Google
         "icon.filename": "%(source.dir)s/recursos/icon-256.png",

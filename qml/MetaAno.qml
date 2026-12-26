@@ -90,8 +90,8 @@ Item {
                 border.color: Tema.text
                 Barra8 { anchors.fill: parent; anchors.margins: 6; altura: 22 }
             }
-            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: 2 }
-            Item { visible: m.ano.goal <= 0 || Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: 3 }
+            Rotulo { text: m.ano.goal > 0 ? m.ano.finished + " de " + m.ano.goal : m.ano.finished; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold); Layout.row: 0; Layout.column: Tema.celular ? 3 : 2 }
+            Item { visible: m.ano.goal <= 0 || Tema.celular; Layout.fillWidth: true; Layout.row: 0; Layout.column: Tema.celular ? 2 : 3 }
         }
         Linha {
             Layout.fillWidth: true

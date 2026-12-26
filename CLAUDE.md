@@ -1,6 +1,6 @@
 # Masterizando Games: regras para trabalhar neste projeto
 
-App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (Qt Quick/QML), SQLite e openpyxl (em `vendor/`).
+App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySide6 6.8.2.1 (no Android, Python 3.14 e PySide6 6.12.1), Qt Quick/QML, SQLite e openpyxl (em `vendor/`).
 
 ## Como falar com a pessoa
 - Ela não é programadora: português do Brasil simples, explicando cada termo técnico no primeiro uso.
@@ -15,7 +15,7 @@ App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.
 4. O repositório `masterizando-games` é público (decisão dela, na 1.5), com a licença GPL-3.0: tudo o que for enviado qualquer pessoa vê, inclusive o histórico, os pedidos de junção e as issues.
 5. Cópia e restauração em `.zip` não podem ser removidas, e cópias antigas precisam continuar abrindo.
 6. O app é 100% sem internet.
-7. App nativo, sem navegador embutido, distribuído como AppImage e Flatpak no Linux e como instalador no Windows.
+7. App nativo, sem navegador embutido, distribuído como AppImage e Flatpak no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
 9. Não trocar `servico.VERSION` ("1.5") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
@@ -27,6 +27,8 @@ App pessoal de Linux e Windows para acervo de jogos. Python 3.13, PySide6 6.8.2.
 - Só uma janela por vez em cada pasta de dados: quem garante é `desktop.DataLock`, que vale também entre o AppImage e o Flatpak. Nunca abrir mesmo com a trava ocupada.
 - O que muda no Flatpak fica em `desktop.py` (`desktop.FLATPAK`); as permissões, em `empacotar/flatpak/montar.sh`. Nunca dar a de rede (regra 6). O ID `io.github.m0rd3k4z.MasterizandoGames` não pode mudar: viraria outro aplicativo.
 - O que muda no Windows fica em `desktop.py` (`desktop.WINDOWS`). O `AppId` de `empacotar/windows/instalador.iss` não pode mudar: a versão nova deixaria de substituir a antiga.
+- O que muda no Android fica em `desktop.py` (`desktop.ANDROID`) e em `aparelho.py` (arquivos escolhidos pela pessoa). Nas telas, `Tema.celular` é a tela estreita e `Tema.toque` é não ter mouse: o que no computador aparece ao passar o mouse precisa de um botão. Texto e botão não podem passar da borda em 360 de largura (`testes/test_android.py`).
+- No Android, o nome do pacote (`io.github.m0rd3k4z.masterizandogames`) e a chave de assinatura não podem mudar: a versão nova não instalaria por cima, e desinstalar apaga os jogos da pessoa. Nenhuma permissão, nem a de internet (regra 6).
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
 
 ## Parece erro, mas não é

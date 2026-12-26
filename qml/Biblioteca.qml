@@ -493,8 +493,11 @@ Item {
                             }
                             Botao {
                                 visible: (sobre.hovered || (Tema.toque && capa.width > 120)) && !pagina.escolhendo
-                                anchors.top: parent.top
-                                anchors.left: parent.left
+                                // no celular fica sempre à vista: embaixo, longe do nome que vem no alto das capas
+                                anchors.top: Tema.toque ? undefined : parent.top
+                                anchors.left: Tema.toque ? undefined : parent.left
+                                anchors.right: Tema.toque ? parent.right : undefined
+                                anchors.bottom: Tema.toque ? parent.bottom : undefined
                                 anchors.margins: 8
                                 compacto: true
                                 icone: "ellipsis"
