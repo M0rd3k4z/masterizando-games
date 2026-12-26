@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Liga um celular virtual e espera ele ficar pronto. Uso: ligar_celular.sh VERSAO_DA_API IMAGEM
+set -euo pipefail
+SDK=$ANDROID_HOME; F=$SDK/cmdline-tools/latest/bin; IMAGEM="system-images;android-$1;$2;x86_64"
+"$F/sdkmanager" emulator platform-tools "$IMAGEM" >/dev/null
+echo no | "$F/avdmanager" create avd --force -n celular -k "$IMAGEM" -d pixel_5 >/dev/null
+nohup "$SDK/emulator/emulator" -avd celular -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 >"${RUNNER_TEMP:-/tmp}/celular.txt" 2>&1 &
+timeout 420 "$SDK/platform-tools/adb" wait-for-device
+for _ in $(seq 140); do
+  [ "$("$SDK/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  sleep 3
+done
+"$SDK/platform-tools/adb" shell 'getprop ro.build.version.release; getprop ro.product.cpu.abilist'

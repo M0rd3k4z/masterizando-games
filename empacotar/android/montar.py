@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Monta o aplicativo para Android (arquivo .apk). Roda no computador do GitHub (.github/workflows/android.yml).
+
+Uso: python empacotar/android/montar.py ARQUITETURA PASTA_DA_OBRA SAIDA.apk [--testes]
+     ARQUITETURA: aarch64 (celulares) ou x86_64 (celular virtual do computador)
+
+O caminho é o oficial do Qt: o pyside6-android-deploy prepara as peças e o buildozer (com o python-for-android) junta
+tudo. Aqui ficam só as nossas escolhas: o que entra, o nome, as permissões (nenhuma) e os consertos na atividade.
+"""
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+AQUI = Path(__file__).resolve().parent
+QT = "6.12.1"
+PACOTE = "io.github.m0rd3k4z", "masterizandogames"      # não pode mudar: viraria outro aplicativo
+P4A = "https://github.com/kivy/python-for-android", "58d21141f17c889bf8585f5665921d72028f8831"      # 2026.05.09, o mesmo do Qt
+ARQUIVOS = ("*.py", "LICENSE", "qml", "recursos", "fontes", "regras", "vendor")
+RODAS = {      # o SHA-256 publicado ao lado de cada arquivo em download.qt.io
+    ("pyside6", "aarch64"): "c6bc0410f327d26508e5ed906ae73b5d0bd665824237a79e7e83eff9da20dae5",
+    ("shiboken6", "aarch64"): "4ebb902c62b73b24785f250b307130061b33af685c461a9c087f170af1c29fce",
+    ("pyside6", "x86_64"): "2cb2d808a7c9de5dfe265b569201734ae2ecb7da247f68fb502ef37da7a3daa1",
+    ("shiboken6", "x86_64"): "203c7cddf05cf5fbd6605140269b159a9344c0e6a178fa0b95fcb8c4247bfc77",
+}
+
+
+def rodar(*comando, **opcoes):
+    print("+", *comando, flush=True)
+    subprocess.run([str(c) for c in comando], check=True, **opcoes)
+
+
+def trocar(arquivo, antigo, novo):
+    """Troca um trecho que tem de existir uma vez só: se a peça mudar, a montagem para em vez de sair errada."""
+    texto = arquivo.read_text("utf-8")
+    if texto.count(antigo) != 1:
+        raise SystemExit(f"{arquivo}: esperava uma vez {antigo!r}")
+    arquivo.write_text(texto.replace(antigo, novo), "utf-8")
+
+
+def baixar_roda(peca, arquitetura, pasta) -> Path:
+    nome = f"{peca}-{QT}-{QT}-cp310-abi3-android_{arquitetura}.whl"
+    destino = pasta / nome
+    if not destino.is_file():
+        urllib.request.urlretrieve(f"https://download.qt.io/official_releases/QtForPython/{peca}/{nome}", destino)
+    soma = hashlib.sha256(destino.read_bytes()).hexdigest()
+    if soma != RODAS.get((peca, arquitetura)):
+        destino.unlink()
+        raise SystemExit(f"{nome} veio diferente do esperado: {soma}")
+    return destino
+
+
+def versao() -> str:
+    return re.search(r'^VERSION = "([\d.]+)"', (RAIZ / "regras" / "comum.py").read_text("utf-8"), re.M).group(1)
+
+
+def numero(texto) -> int:
+    """1.6 -> 10600, 1.6.1 -> 10601: o Android só atualiza para um número maior."""
+    a, b, c = (texto.split(".") + ["0", "0"])[:3]
+    return int(a) * 10000 + int(b) * 100 + int(c)
+
+
+def copiar_app(destino):
+    shutil.rmtree(destino, ignore_errors=True)
+    destino.mkdir(parents=True)
+    for molde in ARQUIVOS:
+        for origem in RAIZ.glob(molde):
+            if origem.is_dir():
+                shutil.copytree(origem, destino / origem.name, ignore=shutil.ignore_patterns("__pycache__"))
+            else:
+                shutil.copy2(origem, destino)
+    shutil.copy2(AQUI / "principal.py", destino / "main.py")
+
+
+def preparar_p4a(pasta):
+    if not (pasta / ".git").is_dir():
+        rodar("git", "init", "-q", pasta)
+        rodar("git", "-C", pasta, "fetch", "-q", "--depth=1", P4A[0], P4A[1])
+    rodar("git", "-C", pasta, "checkout", "-qf", P4A[1])
+    qt = pasta / "pythonforandroid" / "bootstraps" / "qt" / "build"
+    atividade = qt / "src/main/java/org/kivy/android/PythonActivity.java"
+    # sem isto, qualquer tecla (até a do volume) mostra um aviso em inglês e é engolida
+    texto = atividade.read_text("utf-8")
+    inicio, fim = texto.index("    long lastBackClick"), texto.index("    // ----", texto.index("    long lastBackClick"))
+    atividade.write_text(texto[:inicio] + texto[fim:], "utf-8")
+
+
+def ajustar(spec, valores):
+    """Escreve cada opção na seção [app] do buildozer.spec."""
+    linhas = [l for l in spec.read_text("utf-8").splitlines() if l.split("=")[0].strip() not in valores]
+    onde = linhas.index("[app]") + 1
+    linhas[onde:onde] = [f"{nome} = {valor}" for nome, valor in valores.items()]
+    spec.write_text("\n".join(linhas) + "\n", "utf-8")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("arquitetura", choices=("aarch64", "x86_64"))
+    p.add_argument("obra", type=Path)
+    p.add_argument("saida", type=Path)
+    op = p.parse_args()
+    obra = op.obra.resolve()
+    app, rodas, p4a = obra / "app", obra / "rodas", obra / "p4a"
+    rodas.mkdir(parents=True, exist_ok=True)
+    copiar_app(app)
+    preparar_p4a(p4a)
+    ndk, sdk = os.environ["NDK_28C"], os.environ["ANDROID_HOME"]
+    rodar(Path(sys.executable).with_name("pyside6-android-deploy"), "--init", "--keep-deployment-files", "--force", "--verbose",
+          "--name", PACOTE[1], "--wheel-pyside", baixar_roda("pyside6", op.arquitetura, rodas),
+          "--wheel-shiboken", baixar_roda("shiboken6", op.arquitetura, rodas), "--ndk-path", ndk, "--sdk-path", sdk,
+          "--extra-ignore-dirs", "vendor", cwd=app)
+    spec = app / "buildozer.spec"
+    ajustar(spec, {
+        "title": "Masterizando Games", "package.name": PACOTE[1], "package.domain": PACOTE[0],
+        "version": versao(), "android.numeric_version": numero(versao()),
+        "source.include_exts": "", "source.exclude_exts": "spec",
+        "android.permissions": "",                          # sem a de internet, o próprio Android bloqueia a rede
+        "android.allow_backup": "False",                    # senão os dados iriam para a conta do Google
+        "icon.filename": "%(source.dir)s/recursos/icon-256.png",
+        "orientation": "portrait, landscape, portrait-reverse, landscape-reverse",
+        "p4a.source_dir": p4a, "android.accept_sdk_license": "False", "android.skip_update": "True",
+        "android.debug_artifact": "apk", "android.release_artifact": "apk",
+    })
+    print(spec.read_text("utf-8")[:3500])
+    rodar(sys.executable, "-m", "buildozer", "-v", "android", "debug", cwd=app)
+    prontos = list(app.rglob("*.apk"))
+    print(prontos)
+    op.saida.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2([a for a in prontos if ".buildozer" not in a.parts][0], op.saida)
+
+
+if __name__ == "__main__":
+    main()

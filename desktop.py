@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 WINDOWS = sys.platform.startswith("win")
+ANDROID = sys.platform == "android"
 FLATPAK = os.environ.get("FLATPAK_ID", "") if Path("/.flatpak-info").exists() else ""      # o nome do aplicativo lá
 
 # O aplicativo já se chamou Backlog Local. APP_ID e WM_CLASS ficam: são a pasta dos dados e o atalho que já existem.
@@ -24,6 +25,9 @@ def default_data_dir() -> Path:
     if WINDOWS:
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
         return base / "BacklogLocal"
+    if ANDROID:
+        # a pasta particular do aplicativo. Fora de "app", que é trocada inteira a cada atualização
+        return Path(os.environ["ANDROID_PRIVATE"]) / "dados"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "BacklogLocal"
     # No Flatpak, XDG_DATA_HOME é uma pasta só dele. O Masterizando Games usa a de sempre, a mesma do AppImage.

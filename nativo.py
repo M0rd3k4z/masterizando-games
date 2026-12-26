@@ -195,7 +195,6 @@ def main() -> int:
             os.environ["BACKLOG_ESCALA"] = scale
         from PySide6.QtCore import QLibraryInfo, QLocale, QMetaObject, QTimer, QTranslator, Qt
         from PySide6.QtGui import QGuiApplication, QIcon
-        from PySide6.QtNetwork import QLocalServer
         from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
         from PySide6.QtWidgets import QApplication, QMessageBox
     except Exception as exc:  # noqa: BLE001 - sem o Qt não existe janela: avisa por outros meios
@@ -242,7 +241,8 @@ def main() -> int:
 
     # Uma janela só: abrir o app de novo traz a janela que já está aberta para a frente.
     # A trava prova que há outro app nos mesmos dados; os servidores locais são a conversa com ele.
-    server_names = desktop.socket_names(data_dir)
+    # No Android quem garante a janela única é o próprio sistema.
+    server_names = [] if desktop.ANDROID else desktop.socket_names(data_dir)
 
     def already_open(wait_ms) -> bool:
         answer = next(filter(None, (_hand_over(name, wait_ms) for name in server_names)), "")
@@ -271,6 +271,7 @@ def main() -> int:
         return 0
     servers = []
     for name in server_names:
+        from PySide6.QtNetwork import QLocalServer
         QLocalServer.removeServer(name)
         server = QLocalServer()
         if server.listen(name):

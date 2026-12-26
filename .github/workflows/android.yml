@@ -1,0 +1,80 @@
+name: Android
+
+on:
+  push:
+    branches: [android]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arquitetura: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Ferramentas do Android
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          echo "NDK_28C=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends autoconf automake autopoint libtool pkg-config ccache libffi-dev libssl-dev zlib1g-dev >/dev/null
+          python -m venv "$RUNNER_TEMP/ferramentas"
+          "$RUNNER_TEMP/ferramentas/bin/pip" install -q -r empacotar/android/requirements.txt
+      - name: Montar
+        run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/saida/Masterizando-Games-${{ matrix.arquitetura }}.apk"'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: apk-${{ matrix.arquitetura }}
+          path: ${{ runner.temp }}/saida
+          retention-days: 7
+          compression-level: 0
+
+  usar:
+    needs: montar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 35, imagem: google_apis, arquitetura: x86_64 }
+          - { api: 28, imagem: default, arquitetura: x86_64 }
+          - { api: 34, imagem: google_apis, arquitetura: aarch64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: apk-${{ matrix.arquitetura }}
+          path: apk
+      - name: Celular virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }}
+      - name: Usar o aplicativo
+        run: empacotar/android/conferir.sh apk/*.apk "$RUNNER_TEMP/fotos"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: fotos-${{ matrix.api }}-${{ matrix.arquitetura }}
+          path: ${{ runner.temp }}/fotos
+          retention-days: 7
