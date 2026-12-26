@@ -79,6 +79,13 @@ def tocar(*textos, **opcoes):
     return item
 
 
+def digitar(texto):
+    """Letra por letra, como uma pessoa. De uma vez só, num aparelho lento, o teclado do Android embaralha as letras."""
+    for letra in texto:
+        shell(f"input text {letra}")
+        time.sleep(.12)
+
+
 def escolher_arquivo(nome):
     """Na janela de arquivos do Android, que às vezes ainda está se arrumando e perde o primeiro toque."""
     tocar(nome, inteiro=True)
@@ -227,7 +234,7 @@ try:
     tocar("Adicionar jogo")
     tocar("Nome do jogo", inteiro=True, ultimo=True)
     time.sleep(2)
-    shell("input text JogoDoCelular")
+    digitar("JogoDoCelular")
     time.sleep(1)
     foto("07-teclado")
     shell("input keyevent KEYCODE_ENTER")
@@ -260,7 +267,17 @@ try:
     tocar("Biblioteca", inteiro=True)
     foto("11-biblioteca")
     tocar("Procurar jogo", inteiro=True)
-    shell("input text caste")          # a palavra ainda fica presa no teclado: a busca não pode esperar o fim dela
+    certas = {"letra por letra": 0, "de uma vez": 0}
+    for modo in [*["letra por letra"] * 6, *["de uma vez"] * 6]:
+        digitar("caste") if modo == "letra por letra" else shell("input text caste")
+        time.sleep(2.5)
+        visto = [i[0] for i in itens() if len(i[0]) == 5 and sorted(i[0].lower()) == sorted("caste")]
+        certas[modo] += visto == ["caste"]
+        print("  ", modo, visto)
+        tocar("Tirar o filtro Busca")
+        tocar("Procurar jogo", inteiro=True)
+    print("   certas:", certas)
+    digitar("caste")          # a palavra ainda fica presa no teclado: a busca não pode esperar o fim dela
     time.sleep(3)
     achados = [i[0] for i in itens()]
     foto("12-busca")
