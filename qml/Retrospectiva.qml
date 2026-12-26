@@ -119,7 +119,7 @@ Item {
                         objectName: "numero"
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1      // todos com a mesma largura, seja qual for o texto
-                        Layout.preferredHeight: 128
+                        Layout.preferredHeight: Math.max(128, implicitHeight + 6)
                         folga: 16
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -156,7 +156,7 @@ Item {
                 visible: pagina.r.hasData
                 Layout.fillWidth: true
                 Layout.topMargin: 20
-                columns: pagina.larga ? 2 : 1
+                columns: coluna.width >= 960 ? 2 : 1
                 columnSpacing: 40
             Painel {
                 Layout.alignment: Qt.AlignTop
@@ -317,7 +317,7 @@ Item {
                                    corBase: modelData.consoleColor || Tema.surface3 }
                             Rotulo { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight
                                      Clique { nome: "Abrir " + modelData.name; raio: 4; onClicked: Nav.openGame(modelData.id) } }
-                            Nota { jogo: modelData; larguraNome: 84 }
+                            Nota { jogo: modelData; larguraNome: 100 }
                         }
                     }
                     Rotulo { visible: pagina.r.top.length === 0; text: "Nenhuma nota dada neste ano ainda."; fraco: true }

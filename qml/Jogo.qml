@@ -479,15 +479,6 @@ Item {
                 }
 
                 // ---------------- Campos e lateral ----------------
-                Botao {
-                    objectName: "verDetalhes"
-                    visible: !pagina.editando
-                    Layout.leftMargin: -12
-                    tipo: "fantasma"
-                    icone: pagina.detalhes ? "chevron-up" : "chevron-down"
-                    text: pagina.detalhes ? "Mostrar menos" : "Histórico, rejogadas e favoritos"
-                    onClicked: pagina.detalhes = !pagina.detalhes
-                }
                 GridLayout {
                     Layout.fillWidth: true
                     columns: pagina.larga && (pagina.detalhes || pagina.editando) ? 2 : 1
@@ -721,6 +712,15 @@ Item {
                             }
                         }
                     }
+                }
+                Botao {
+                    objectName: "verDetalhes"
+                    visible: !pagina.editando
+                    Layout.leftMargin: -12
+                    tipo: "fantasma"
+                    icone: pagina.detalhes ? "chevron-up" : "chevron-down"
+                    text: pagina.detalhes ? "Mostrar menos" : "Histórico, rejogadas e favoritos"
+                    onClicked: pagina.detalhes = !pagina.detalhes
                 }
             }
         }

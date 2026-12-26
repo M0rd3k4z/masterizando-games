@@ -196,7 +196,7 @@ Item {
                                 Rotulo { visible: false; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
                                 Etiqueta2 { pequena: true; texto: ""; fundo: entrada.modelData.consoleColor || Tema.surface3
                                             tinta: app.inkOn(entrada.modelData.consoleColor) }
-                                Nota { visible: false && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 84 }
+                                Nota { visible: false && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 100 }
                             }
                         }
                         Item {      // tempo, nota e console do dia que se tocou
