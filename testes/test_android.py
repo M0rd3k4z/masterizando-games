@@ -288,8 +288,10 @@ def test_menu_no_rodape_busca_e_voltar(celular, sem_avisos):
     assert onde() == "Jogo"
     j.pedir("anotarTempo", {"id": j.jogos["playing"]})
     j.esperar(200)
-    gesto()                                # primeiro fecha a janela que está por cima
+    gesto()                                # com uma janela aberta, a tela de trás não muda
     assert onde() == "Jogo"
+    QTest.keyClick(j.janela, Qt.Key.Key_Escape)      # quem fecha a janela com o gesto é o Qt, e só no Android (ver conferir.py)
+    j.esperar(300)
     gesto()
     assert onde() == "Biblioteca"
     j.clicar_em(next(i for i in j.itens() if i.objectName() == "abrirBusca"))
