@@ -11,7 +11,7 @@ Janela {
     property string vazio: "Nenhum jogo com esse nome."
     signal escolhido(int id, string nome)
     largura: 560
-    function abrir() { busca.firmar(); busca.text = ""; procurar(); open() }
+    function abrir() { busca.trocar(""); procurar(); open() }
     function procurar() {
         jogos = app.pickGames(busca.escrito, escopo)
         lista.currentIndex = jogos.length ? 0 : -1

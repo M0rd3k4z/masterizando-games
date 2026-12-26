@@ -3,6 +3,10 @@ name: Android
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      execucao:
+        description: Número de uma montagem já feita, para só experimentar os pacotes dela
+        required: false
 
 permissions:
   contents: read
@@ -14,7 +18,7 @@ concurrency:
 
 jobs:
   montar:
-    if: ${{ !contains(github.event.head_commit.message, '[usar ') }}
+    if: ${{ !inputs.execucao }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -86,15 +90,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - id: qual      # "[usar 123]" no registro: experimenta os pacotes de uma montagem anterior, sem montar de novo
-        env: { MENSAGEM: "${{ github.event.head_commit.message }}" }
-        run: echo "execucao=$(grep -oP '\[usar \K[0-9]+' <<<"$MENSAGEM" || echo ${{ github.run_id }})" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: apk-${{ matrix.arquitetura }}
           path: apk
           github-token: ${{ github.token }}
-          run-id: ${{ steps.qual.outputs.execucao }}
+          run-id: ${{ inputs.execucao || github.run_id }}
       - name: Celular virtual
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null

@@ -62,8 +62,7 @@ def baixar_roda(peca, arquitetura, pasta) -> Path:
 
 # O que fica do Qt. As bibliotecas (pasta lib) são as que essas peças pedem, calculadas em enxugar().
 LIGACOES = {"QtCore", "QtGui", "QtWidgets", "QtQml", "QtQuick", "QtSvg", "QtNetwork", "QtOpenGL"}
-PLUGINS = {"platforms": {"qtforandroid"}, "styles": {"qandroidstyle"}, "iconengines": {"qsvgicon"},
-           "imageformats": {"qgif", "qico", "qjpeg", "qsvg", "qwebp"}}
+PLUGINS = {"platforms": {"qtforandroid"}, "imageformats": {"qgif", "qjpeg", "qwebp"}}
 TELAS = ("QtQml", "QtQuick/Controls/Basic", "QtQuick/Controls/impl", "QtQuick/Templates", "QtQuick/Layouts", "QtQuick/Window")
 FORA = ("QtQml/XmlListModel", "QtQml/StateMachine", "QtQml/DesignSupport", "QtQuick/Controls/Basic/designer")
 
@@ -219,6 +218,11 @@ def main():
     receita = app / "deployment/recipes/PySide6/__init__.py"
     receita.write_text(re.sub(r'shutil\.copyfile\(lib_dir\.parent\.parent / f"Qt\w+\.abi3\.so",\s+Path\(self\.ctx\.get_libs_dir\(arch\.arch\)\) / "Qt\w+\.abi3\.so"\)', "",
                               receita.read_text("utf-8")), "utf-8")
+    # O Android só acha as peças que leem JPG, WebP e GIF na pasta de bibliotecas. Sem isto, essas capas não aparecem.
+    copia_das_libs = "        shutil.copytree(lib_dir, self.ctx.get_libs_dir(arch.arch), dirs_exist_ok=True)\n"
+    trocar(receita, copia_das_libs, copia_das_libs +
+           '        for peca in (lib_dir.parent / "plugins").rglob("*.so"):\n'
+           '            shutil.copyfile(peca, Path(self.ctx.get_libs_dir(arch.arch)) / peca.name)\n')
     print(receita.read_text("utf-8")[1800:])
     trocar(receita,
            'libcpp_path = f"{self.ctx.ndk.sysroot_lib_dir}/{arch.command_prefix}/libc++_shared.so"',
@@ -254,6 +258,10 @@ def main():
                 shutil.copytree(lugar, obra / "compilado" / nome_parte, symlinks=True)
     prontos = [a for a in app.rglob("*.apk") if ".buildozer" not in a.parts]
     print(prontos)
+    with zipfile.ZipFile(prontos[0]) as pacote:
+        dentro = " ".join(pacote.namelist())
+    if faltam := [f for f in PLUGINS["imageformats"] if f"libplugins_imageformats_{f}_" not in dentro]:
+        raise SystemExit(f"O pacote saiu sem as peças de imagem {faltam}: as capas não apareceriam.")
     op.saida.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(prontos[0], op.saida)
 

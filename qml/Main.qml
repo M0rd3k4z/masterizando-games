@@ -122,8 +122,7 @@ ApplicationWindow {
     }
     function fecharBusca() {
         buscaAberta = false
-        busca.firmar()
-        busca.text = ""
+        busca.trocar("")
         Nav.setLibraryArg("q", "")
         if (carregador.item) carregador.item.forceActiveFocus()
     }
@@ -210,7 +209,7 @@ ApplicationWindow {
         // A caixa de busca acompanha o filtro (tirar a etiqueta "Busca" também limpa a caixa).
         function onLibraryArgsChanged() {
             var q = Nav.libraryArgs.q || ""
-            if (busca.escrito.trim() !== q) { busca.firmar(); busca.text = q }
+            if (busca.escrito.trim() !== q) busca.trocar(q)
         }
     }
     Connections {
@@ -310,12 +309,12 @@ ApplicationWindow {
                     visible: busca.escrito !== ""
                     nome: "x"; cor: Tema.muted; tamanho: 16
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.firmar(); busca.text = ""; Nav.setLibraryArg("q", "") } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { busca.trocar(""); Nav.setLibraryArg("q", "") } }
                 }
                 onTextEdited: atrasoBusca.restart()
                 onPreeditTextChanged: atrasoBusca.restart()
                 Keys.onEscapePressed: {
-                    text = ""
+                    trocar("")
                     Nav.setLibraryArg("q", "")
                     if (carregador.item) carregador.item.forceActiveFocus()
                 }

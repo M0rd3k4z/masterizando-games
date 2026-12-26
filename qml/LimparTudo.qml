@@ -10,7 +10,7 @@ Janela {
     largura: 600
     fechaFora: false
     titulo: "Limpar tudo e começar do zero?"
-    onAboutToShow: palavra.text = ""
+    onAboutToShow: palavra.trocar("")
     onOpened: if (!Tema.toque) palavra.forceActiveFocus()
     function limpar() {
         if (!confirmar.enabled) return

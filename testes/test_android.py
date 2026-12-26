@@ -390,3 +390,20 @@ def test_limpar_tudo_aceita_a_palavra_presa_no_teclado(celular, sem_avisos):
     j.clicar_em(botao)
     j.esperar(500)
     assert nomes(j.svc) == []
+
+
+@so_no_computador
+def test_tirar_a_busca_no_meio_da_palavra_faz_o_teclado_recomecar(celular, sem_avisos):
+    """No Android 10 o teclado continuava da palavra antiga: a busca seguinte saía "Casteinventado"."""
+    from PySide6.QtCore import QMetaObject
+    j = sem_avisos(celular)
+    j.janela.setWidth(412)
+    j.pedir("ir", {"page": "library"})
+    j.esperar(200)
+    j.clicar_em(next(i for i in j.itens() if i.objectName() == "abrirBusca"))
+    busca = campo_de(j, "Procurar jogo") if any(i.property("placeholderText") == "Procurar jogo" for i in j.itens()) else campo_de(j, "Procurar")
+    segurar(j, busca, "wish")
+    j.pedir("args", {})
+    j.esperar(300)
+    assert busca.property("escrito") == ""
+    assert QMetaObject.invokeMethod(j.janela, "fecharBusca")
