@@ -21,8 +21,7 @@ android {
         applicationId = "io.github.m0rd3k4z.masterizandogames"
         minSdk = 29
         targetSdk = 35
-        // 1.6 vira 200010600; o começo alto fica acima dos números que a versão antiga usava
-        versionCode = 200_000_000 + versao.split(".").map { it.toInt() }.let { it[0] * 10_000 + it[1] * 100 + (it.getOrNull(2) ?: 0) }
+        versionCode = versao.split(".").map { it.toInt() }.let { it[0] * 10_000 + it[1] * 100 + (it.getOrNull(2) ?: 0) }
         versionName = versao + (project.findProperty("sufixo") ?: "")
     }
     buildFeatures { buildConfig = true }

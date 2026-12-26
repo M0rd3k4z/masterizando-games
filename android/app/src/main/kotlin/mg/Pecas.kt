@@ -284,7 +284,10 @@ fun Rolagem(chave: Any? = Unit, espaco: Dp = 20.dp, estado: androidx.compose.fou
 fun Etiqueta(texto: String, fundo: Color, m: Modifier = Modifier, tinta: Color = if ((fundo.luminance1() + .05) / .05 >= 1.05 / (fundo.luminance1() + .05)) Color.Black else Color.White, n: Int = 12) {
     if (texto.isNotEmpty()) Rotulo(texto, m.caixa(cara, fundo, raio = 6.dp).padding(horizontal = 8.dp, vertical = 2.dp), n, Peso.FORTE, tinta)
 }
-private fun Color.luminance1(): Double { fun l(v: Float) = if (v <= .04045f) v / 12.92 else Math.pow((v + .055) / 1.055, 2.4); return .2126 * l(red) + .7152 * l(green) + .0722 * l(blue) }
+private fun Color.luminance1(): Double {
+    fun l(v: Float): Double = if (v <= 0.04045f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+    return 0.2126 * l(red) + 0.7152 * l(green) + 0.0722 * l(blue)
+}
 
 @Composable
 fun EtiquetaDoConsole(j: Jogo) { if (j.console != null) Etiqueta(j.console!!, corDe(corDoConsole(j.console))) }

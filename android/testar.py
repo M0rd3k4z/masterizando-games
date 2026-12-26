@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Usa o teste em Kotlin num celular virtual já ligado, com 166 jogos inventados. Uso: testar.py ARQUIVO.apk PASTA_DAS_FOTOS"""
+"""Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
+
+Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
+Com o ANTIGO (a 1.6, em Qt), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+"""
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -10,26 +15,41 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-ID = "io.github.m0rd3k4z.masterizandogames.kotlin"
+ID = "io.github.m0rd3k4z.masterizandogames"
+DADOS = f"/data/data/{ID}/files/dados"
 ADB = str(Path(os.environ["ANDROID_HOME"]) / "platform-tools" / "adb")
 APK, FOTOS = Path(sys.argv[1]), Path(sys.argv[2])
+ANTIGO = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 FOTOS.mkdir(parents=True, exist_ok=True)
-problemas = []
+TRABALHO = Path(tempfile.mkdtemp())
+problemas, vez = [], [0]
 
 
-def shell(*comando):
-    return subprocess.run([ADB, "shell", *comando], capture_output=True, timeout=120).stdout.decode("utf-8", "replace").strip()
+def adb(*c, ok=True):
+    r = subprocess.run([ADB, *map(str, c)], capture_output=True, timeout=180)
+    if ok and r.returncode:
+        raise SystemExit(f"adb {c}: {r.stdout.decode()} {r.stderr.decode()}")
+    return r.stdout
+
+
+def shell(comando):
+    return adb("shell", comando, ok=False).decode("utf-8", "replace").strip()
 
 
 def foto(nome):
-    (FOTOS / f"{nome}.png").write_bytes(subprocess.run([ADB, "exec-out", "screencap -p"], capture_output=True, timeout=60).stdout)
+    vez[0] += 1
+    (FOTOS / f"{vez[0]:02d}-{nome}.png").write_bytes(adb("exec-out", "screencap -p"))
+
+
+def quedas():
+    return shell("logcat -b crash -d")
 
 
 def itens():
     texto = ""
     for _ in range(5):
         shell("uiautomator dump /sdcard/tela.xml")
-        texto = shell("cat /sdcard/tela.xml")
+        texto = adb("exec-out", "cat /sdcard/tela.xml", ok=False).decode("utf-8", "replace")
         if "<hierarchy" in texto:
             break
         time.sleep(1)
@@ -40,119 +60,301 @@ def itens():
     return achados
 
 
-def achar(texto, tempo=30, inteiro=False):
+def procurar(texto, inteiro=False, ultimo=False, vistos=None):
+    vistos = vistos or itens()
+    for i in reversed(vistos) if ultimo else vistos:
+        if i[0].lower() == texto.lower() if inteiro else texto.lower() in i[0].lower():
+            return i
+    return None
+
+
+def achar(texto, tempo=20, inteiro=False, ultimo=False):
     fim, vistos = time.monotonic() + tempo, []
     while time.monotonic() < fim:
         vistos = itens()
-        for i in vistos:
-            if i[0].lower() == texto.lower() if inteiro else texto.lower() in i[0].lower():
-                return i
-        time.sleep(1)
-    foto("nao-achei")
-    raise SystemExit(f"não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:40]}\n" + queda())
+        if i := procurar(texto, inteiro, ultimo, vistos):
+            return i
+        time.sleep(.5)
+    foto("nao-achei-" + re.sub(r"\W+", "-", texto)[:30])
+    raise SystemExit(f"ERRADO: não achei “{texto}”. Havia: {[i[0][:40] for i in vistos][:60]}\nQuedas: {quedas()[-3500:] or 'nenhuma'}")
 
 
-def queda():
-    return "Quedas: " + (shell("logcat -b crash -d")[-3000:] or "nenhuma")
+def tocar(texto, **o):
+    i = achar(texto, **o)
+    shell(f"input tap {i[1]} {i[2]}")
+    time.sleep(1)
+    return i
 
 
-def escolher(nome):
+def rolar(para_cima=False, vezes=1):
+    for _ in range(vezes):
+        a, b = (.35, .75) if para_cima else (.75, .35)
+        shell(f"input swipe {L // 2} {int(A * a)} {L // 2} {int(A * b)} 300")
+        time.sleep(.6)
+
+
+def rolar_ate(texto, inteiro=False, vezes=14):
+    for _ in range(vezes):
+        i = procurar(texto, inteiro)
+        if i and A * .12 < i[2] < A * .84:
+            return i
+        rolar()
+    return achar(texto, 3, inteiro)
+
+
+def rolar_e_tocar(texto, **o):
+    i = rolar_ate(texto, **o)
+    shell(f"input tap {i[1]} {i[2]}")
+    time.sleep(1)
+
+
+def escolher_arquivo(nome):
     """Na janela de arquivos do Android, que às vezes perde o primeiro toque ou ainda não achou os arquivos novos."""
-    tocar("Escolher a cópia")
-    for tentativa in range(4):
-        aqui = [i for i in itens() if i[0] == nome]
-        if aqui:
-            shell(f"input tap {aqui[0][1]} {aqui[0][2]}")
+    for tentativa in range(5):
+        i = procurar(nome, inteiro=True)
+        if i:
+            shell(f"input tap {i[1]} {i[2]}")
             time.sleep(3)
-            if not any(i[0] == nome for i in itens()):
+            if not procurar(nome, inteiro=True):
                 return
         elif tentativa == 2:
             tocar("Show roots")
             tocar("Downloads", inteiro=True)
         else:
             time.sleep(3)
-    achar(nome)
-
-
-def tocar(texto, **o):
-    i = achar(texto, **o)
-    shell(f"input tap {i[1]} {i[2]}")
-    time.sleep(1.5)
+    achar(nome, 3)
 
 
 def conferir(certo, texto):
-    print(("certo: " if certo else "ERRADO: ") + texto, flush=True)
+    print(("   certo: " if certo else "   ERRADO: ") + texto, flush=True)
     if not certo:
         problemas.append(texto)
+        foto("errado")
+
+
+def passo(nome):
+    print("== " + nome, flush=True)
+
+
+def banco(consulta):
+    destino = TRABALHO / "lido.db"
+    adb("pull", f"{DADOS}/backlog.db", destino)
+    c = sqlite3.connect(destino)
+    try:
+        return c.execute(consulta).fetchall()
+    finally:
+        c.close()
+
+
+def abrir():
+    print("   abriu:", shell(f"am start -W -n {ID}/mg.Tela | grep TotalTime"), "ms", flush=True)
+    time.sleep(2)
 
 
 CRIAR = """
 import struct, sys, zlib
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/vendor', sys.argv[1] + '/testes']
-import amostras, servico
+import amostras, servico, store
 def png(n):
     def b(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     linhas = b''.join(b'\\0' + b''.join(bytes([(x * 3 + n * 40) % 256, (y + n * 17) % 256, 90]) for x in range(300)) for y in range(450))
     return b'\\x89PNG\\r\\n\\x1a\\n' + b(b'IHDR', struct.pack('>IIBBBBB', 300, 450, 8, 2, 0, 0, 0)) + b(b'IDAT', zlib.compress(linhas, 6)) + b(b'IEND', b'')
 modelos = [png(n) for n in range(12)]
 s = servico.Servico(sys.argv[2] + '/pc')
+from datetime import date, timedelta
+def dia(n): return (date.today() - timedelta(days=n)).isoformat()
 for n in range(166):
-    sit = ('played', 'backlog', 'playing', 'dropped', 'wishlist')[n % 5]
-    d = {'name': f'Jogo inventado {n}', 'status': sit, 'console': 'PS5', 'genre': 'RPG'}
-    if sit == 'played': d.update(score=str(n % 11 + 1), playtime='12h', review='Opinião inventada.')
-    if sit == 'backlog': d.update(estimate='20h')
+    sit = ('played', 'backlog', 'playing', 'dropped', 'wishlist')[n % 5] if n > 10 else ('played', 'playing', 'backlog')[n % 3]
+    if sit == 'playing' and n > 20: sit = 'backlog'
+    d = {'name': f'Jogo inventado {n}', 'status': sit, 'console': ('PS5', 'PC', 'Switch 1/2')[n % 3], 'genre': ('RPG', 'Tiro', 'Luta', 'Corrida')[n % 4]}
+    if sit in ('played', 'dropped'): d.update(started_on=dia(n * 3 + 9), finished_on=dia(n * 3), score=str(n % 11 + 1), playtime=f'{n % 40 + 1}:20:05', review='Opinião inventada.')
+    if sit == 'played' and n % 4 == 0: d['hundred'] = '1'
+    if sit == 'playing': d.update(started_on=dia(20), playtime='6h', estimate='20h')
+    if sit in ('backlog', 'wishlist'): d.update(estimate='20h' if n % 2 else '', interest='high' if n % 7 == 0 else '')
     capa = amostras.JPG if n % 9 == 0 else amostras.WEBP if n % 9 == 1 else modelos[n % 12]
     s.add_game(d, cover_file=s.save_cover_bytes(capa) if n % 40 != 39 else None, confirm_dup=True)
-s.queue_add(2)
+with s.db() as db: na_fila = [r[0] for r in db.execute("SELECT id FROM games WHERE status = 'backlog' LIMIT 3")]
+for i in na_fila: s.queue_add(i)
+s.add_favorite(1) if hasattr(s, 'add_favorite') else None
+s.set_goal('12'); s.set_ui('cara', sys.argv[3])
 s.make_backup(sys.argv[2] + '/copia-inventada.zip')
 """
-pasta = tempfile.mkdtemp()
-subprocess.run([sys.executable, "-c", CRIAR, str(RAIZ), pasta], check=True)
+
+adb("root")
+time.sleep(3)
+adb("wait-for-device")
 for a in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
     shell(f"settings put global {a} 0")
-subprocess.run([ADB, "install", str(APK)], check=True)
-subprocess.run([ADB, "push", pasta + "/copia-inventada.zip", "/sdcard/Download/"], check=True, capture_output=True)
-(Path(pasta) / "outra-coisa.zip").write_bytes(b"PK\x05\x06" + b"\0" * 18)
-subprocess.run([ADB, "push", pasta + "/outra-coisa.zip", "/sdcard/Download/"], check=True, capture_output=True)
+L, A = map(int, re.findall(r"\d+", shell("wm size").splitlines()[-1]))
+API = int(shell("getprop ro.build.version.sdk"))
+print(f"Android de API {API}, tela {L} x {A}")
+subprocess.run([sys.executable, "-c", CRIAR, str(RAIZ), str(TRABALHO), "futurista"], check=True)
+adb("push", TRABALHO / "copia-inventada.zip", "/sdcard/Download/")
+(TRABALHO / "outra-coisa.zip").write_bytes(b"PK\x05\x06" + b"\0" * 18)
+adb("push", TRABALHO / "outra-coisa.zip", "/sdcard/Download/")
 for f in ("copia-inventada", "outra-coisa"):
     shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}.zip")
-conferir("android.permission.INTERNET" not in shell(f"dumpsys package {ID}"), "não pede internet")
+
+if ANTIGO:
+    passo("Atualizar por cima da versão antiga")
+    adb("install", "--no-incremental", ANTIGO)
+    time.sleep(15)
+    shell(f"am start -W -n {ID}/org.kivy.android.PythonActivity")
+    for _ in range(90):
+        if shell(f"ls {DADOS}/backlog.db 2>/dev/null"):
+            break
+        time.sleep(1)
+    time.sleep(12)
+    foto("versao-antiga")
+    shell(f"am force-stop {ID}")
+    # os jogos entram pela área do próprio aplicativo antigo, com o dono certo
+    dono = shell(f"stat -c %U:%G {DADOS}")
+    adb("push", TRABALHO / "pc" / "backlog.db", f"{DADOS}/backlog.db")
+    adb("push", f"{TRABALHO}/pc/capas/.", f"{DADOS}/capas/")
+    shell(f"rm -f {DADOS}/backlog.db-journal {DADOS}/backlog.db-wal; chown -R {dono} {DADOS}; restorecon -R {DADOS}")
+    antes = banco("SELECT id, name, status, score, playtime_seconds, cover, review FROM games ORDER BY id")
+    peso = shell(f"du -s /data/data/{ID} | cut -f1")
+    adb("install", "--no-incremental", "-r", APK)
+    time.sleep(12)
+    abrir()
+    foto("inicio-atualizado")
+    conferir(banco("SELECT id, name, status, score, playtime_seconds, cover, review FROM games ORDER BY id") == antes, f"os {len(antes)} jogos continuam iguais depois de atualizar")
+    conferir(bool(procurar("Jogando agora") or procurar("Zerados em")), "o Início mostra os jogos que já estavam no aparelho")
+    print(f"   espaço no aparelho: {int(peso) // 1024} MB antes, {int(shell(f'du -s /data/data/{ID} | cut -f1')) // 1024} MB depois")
+    conferir(ID not in quedas(), "nenhuma queda")
+    print("Tudo certo" if not problemas else f"Problemas: {problemas}")
+    sys.exit(bool(problemas))
+
+passo("Instalar e abrir")
+adb("install", "--no-incremental", APK)
+pedidas = set(re.findall(r"android\.permission\.\w+", shell(f"dumpsys package {ID}")))
+conferir("android.permission.INTERNET" not in pedidas, f"não pede internet (permissões: {sorted(pedidas) or 'nenhuma'})")
 time.sleep(15)                 # depois de instalar, o Android ainda refaz a tela dos aplicativos
-print(shell(f"am start -W -n {ID}/mg.Tela | grep -E 'TotalTime'"))
-foto("1-boas-vindas")
-escolher("outra-coisa.zip")
-conferir(bool(achar("não é uma cópia de segurança")), "arquivo errado é recusado com explicação")
-escolher("copia-inventada.zip")
-conferir(bool(achar("166 jogos")), "os 166 jogos chegaram")
-time.sleep(2)
-foto("2-biblioteca")
-L, A = map(int, re.findall(r"\d+", shell("wm size").splitlines()[-1]))
-shell(f"dumpsys gfxinfo {ID} reset")
-for _ in range(8):
-    shell(f"input swipe {L // 2} {int(A * .8)} {L // 2} {int(A * .4)} 250")
+abrir()
+foto("vazio")
+
+passo("Restaurar uma cópia feita no computador")
+tocar("Restaurar cópia de segurança")
+rolar_e_tocar("Restaurar uma cópia")
+escolher_arquivo("outra-coisa.zip")
+tocar("Restaurar", inteiro=True)
+conferir(bool(achar("Não encontrei o arquivo backlog.db")), "arquivo errado é recusado com explicação")
+rolar_e_tocar("Restaurar uma cópia")
+escolher_arquivo("copia-inventada.zip")
+tocar("Restaurar", inteiro=True)
+conferir(bool(achar("Cópia restaurada: 166 jogos", 60)), "a cópia entrou")
+conferir(banco("SELECT COUNT(*) FROM games")[0][0] == 166, "os 166 jogos estão guardados")
+time.sleep(5)
+
+passo("Passear pelas telas, nas duas caras")
+for cara in ("futurista", "retro"):
+    tocar("Início", inteiro=True, ultimo=True)
+    for n in range(4):
+        foto(f"{cara}-inicio-{n + 1}")
+        rolar()
+    tocar("Biblioteca", inteiro=True, ultimo=True)
+    foto(f"{cara}-biblioteca")
+    rolar(vezes=2)
+    foto(f"{cara}-biblioteca-rolada")
+    tocar("Diário", inteiro=True, ultimo=True)
+    foto(f"{cara}-diario")
+    tocar("Estatísticas", inteiro=True, ultimo=True)
+    for aba in ("Visão geral", "Gêneros", "Consoles e anos", "Fila"):
+        if procurar(aba, inteiro=True) is None:
+            shell(f"input swipe {int(L * .8)} {procurar('Gêneros', inteiro=True)[2]} {int(L * .2)} {procurar('Gêneros', inteiro=True)[2]} 300")
+        tocar(aba, inteiro=True)
+        foto(f"{cara}-estatisticas-{aba.split()[0]}")
+    tocar("Ajustes", inteiro=True, ultimo=True)
+    for aba in ("Personalizar", "O aplicativo", "Seus dados"):
+        tocar(aba, inteiro=True)
+        foto(f"{cara}-ajustes-{aba.split()[-1]}")
+    if cara == "futurista":
+        tocar("Mudar para a cara retrô")
+        time.sleep(1)
+conferir(ID not in quedas(), "nenhuma queda nas telas")
+
+passo("Adicionar um jogo escrevendo")
+tocar("Adicionar jogo", inteiro=True)
+tocar("Nome do jogo", inteiro=True, ultimo=True)
+shell("input text Castelo%sNovo")
 time.sleep(1)
-print("\n".join(l for l in shell(f"dumpsys gfxinfo {ID}").splitlines() if re.search(r"Total frames|Janky frames:|percentile", l) and "gpu" not in l.lower()))
-foto("3-rolou")
-for n in ("3", "4"):
-    tocar(n, inteiro=True)
-    time.sleep(1)
-    foto(f"4-por-linha-{n}")
-tocar("2", inteiro=True)
-tocar("Zerado")
-conferir(bool(achar("34 de 166 jogos")), "o filtro de situação funciona")
-tocar("Todos")
+foto("adicionar")
+shell("input keyevent BACK")
+tocar("Jogando", inteiro=True)
+rolar_e_tocar("Adicionar à biblioteca")
+conferir(bool(achar("adicionado em Jogando")), "o aviso aparece")
+conferir(banco("SELECT status, started_on IS NOT NULL FROM games WHERE name = 'Castelo Novo'") == [("playing", 1)], "o jogo foi gravado, com a data de hoje")
+foto("jogo")
+
+passo("Cronômetro com o aplicativo fechado pelo Android")
+tocar("Iniciar", inteiro=True)
+time.sleep(3)
+foto("contando")
+shell("input keyevent HOME")
+time.sleep(2)
+shell(f"am kill {ID}")
+time.sleep(1)
+if shell(f"pidof {ID}"):
+    shell(f"kill -9 $(pidof {ID})")
+conferir(not shell(f"pidof {ID}"), "o aplicativo foi mesmo fechado")
+time.sleep(12)
+abrir()
+conferir(bool(procurar("Pausar")), "voltou contando")
+tocar("Concluir a jogatina")
+foto("concluir")
+tocar("Guardar no histórico")
+time.sleep(1)
+r = banco("SELECT s.seconds, g.playtime_seconds FROM sessions s JOIN games g ON g.id = s.game_id WHERE g.name = 'Castelo Novo'")
+conferir(len(r) == 1 and r[0][0] == r[0][1] and 15 <= r[0][0] < 200, f"o tempo com o aplicativo fechado entrou na conta: {r}")
+
+passo("Zerar, desfazer e procurar")
 tocar("Procurar jogo")
-shell("input text 165")
-conferir(bool(achar("1 de 166 jogos")), "a busca funciona")
+time.sleep(1)
+shell("input text castelo")
+time.sleep(1.5)
+conferir(bool(achar("1 de 167 jogos")), "a busca acha o jogo")
+foto("busca")
 shell("input keyevent BACK")
-tocar("Jogo inventado 165")
-conferir(bool(achar("Opinião inventada")), "a página do jogo abre")
-foto("5-jogo")
-shell("input keyevent BACK")
-conferir(bool(achar("1 de 166 jogos")), "voltar leva à Biblioteca")
+tocar("Castelo Novo", inteiro=True)
+rolar_e_tocar("Zerei este jogo")
+foto("zerar")
+tocar("Nota 9", inteiro=True)
+tocar("Marcar como zerado")
+conferir(bool(achar("zerado. É o seu")), "o aviso de zerado aparece")
+conferir(banco("SELECT status, score, finished_on IS NOT NULL FROM games WHERE name = 'Castelo Novo'") == [("played", 9, 1)], "ficou zerado, com nota e data")
+rolar(True, 3)
+tocar("Editar", inteiro=True)
+foto("editar")
+rolar_e_tocar("Remover da biblioteca")
+achar("saiu da biblioteca")
+conferir(banco("SELECT COUNT(*) FROM games")[0][0] == 166, "saiu da biblioteca")
+tocar("Desfazer", inteiro=True)
+achar("voltou para a biblioteca")
+conferir(banco("SELECT status, score FROM games WHERE name = 'Castelo Novo'") == [("played", 9)], "“Desfazer” trouxe de volta")
+
+passo("Fazer uma cópia e abrir no computador")
+tocar("Ajustes", inteiro=True, ultimo=True)
+rolar_e_tocar("Fazer cópia de segurança (.zip)")
+time.sleep(2)
+tocar("Save", inteiro=True)
+conferir(bool(achar("Cópia feita, com 167 jogos", 40)), "a cópia foi gravada")
+nome = shell("ls /sdcard/Download | grep masterizando-games-copia | head -1") or shell("find /sdcard -name 'masterizando-games-copia*' | head -1").split("/")[-1]
+adb("pull", shell(f"find /sdcard -name '{nome}' | head -1"), TRABALHO / "volta.zip")
+VOLTA = "import sys; sys.path[:0]=[sys.argv[1],sys.argv[1]+'/vendor']; import servico; s=servico.Servico(sys.argv[2]); print(s.restore(sys.argv[3])['message']); s.home(); s.stats()"
+r = subprocess.run([sys.executable, "-c", VOLTA, str(RAIZ), str(TRABALHO / "outro-pc"), str(TRABALHO / "volta.zip")], capture_output=True, text=True)
+conferir("167 jogo" in r.stdout, f"o computador abriu a cópia do celular: {(r.stdout or r.stderr)[-200:].strip()}")
+
+passo("Reabrir, girar e rolar")
 shell(f"am force-stop {ID}")
-shell(f"am start -W -n {ID}/mg.Tela")
-conferir(bool(achar("166 jogos")), "os jogos continuam ao reabrir")
-conferir(ID not in queda(), "nenhuma queda")
+abrir()
+shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
+time.sleep(2)
+foto("deitado")
+shell("settings put system user_rotation 0")
+time.sleep(2)
+tocar("Biblioteca", inteiro=True, ultimo=True)
+rolar(vezes=8)
+conferir(bool(achar("167 jogos")), "a Biblioteca continua inteira")
+conferir(ID not in quedas(), "nenhuma queda")
 print("Tudo certo" if not problemas else f"Problemas: {problemas}")
 sys.exit(bool(problemas))
