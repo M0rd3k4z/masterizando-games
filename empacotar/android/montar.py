@@ -3,6 +3,8 @@
 
 Uso: python empacotar/android/montar.py ARQUITETURA PASTA_DA_OBRA SAIDA.apk [--testes]
      ARQUITETURA: aarch64 (celulares) ou x86_64 (celular virtual do computador)
+     --testes: em vez do aplicativo, um pacote separado que roda a bateria de testes dentro do Android
+O pacote sai sem assinatura. Quem assina é o assinar.sh.
 
 O caminho é o oficial do Qt: o pyside6-android-deploy prepara as peças e o buildozer (com o python-for-android) junta
 tudo. Aqui ficam só as nossas escolhas: o que entra, o nome, as permissões (nenhuma) e os consertos na atividade.
@@ -66,7 +68,7 @@ def numero(texto) -> int:
     return int(a) * 10000 + int(b) * 100 + int(c)
 
 
-def copiar_app(destino):
+def copiar_app(destino, testes):
     shutil.rmtree(destino, ignore_errors=True)
     destino.mkdir(parents=True)
     for molde in ARQUIVOS:
@@ -76,9 +78,15 @@ def copiar_app(destino):
             else:
                 shutil.copy2(origem, destino)
     shutil.copy2(AQUI / "principal.py", destino / "main.py")
+    for camada in ("fundo", "letras"):
+        shutil.copy2(AQUI / f"icone-{camada}.png", destino.parent)
+    if testes:
+        shutil.copytree(RAIZ / "testes", destino / "testes", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy2(RAIZ / "pytest.ini", destino)
+        rodar(sys.executable, "-m", "pip", "install", "-q", "--target", destino / "vendor", "--no-compile", "pytest==9.2.0")
 
 
-def preparar_p4a(pasta):
+def preparar_p4a(pasta, testes):
     if not (pasta / ".git").is_dir():
         rodar("git", "init", "-q", pasta)
         rodar("git", "-C", pasta, "fetch", "-q", "--depth=1", P4A[0], P4A[1])
@@ -89,6 +97,12 @@ def preparar_p4a(pasta):
     texto = atividade.read_text("utf-8")
     inicio, fim = texto.index("    long lastBackClick"), texto.index("    // ----", texto.index("    long lastBackClick"))
     atividade.write_text(texto[:inicio] + texto[fim:], "utf-8")
+    if testes:
+        trocar(atividade, '"PYTHONOPTIMIZE", "2"', '"PYTHONOPTIMIZE", "0"')        # senão o Python pula as verificações
+    # a tela já nasce escura, da cor do aplicativo, e as janelas do próprio Android combinam
+    trocar(qt / "templates/strings.tmpl.xml", '<style name="KivySupportCutout">\n',
+           '<style name="KivySupportCutout" parent="android:Theme.Material.NoActionBar">\n'
+           '        <item name="android:windowBackground">#1a1024</item>\n')
 
 
 def ajustar(spec, valores):
@@ -104,37 +118,40 @@ def main():
     p.add_argument("arquitetura", choices=("aarch64", "x86_64"))
     p.add_argument("obra", type=Path)
     p.add_argument("saida", type=Path)
+    p.add_argument("--testes", action="store_true")
     op = p.parse_args()
     obra = op.obra.resolve()
     app, rodas, p4a = obra / "app", obra / "rodas", obra / "p4a"
     rodas.mkdir(parents=True, exist_ok=True)
-    copiar_app(app)
-    preparar_p4a(p4a)
+    copiar_app(app, op.testes)
+    preparar_p4a(p4a, op.testes)
+    nome = PACOTE[1] + ("testes" if op.testes else "")
     os.environ["PATH"] = f"{Path(sys.executable).parent}:{os.environ['PATH']}"      # as peças chamam umas às outras pelo nome
     os.environ["VIRTUAL_ENV"] = str(Path(sys.executable).parents[1])                 # e instalam o que falta aqui, não na conta
     ndk, sdk = os.environ["NDK_28C"], os.environ["ANDROID_HOME"]
     rodar(Path(sys.executable).with_name("pyside6-android-deploy"), "--init", "--keep-deployment-files", "--force", "--verbose",
-          "--name", PACOTE[1], "--wheel-pyside", baixar_roda("pyside6", op.arquitetura, rodas),
+          "--name", nome, "--wheel-pyside", baixar_roda("pyside6", op.arquitetura, rodas),
           "--wheel-shiboken", baixar_roda("shiboken6", op.arquitetura, rodas), "--ndk-path", ndk, "--sdk-path", sdk,
-          "--extra-ignore-dirs", "vendor", cwd=app)
+          "--extra-ignore-dirs", "vendor,testes", cwd=app)
     spec = app / "buildozer.spec"
     ajustar(spec, {
-        "title": "Masterizando Games", "package.name": PACOTE[1], "package.domain": PACOTE[0],
+        "title": "Testes do MG" if op.testes else "Masterizando Games", "package.name": nome, "package.domain": PACOTE[0],
         "version": versao(), "android.numeric_version": numero(versao()),
         "source.include_exts": "", "source.exclude_exts": "spec",
         "android.permissions": "",                          # sem a de internet, o próprio Android bloqueia a rede
         "android.allow_backup": "False",                    # senão os dados iriam para a conta do Google
         "icon.filename": "%(source.dir)s/recursos/icon-256.png",
+        "icon.adaptive_foreground.filename": obra / "icone-letras.png", "icon.adaptive_background.filename": obra / "icone-fundo.png",
         "orientation": "portrait, landscape, portrait-reverse, landscape-reverse",
         "p4a.source_dir": p4a, "android.accept_sdk_license": "False", "android.skip_update": "True",
         "android.debug_artifact": "apk", "android.release_artifact": "apk",
     })
     print(spec.read_text("utf-8")[:3500])
-    rodar(sys.executable, "-m", "buildozer", "-v", "android", "debug", cwd=app)
-    prontos = list(app.rglob("*.apk"))
+    rodar(sys.executable, "-m", "buildozer", "-v", "android", "release", cwd=app)
+    prontos = [a for a in app.rglob("*.apk") if ".buildozer" not in a.parts]
     print(prontos)
     op.saida.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2([a for a in prontos if ".buildozer" not in a.parts][0], op.saida)
+    shutil.copy2(prontos[0], op.saida)
 
 
 if __name__ == "__main__":

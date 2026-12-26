@@ -212,6 +212,7 @@ def test_nada_passa_da_borda_no_celular(celular, sem_avisos, cara, largura):
     for tela, params in TELAS:
         j.pedir("ir", {"page": tela, "params": {k: j.jogos.get(v, v) if k == "id" else v for k, v in params.items()}})
         j.esperar(200)
+        j.janela.grabWindow()              # termina de arrumar a tela, mesmo com o computador ocupado
         if fora := passam_da_borda(j):
             ruins[tela, str(params)] = fora
     assert ruins == {}

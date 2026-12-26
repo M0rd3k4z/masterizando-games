@@ -439,7 +439,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.topMargin: 4
                             spacing: 8
-                            RowLayout {
+                            Linha {
                                 spacing: 10
                                 Botao { text: "Começar a jogar"; icone: "play"; tipo: "primario"; onClicked: pagina.salvar({ status: "playing" }) }
                                 Botao {

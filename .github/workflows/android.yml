@@ -20,7 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arquitetura: [x86_64, aarch64]
+        include:
+          - { arquitetura: x86_64, nome: x86_64 }
+          - { arquitetura: aarch64, nome: aarch64 }
+          - { arquitetura: x86_64, nome: testes, opcao: --testes }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -35,14 +38,19 @@ jobs:
           mkdir -p "$ANDROID_HOME/tools/bin"; ln -sf ../../cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME/tools/bin/sdkmanager"
           echo "NDK_28C=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends autoconf automake autopoint libtool pkg-config ccache libffi-dev libssl-dev zlib1g-dev >/dev/null
+          sudo apt-get install -qy --no-install-recommends autoconf automake autopoint libtool libltdl-dev pkg-config ccache libffi-dev libssl-dev zlib1g-dev >/dev/null
           python -m venv "$RUNNER_TEMP/ferramentas"
           "$RUNNER_TEMP/ferramentas/bin/pip" install -q -r empacotar/android/requirements.txt
       - name: Montar
-        run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/saida/Masterizando-Games-${{ matrix.arquitetura }}.apk"'
+        run: '"$RUNNER_TEMP/ferramentas/bin/python" empacotar/android/montar.py ${{ matrix.arquitetura }} "$RUNNER_TEMP/obra" "$RUNNER_TEMP/sem-assinatura.apk" ${{ matrix.opcao }}'
+      - name: Assinar
+        run: |
+          mkdir -p "$RUNNER_TEMP/saida"
+          empacotar/android/assinar.sh "$RUNNER_TEMP/sem-assinatura.apk" "$RUNNER_TEMP/saida/Masterizando-Games-${{ matrix.nome }}.apk"
+          ls -l "$RUNNER_TEMP/saida"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: apk-${{ matrix.arquitetura }}
+          name: apk-${{ matrix.nome }}
           path: ${{ runner.temp }}/saida
           retention-days: 7
           compression-level: 0
@@ -59,6 +67,7 @@ jobs:
           - { api: 35, imagem: google_apis, arquitetura: x86_64 }
           - { api: 28, imagem: default, arquitetura: x86_64 }
           - { api: 34, imagem: google_apis, arquitetura: aarch64 }
+          - { api: 34, imagem: google_apis, arquitetura: testes }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -73,7 +82,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           empacotar/android/ligar_celular.sh ${{ matrix.api }} ${{ matrix.imagem }}
       - name: Usar o aplicativo
-        run: empacotar/android/conferir.sh apk/*.apk "$RUNNER_TEMP/fotos"
+        run: empacotar/android/${{ matrix.arquitetura == 'testes' && 'testar' || 'conferir' }}.sh apk/*.apk "$RUNNER_TEMP/fotos"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
