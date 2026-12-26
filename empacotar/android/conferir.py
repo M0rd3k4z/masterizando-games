@@ -79,6 +79,16 @@ def tocar(*textos, **opcoes):
     return item
 
 
+def escolher_arquivo(nome):
+    """Na janela de arquivos do Android, que às vezes ainda está se arrumando e perde o primeiro toque."""
+    tocar(nome, inteiro=True)
+    for _ in range(3):
+        if not any(i[0] == nome for i in itens()):
+            return
+        time.sleep(2)
+        tocar(nome, inteiro=True)
+
+
 def rolar_ate(texto, vezes=8, inteiro=False):
     for _ in range(vezes):
         try:
@@ -181,7 +191,7 @@ try:
     tocar("Restaurar cópia de segurança")
     tocar("Restaurar uma cópia")
     foto("02-janela-do-android")
-    tocar("copia-do-computador.zip")
+    escolher_arquivo("copia-do-computador.zip")
     tocar("Restaurar", inteiro=True)
     achar("Cópia restaurada", "Aventura Inventada", tempo=40)
     foto("03-restaurado")
