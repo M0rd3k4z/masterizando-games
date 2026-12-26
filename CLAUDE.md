@@ -17,7 +17,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySid
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("1.5") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("1.6") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
@@ -29,6 +29,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. Python 3.13, PySid
 - O que muda no Windows fica em `desktop.py` (`desktop.WINDOWS`). O `AppId` de `empacotar/windows/instalador.iss` não pode mudar: a versão nova deixaria de substituir a antiga.
 - O que muda no Android fica em `desktop.py` (`desktop.ANDROID`) e em `aparelho.py` (arquivos escolhidos pela pessoa). Nas telas, `Tema.celular` é a tela estreita e `Tema.toque` é não ter mouse: o que no computador aparece ao passar o mouse precisa de um botão. Texto e botão não podem passar da borda em 360 de largura (`testes/test_android.py`).
 - No Android, o nome do pacote (`io.github.m0rd3k4z.masterizandogames`) e a chave de assinatura não podem mudar: a versão nova não instalaria por cima, e desinstalar apaga os jogos da pessoa. Nenhuma permissão, nem a de internet (regra 6).
+- A chave do Android fica fora do projeto, no computador dela (`~/.local/share/masterizando-games-chave`), e nos segredos do GitHub (`CHAVE_ANDROID` e `SENHA_CHAVE_ANDROID`). O `android.yml` só a usa na `main`; nos outros ramos, assina com uma descartável. Nunca mostrar, copiar para o projeto nem criar outra.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
 
 ## Parece erro, mas não é
