@@ -40,7 +40,7 @@ def test_busca_acompanha_a_palavra_sem_repetir_as_letras(janela, sem_avisos):
     j.esperar(200)
     QTest.keyClick(j.janela, Qt.Key.Key_Slash)      # a busca só aparece quando é chamada
     j.esperar(150)
-    busca = campo_de(j, "Procurar")
+    busca = next(i for i in j.itens() if i.isVisible() and str(i.property("placeholderText")).startswith("Procurar"))
     segurar(j, busca, "wish")
     biblioteca = next(i for i in j.itens() if i.metaObject().className().startswith("Biblioteca_QML"))
     achados = biblioteca.property("dados").toVariant() if hasattr(biblioteca.property("dados"), "toVariant") else biblioteca.property("dados")
