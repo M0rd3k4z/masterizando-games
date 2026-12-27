@@ -79,7 +79,8 @@ jobs:
         include:
           - { api: 29, nome: do-zero }
           - { api: 35, nome: do-zero }
-          - { api: 35, nome: por-cima }
+          - { api: 35, nome: por-cima, antiga: v1.6, soma: 1b3e722c4b4624dca6a963e55b1de6ea3f6b3cea634ce86316ab248b06aafe2b }
+          - { api: 35, nome: por-cima-da-1.7, antiga: v1.7, soma: 6d56170bd39a9070fd626080c575e9413372a0a5d84ec4977728504f75118032 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -89,10 +90,10 @@ jobs:
           name: apk
           path: apk
       - name: A versão antiga, com a mesma chave de teste
-        if: matrix.nome == 'por-cima'
+        if: matrix.antiga
         run: |
-          curl -sSfL --retry 3 -o antigo.apk https://github.com/M0rd3k4z/masterizando-games/releases/download/v1.6/Masterizando-Games-Android.apk
-          echo "1b3e722c4b4624dca6a963e55b1de6ea3f6b3cea634ce86316ab248b06aafe2b  antigo.apk" | sha256sum -c
+          curl -sSfL --retry 3 -o antigo.apk https://github.com/M0rd3k4z/masterizando-games/releases/download/${{ matrix.antiga }}/Masterizando-Games-Android.apk
+          echo "${{ matrix.soma }}  antigo.apk" | sha256sum -c
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" >/dev/null
           keytool -genkeypair -keystore teste.p12 -storetype PKCS12 -storepass provisoria -alias teste -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Teste" 2>/dev/null
           for a in antigo.apk apk/*.apk; do "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks teste.p12 --ks-pass pass:provisoria --ks-key-alias teste "$a"; done
@@ -102,7 +103,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           android/ferramentas/ligar_celular.sh ${{ matrix.api }} google_apis lavapipe
       - name: Usar
-        run: python3 -u android/testar.py apk/*.apk "$RUNNER_TEMP/fotos" ${{ matrix.nome == 'por-cima' && 'antigo.apk' || '' }}
+        run: python3 -u android/testar.py apk/*.apk "$RUNNER_TEMP/fotos" ${{ matrix.antiga && 'antigo.apk' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:

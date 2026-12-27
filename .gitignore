@@ -69,6 +69,5 @@ dist/
 !docs/imagens/claro.webp
 !docs/imagens/celular.webp
 
-# Desenhos das duas caras (feitos por empacotar/desenhar_cena.py, sem nada pessoal)
-!recursos/caras/*.png
+# Desenhos do ícone (feitos por empacotar/desenhar_icone.py, sem nada pessoal)
 !android/app/src/main/res/**/*.png

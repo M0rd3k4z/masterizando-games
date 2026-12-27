@@ -2,7 +2,7 @@
 """Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
 
 Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
-Com o ANTIGO (a 1.6, em Qt), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+Com o ANTIGO (a 1.6, em Qt, ou a 1.7), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
 """
 import os
 import re
@@ -203,7 +203,7 @@ if ANTIGO:
     passo("Atualizar por cima da versão antiga")
     adb("install", "--no-incremental", ANTIGO)
     time.sleep(15)
-    shell(f"am start -W -n {ID}/org.kivy.android.PythonActivity")
+    shell(f"monkey -p {ID} -c android.intent.category.LAUNCHER 1")      # a tela de abertura mudou de nome entre as versões
     for _ in range(90):
         if shell(f"ls {DADOS}/backlog.db 2>/dev/null"):
             break
