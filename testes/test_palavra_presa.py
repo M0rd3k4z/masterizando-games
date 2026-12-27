@@ -33,10 +33,14 @@ def test_palavra_ainda_presa_no_teclado_ja_vale_ao_adicionar(janela, sem_avisos)
 
 
 def test_busca_acompanha_a_palavra_sem_repetir_as_letras(janela, sem_avisos):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
     j = sem_avisos(janela)
     j.pedir("ir", {"page": "library"})
     j.esperar(200)
-    busca = campo_de(j, "Procurar jogo") if any(i.property("placeholderText") == "Procurar jogo" for i in j.itens()) else campo_de(j, "Procurar")
+    QTest.keyClick(j.janela, Qt.Key.Key_Slash)      # a busca só aparece quando é chamada
+    j.esperar(150)
+    busca = campo_de(j, "Procurar")
     segurar(j, busca, "wish")
     biblioteca = next(i for i in j.itens() if i.metaObject().className().startswith("Biblioteca_QML"))
     achados = biblioteca.property("dados").toVariant() if hasattr(biblioteca.property("dados"), "toVariant") else biblioteca.property("dados")

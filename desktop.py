@@ -67,7 +67,6 @@ def menu_entry_installed() -> bool:
 
 
 def install_menu_entry(icon_source: Path) -> Path:
-    raise OSError("O teste não entra no menu.")
     target = appimage_path()
     if target is None:
         raise RuntimeError("O atalho só pode ser criado quando o app é aberto pelo arquivo .AppImage.")
@@ -106,8 +105,9 @@ def remove_menu_entry() -> None:
 
 def refresh_menu_entry(icon_source: Path) -> None:
     """Se o .AppImage mudou de lugar, ou o aplicativo mudou de nome ou de ícone, o atalho acompanha."""
-    return       # teste: o atalho do aplicativo de verdade não pode mudar
     target = appimage_path()
+    if target is None or not menu_entry_installed():
+        return
     icon = icon_file()
     if not icon.is_file() or icon.read_bytes() != icon_source.read_bytes():
         icon.parent.mkdir(parents=True, exist_ok=True)

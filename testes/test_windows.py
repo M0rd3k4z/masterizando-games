@@ -114,4 +114,4 @@ def test_licencas_que_a_tela_promete_vem_no_aplicativo():
     textos = [p.read_text("utf-8") for p in (RAIZ / "recursos").glob("LICENCA-*.txt")]
     for titulo in ("GNU LESSER GENERAL PUBLIC LICENSE", "GNU GENERAL PUBLIC LICENSE", "ISC License"):
         assert any(titulo in t for t in textos), titulo
-    assert len(list((RAIZ / "fontes").glob("LICENCA-*OFL.txt"))) == 3
+    assert len(list((RAIZ / "fontes").glob("LICENCA-*OFL.txt"))) == 1

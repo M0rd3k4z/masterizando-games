@@ -74,8 +74,6 @@ class Copias:
         Guarda as últimas AUTO_BACKUP_KEEP. Se a cópia já venceu e a pasta não está disponível (HD
         externo desligado, por exemplo), levanta ValueError; a próxima abertura tenta de novo.
         """
-        if os.environ.get("BACKLOG_TESTE") == "1":      # o teste não faz (nem apaga) cópias na pasta da pessoa
-            return None
         with self.db() as db:
             on = store.get_setting(db, "auto_backup_on") == "1"
             folder = store.get_setting(db, "auto_backup_dir", "")

@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Botão com ícone opcional. tipo: primario, destaque, secundario, contorno, fantasma, perigo, ativo, dourado
-// e sobreAmarelo (o quadro do ano no futurista).
+// Botão com ícone opcional. tipo: primario, destaque, secundario, contorno, fantasma, perigo, ativo e dourado.
 // "contorno" é uma ação que ainda está por fazer: vazado, e só se preenche quando o mouse passa.
 Button {
     id: b
@@ -35,7 +34,6 @@ Button {
         case "ativo": return Tema.text
         case "contorno": return (hovered || down) ? Tema.accentInk : Tema.accent
         case "dourado": return Tema.goldInk
-        case "sobreAmarelo": return Tema.accent
         case "fantasma": return hovered ? Tema.text : Tema.text2
         }
         return Tema.text
@@ -84,7 +82,6 @@ Button {
             case "ativo": return "transparent"
             case "contorno": return b.down ? Tema.accentStrong : (b.hovered ? Tema.accent : "transparent")
             case "dourado": return b.hovered ? Tema.goldHi : Tema.gold
-            case "sobreAmarelo": return b.hovered ? Tema.surface3 : Tema.bg
             }
             return b.hovered ? Tema.surface2 : "transparent"
         }

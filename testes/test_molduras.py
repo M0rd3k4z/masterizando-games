@@ -1,19 +1,15 @@
 """Nada passa da moldura: nem nas janelinhas, nem nos cartões e quadros das telas.
-
-A letra de cada cara tem uma largura diferente, então o que cabe numa pode não caber na outra.
 """
 import pytest
 
 import molduras
 
 pytestmark = pytest.mark.telas
-CARAS = pytest.mark.parametrize("cara", ["retro", "futurista"])
 
 
-def preparar(janela, sem_avisos, cara, largura=1320):
+def preparar(janela, sem_avisos, largura=1320):
     j = sem_avisos(janela)
     j.svc.add_time(j.jogos["playing"], {"h": "1", "m": "2", "s": "3"})
-    j.pedir("cara", {"cara": cara})
     j.pedir("tamanho", {"w": largura, "h": 820})
     return j
 
@@ -27,25 +23,23 @@ def aberta(j):
     return next(p for p in molduras.janelinhas(j) if p.property("opened"))
 
 
-@CARAS
 @pytest.mark.parametrize("largura", [980, 1320])
 @pytest.mark.parametrize("acao", ["pararCronometro", "anotarTempo", "zerar", "sugerir", "atalhos"])
-def test_janelinhas_do_dia_a_dia(janela, sem_avisos, cara, largura, acao):
-    j = preparar(janela, sem_avisos, cara, largura)
+def test_janelinhas_do_dia_a_dia(janela, sem_avisos, largura, acao):
+    j = preparar(janela, sem_avisos, largura)
     ir(j, "home")
     if acao == "pararCronometro":
         j.ponte.startStopwatch(j.jogos["playing"])
     j.pedir(acao, {"id": j.jogos["playing"]})
-    j.esperar(250)
+    j.esperar(450)
     popup = aberta(j)
     assert molduras.depois_de_assentar(j, lambda: molduras.vazamentos_da_janelinha(j, popup)) == []
-    assert popup.property("width") <= largura - 40
+    assert popup.property("width") <= largura - (0 if acao == "zerar" else 40)      # o Zerei ocupa a tela inteira
     j.ponte.discardStopwatch()
 
 
-@CARAS
-def test_todas_as_outras_janelinhas(janela, sem_avisos, cara):
-    j = preparar(janela, sem_avisos, cara)
+def test_todas_as_outras_janelinhas(janela, sem_avisos):
+    j = preparar(janela, sem_avisos)
     vistas, ruins = set(), []
     for pagina, params in (("home", {}), ("library", {}), ("favorites", {}), ("settings", {"abrir": "avancado"}),
                            ("game", {"id": j.jogos["played"], "editar": True})):
@@ -64,10 +58,9 @@ def test_todas_as_outras_janelinhas(janela, sem_avisos, cara):
     assert len(vistas) >= 12 and ruins == []
 
 
-@CARAS
 @pytest.mark.parametrize("contando", [False, True])
-def test_inicio_em_qualquer_largura(janela, sem_avisos, cara, contando):
-    j = preparar(janela, sem_avisos, cara)
+def test_inicio_em_qualquer_largura(janela, sem_avisos, contando):
+    j = preparar(janela, sem_avisos)
     if contando:
         j.ponte.startStopwatch(j.jogos["playing"])
     ir(j, "home")
@@ -81,10 +74,9 @@ def test_inicio_em_qualquer_largura(janela, sem_avisos, cara, contando):
     assert ruins == {}
 
 
-@CARAS
 @pytest.mark.parametrize("largura", [980, 1200, 1500])
-def test_quadros_das_outras_telas(janela, sem_avisos, cara, largura):
-    j = preparar(janela, sem_avisos, cara, largura)
+def test_quadros_das_outras_telas(janela, sem_avisos, largura):
+    j = preparar(janela, sem_avisos, largura)
     paginas = [("library", {}), ("diary", {}), ("favorites", {}), ("retro", {}), ("add", {}),
                *(("stats", {"aba": a}) for a in ("geral", "generos", "consoles", "fila")),
                *(("settings", {"aba": a, "abrir": "avancado"}) for a in ("dados", "personalizar", "app")),

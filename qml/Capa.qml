@@ -11,10 +11,8 @@ Item {
     property int raio: Tema.raio
     property int desfoque: 0
     property bool seloGrande: false
-    property bool moldura: raio > 0
     readonly property string arquivo: url ? url.split("/").pop() : ""
     readonly property bool temImagem: img.status === Image.Ready
-    readonly property int corte: raio > 0 && !Tema.retro ? Tema.corte(Math.max(12, raio), width, height) : 0
 
     Rectangle {
         id: semImagem
@@ -57,25 +55,14 @@ Item {
     }
     Image {
         id: img
-        // O corte vai como parte da largura: a imagem é feita maior quando a tela está ampliada, e o canto cresce junto.
-        readonly property string parteDoCorte: (capa.corte / Math.max(1, Math.round(capa.width))).toFixed(5)
         anchors.fill: parent
-        source: capa.arquivo ? "image://capa/" + parteDoCorte + "/" + capa.desfoque + "/" + capa.arquivo : ""
+        source: capa.arquivo ? "image://capa/0/" + capa.desfoque + "/" + capa.arquivo : ""
         // sem multiplicar pela ampliação da tela: o Qt já faz isso ao pedir a imagem
         sourceSize: Qt.size(Math.max(1, Math.round(capa.width)), Math.max(1, Math.round(capa.height)))
         asynchronous: true
         cache: true
         smooth: true
         visible: status === Image.Ready
-    }
-    Caixa {      // moldura: por fora da imagem no retrô, em cima dela no futurista
-        visible: false
-        anchors.fill: parent
-        anchors.margins: Tema.retro ? -3 : 0
-        corte: Tema.retro ? 3 : capa.corte
-        color: "transparent"
-        border.width: 2
-        border.color: Tema.retro ? Tema.surface3 : Tema.alfa(Tema.line2, .9)
     }
     Selo {
         visible: capa.cem

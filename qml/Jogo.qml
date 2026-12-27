@@ -167,13 +167,12 @@ Item {
                 // Voltar e Anterior/Próximo
                 RowLayout {
                     Layout.fillWidth: true
-                    Botao { text: ""; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                    Botao { text: ""; icone: "arrow-left"; tipo: "fantasma"; dica: "Voltar (Esc)"; onClicked: Nav.back() }
                     Item { Layout.fillWidth: true }
                     Botao { text: ""; tipo: "fantasma"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
-                            dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
-                    Rotulo { visible: false; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
+                            dica: pagina.nav.prevName ? "Anterior: " + pagina.nav.prevName : ""; onClicked: pagina.ir(pagina.nav.prev) }
                     Botao { text: ""; tipo: "fantasma"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
-                            dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
+                            dica: pagina.nav.nextName ? "Próximo: " + pagina.nav.nextName : ""; onClicked: pagina.ir(pagina.nav.next) }
                 }
 
                 // ---------------- Capa e dados principais ----------------
@@ -241,7 +240,7 @@ Item {
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
-                            Botao { Layout.alignment: Qt.AlignTop; text: ""; tipo: "fantasma"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
+                            Botao { Layout.alignment: Qt.AlignTop; text: ""; tipo: "fantasma"; icone: "pencil"; dica: "Editar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
                         }
                         RowLayout {
                             visible: pagina.editando

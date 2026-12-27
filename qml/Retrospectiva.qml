@@ -83,7 +83,6 @@ Item {
                 Layout.rightMargin: controles.width
                 Layout.bottomMargin: 0
                 Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: 38; font.weight: Tema.fino; Layout.fillWidth: true }
-                Rotulo { visible: false; text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
             }
 
             // Sem dados no ano

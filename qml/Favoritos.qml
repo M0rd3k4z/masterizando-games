@@ -78,7 +78,6 @@ Item {
                 spacing: 0
                 Layout.fillWidth: true
                 Rotulo { text: "Favoritos"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
-                Rotulo { visible: false; text: "Os 10 jogos da sua vida, em ordem. Eles aparecem no Início, e o primeiro vira a imagem da faixa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
 
             GridLayout {

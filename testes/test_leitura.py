@@ -110,6 +110,7 @@ def test_pronto_salva_o_que_foi_digitado_e_nao_esconde_um_erro(janela, sem_aviso
 def test_escrever_opiniao_e_sair_sem_clicar_em_pronto_guarda(janela, sem_avisos):
     j = sem_avisos(janela)
     alvo = jogo(j.svc, "Sem opinião", "played")
+    j.pedir("tamanho", {"w": 1320, "h": 1000})
     abrir(j, alvo)
     j.clicar("Escrever a sua opinião")
     j.esperar(200)

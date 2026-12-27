@@ -68,8 +68,10 @@ class Janela:
 
     def clicar(self, texto):
         self.janela.grabWindow()      # termina de arrumar a tela: num computador ocupado o botão ainda mudava de lugar
-        botao = next(i for i in self.itens() if i.isVisible() and i.metaObject().className().startswith("Botao_QML")
-                     and str(i.property("text")).startswith(texto))
+        botoes = [i for i in self.itens() if i.isVisible() and i.metaObject().className().startswith("Botao_QML")]
+        # quem só tem ícone é achado pela dica
+        botao = next((i for i in botoes if str(i.property("text")).startswith(texto)), None) or next(
+            i for i in botoes if not i.property("text") and str(i.property("dica")).startswith(texto))
         self.clicar_em(botao)
 
     def clicar_em(self, botao):

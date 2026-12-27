@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "BLACKART — Masterizando Games"
+    title: "Masterizando Games"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -41,7 +41,6 @@ ApplicationWindow {
     // na janela bem pequena o nome do app vira só as iniciais
     readonly property bool estreita: width < (contando ? 1080 : 900)
     property bool comBusca: false      // a busca só aparece quando é chamada
-    readonly property bool comNomeSorteio: width >= (contando ? 1660 : 1450)
     // tamanho e lugar da janela fora do modo maximizado, lembrados para a próxima abertura
     property var normal: ({ x: 0, y: 0, w: 1320, h: 880 })
 
@@ -138,17 +137,11 @@ ApplicationWindow {
         if (app.stopwatch.recovered) Qt.callLater(sobrou.open)
     }
 
-    function trocarCara() {
-        var r = null      // no teste só existe este visual
-        if (r && r.error) aviso("error", r.error)
-    }
-
     // Usado pelos testes automáticos para navegar e mexer nas telas.
     function testar(acao, valor) {
         var v = valor ? JSON.parse(valor) : {}
         if (acao === "ir") Nav.go(v.page, v.params || {})
         else if (acao === "args") { Nav.libraryScroll = 0; Nav.libraryArgs = v }
-        else if (acao === "cara") app.setUi("cara", v.cara)
         else if (acao === "ui") app.setUi(v.nome, v.valor)
         else if (acao === "tamanho") { janela.width = v.w; janela.height = v.h }
         else if (acao === "pagina") return JSON.stringify(carregador.item[v.f].apply(carregador.item, v.a || []) || null)
@@ -163,7 +156,6 @@ ApplicationWindow {
         else if (acao === "avisos") { var t = []; for (var i = 0; i < avisos.count; ++i) t.push(avisos.get(i).texto); return JSON.stringify(t) }
         return ""
     }
-    Binding { target: Tema; property: "cara"; value: app.ui.cara }
     Binding { target: Tema; property: "capas"; value: app.ui.coverSize }
     Binding { target: Tema; property: "larguraJanela"; value: janela.width }
     Connections {
@@ -216,26 +208,21 @@ ApplicationWindow {
             anchors.leftMargin: janela.apertada ? 14 : 22
             anchors.rightMargin: janela.apertada ? 14 : 22
             spacing: 6
-            // O nome, com a letra e a sombra de cada cara. Na janela bem pequena vira só MG.
+            // O nome. Na janela bem pequena vira só MG.
             Item {
                 Layout.preferredWidth: nomeDoApp.implicitWidth + 6
                 Layout.preferredHeight: 48
                 Layout.rightMargin: janela.apertada ? 6 : 14
-                Repeater {
-                    readonly property int passo: 2
-                    model: Tema.retro ? [{ x: passo, y: passo, cor: "transparent" }] : [{ x: passo - 1, y: 0, cor: "#ff2a4d" }, { x: 1 - passo, y: 0, cor: "#3df2e4" }]
-                    Text { required property var modelData; x: nomeDoApp.x + modelData.x; y: nomeDoApp.y + modelData.y; text: nomeDoApp.text; font: nomeDoApp.font; lineHeight: nomeDoApp.lineHeight; color: modelData.cor }
-                }
                 Rotulo {
                     id: nomeDoApp
                     objectName: "nomeDoApp"
                     anchors.verticalCenter: parent.verticalCenter
                     x: 2
                     text: janela.estreita ? "MG" : "Masterizando\nGames"
-                    lineHeight: Tema.retro ? .95 : .92
+                    lineHeight: .95
                     elide: Text.ElideNone
                     color: Tema.text; font.family: Tema.fonte
-                    font.pixelSize: janela.estreita ? (Tema.retro ? 22 : 18) : (Tema.retro ? 18 : 17)
+                    font.pixelSize: janela.estreita ? 22 : 18
                     font.weight: Font.DemiBold
                 }
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
@@ -310,15 +297,6 @@ ApplicationWindow {
                 onClicked: sugerir.abrir()
             }
             Botao {
-                objectName: "trocarCara"; visible: false
-                tipo: "secundario"
-                icone: Tema.retro ? "zap" : "gamepad-2"
-                text: janela.comNomeSorteio ? (Tema.retro ? "Futurista" : "Retrô") : ""
-                dica: (Tema.retro ? "Mudar para a cara futurista" : "Mudar para a cara retrô") + " (Ctrl+T)"
-                Layout.leftMargin: 2
-                onClicked: janela.trocarCara()
-            }
-            Botao {
                 text: ""
                 dica: "Adicionar jogo (N)"
                 icone: "plus"
@@ -336,15 +314,6 @@ ApplicationWindow {
         anchors.fill: parent
         asynchronous: false
         focus: true
-        Image {      // a cidade ao fundo do futurista
-            parent: carregador.parent
-            z: -1
-            visible: !Tema.retro
-            anchors.bottom: parent.bottom
-            width: Math.max(parent.width, 1600); height: width * 420 / 1600
-            source: visible ? "../recursos/caras/futurista-cidade.png" : ""
-            Rectangle { anchors.fill: parent; color: Tema.bg; opacity: .62 }
-        }
         onStatusChanged: if (status === Loader.Error) console.error("Falha ao abrir a tela", source)
     }
 
@@ -413,7 +382,6 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+N"; onActivated: Nav.go("add", {}) }
     Shortcut { sequence: "N"; enabled: !janela.digitando; onActivated: Nav.go("add", {}) }
     Shortcut { sequence: "Ctrl+J"; onActivated: sugerir.abrir() }
-    Shortcut { sequence: "Ctrl+T"; onActivated: janela.trocarCara() }
     Shortcut { sequence: "Alt+Left"; onActivated: Nav.back() }
     Shortcut { sequence: "Ctrl+1"; onActivated: Nav.go("home", {}) }
     Shortcut { sequence: "Ctrl+2"; onActivated: Nav.go("library", {}) }

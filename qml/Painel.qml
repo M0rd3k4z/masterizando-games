@@ -23,7 +23,6 @@ Caixa {
         RowLayout {
             visible: p.titulo !== ""
             spacing: 10
-            Icone { visible: false; nome: p.icone; cor: Tema.accent; tamanho: 17 }
             Rotulo { text: p.titulo; color: Tema.muted; font.pixelSize: 15; Layout.fillWidth: true }
         }
     }

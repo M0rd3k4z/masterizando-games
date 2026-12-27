@@ -22,7 +22,6 @@ Item {
         return lista.length ? lista[0] : null
     }
     readonly property var outros: h.playing.filter(function(j) { return !principalJogo || j.id !== principalJogo.id })
-    readonly property bool anoAoLado: !Tema.retro && larga && mostra("playing")
     readonly property var ocultas: app.ui.hidden || []
 
     function carregar() {
@@ -56,7 +55,7 @@ Item {
             RowLayout {
                 visible: pagina.h.hasData && (pagina.mostra("playing") || pagina.mostra("year"))
                 Layout.fillWidth: true
-                Layout.topMargin: Tema.retro && pagina.mostra("playing") ? 0 : 26
+                Layout.topMargin: pagina.mostra("playing") ? 0 : 26
                 spacing: 26
                 Destaque {
                     visible: pagina.mostra("playing")
@@ -67,10 +66,8 @@ Item {
                     ritmo: pagina.ritmo
                 }
                 MetaAno {
-                    visible: pagina.mostra("year") && (pagina.anoAoLado || !pagina.mostra("playing"))
-                    painel: pagina.anoAoLado
-                    Layout.fillWidth: !painel
-                    Layout.preferredWidth: painel ? 320 : -1
+                    visible: pagina.mostra("year") && !pagina.mostra("playing")
+                    Layout.fillWidth: true
                     ano: pagina.h.year
                     onMudarMeta: meta.abrir(pagina.h.year.goal)
                 }
@@ -89,7 +86,7 @@ Item {
                 ritmo: pagina.ritmo
             }
             MetaAno {
-                visible: pagina.h.hasData && pagina.mostra("year") && pagina.mostra("playing") && !pagina.anoAoLado
+                visible: pagina.h.hasData && pagina.mostra("year") && pagina.mostra("playing")
                 Layout.fillWidth: true
                 ano: pagina.h.year
                 onMudarMeta: meta.abrir(pagina.h.year.goal)
@@ -554,50 +551,6 @@ Item {
                 }
             }
 
-            // ---------------- Totais ----------------
-            RowLayout {
-                visible: false      // estão em Estatísticas
-                Layout.fillWidth: true
-                Layout.bottomMargin: 34
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: pagina.larga ? 30 : 20
-                    Layout.alignment: Qt.AlignVCenter
-                    Repeater {
-                        model: [
-                            { valor: String(pagina.h.counts.played || 0), legenda: "zerados", args: { status: "played", sort: "finished" } },
-                            { valor: String(pagina.h.counts.playing || 0), legenda: "jogando", args: { status: "playing" } },
-                            { valor: String(pagina.h.backlog.count), legenda: "na fila", args: { status: "backlog" } },
-                            { valor: pagina.h.time || "0h", legenda: "jogadas", args: null },
-                            { valor: String(pagina.h.hundredCount), legenda: "com 100%", args: { hundred: "sim" }, ouro: true }
-                        ]
-                        Item {
-                            id: numero
-                            required property var modelData
-                            width: textosNumero.implicitWidth
-                            height: textosNumero.implicitHeight
-                            Column {
-                                id: textosNumero
-                                spacing: -2
-                                Text {
-                                    text: numero.modelData.valor
-                                    color: numero.modelData.ouro ? Tema.goldText : Tema.dado
-                                    font.family: Tema.fonteTitulo
-                                    font.variableAxes: Tema.eixosTitulo
-                                    font.pixelSize: Tema.px(28)
-                                    font.weight: Tema.peso(Font.ExtraBold)
-                                }
-                                Text { text: numero.modelData.legenda; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13) }
-                            }
-                            Clique {
-                                nome: numero.modelData.valor + " " + numero.modelData.legenda + ", ver na Biblioteca"
-                                enabled: numero.modelData.args !== null
-                                onClicked: Nav.openLibrary(numero.modelData.args)
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 

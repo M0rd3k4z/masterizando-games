@@ -404,58 +404,6 @@ Item {
                     icone: "palette"
                     coluna.spacing: 18
 
-                    // As duas caras
-                    Linha {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        Repeater {
-                            model: [{ key: "retro", label: "Blackart", texto: "", icon: "gamepad-2",
-                                      bg: "#000000", caixa: "#2b2926", tx: "#ffeed6", um: "#f4efe4", dois: "#ff7a66", fonte: "Adwaita Sans", tamanho: 26 }]
-                            Caixa {
-                                id: opcaoCara
-                                required property var modelData
-                                readonly property bool marcado: app.ui.cara === modelData.key
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                implicitHeight: 196
-                                radius: 14
-                                color: areaCara.containsMouse ? Tema.surface2 : Tema.surface
-                                border.width: marcado ? 2 : 1
-                                border.color: marcado ? Tema.accent : Tema.line
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 12
-                                    spacing: 8
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        color: opcaoCara.modelData.bg
-                                        clip: true
-                                        Image { visible: opcaoCara.modelData.key === "retro"; source: "../recursos/caras/linhas-home.png"; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; horizontalAlignment: Image.AlignRight; mipmap: true }
-                                        Image { visible: opcaoCara.modelData.key !== "retro"; source: visible ? "../recursos/caras/futurista-cidade.png" : ""; width: 800; height: 210; y: 10 }
-                                        Text { x: 14; y: 8; text: "MG"; color: opcaoCara.modelData.tx; font.family: opcaoCara.modelData.fonte; font.pixelSize: opcaoCara.modelData.tamanho
-                                               font.variableAxes: opcaoCara.modelData.key === "retro" ? ({}) : ({ "wght": 800 }) }
-                                        Row {
-                                            x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 8
-                                            Rectangle { width: 74; height: 20; color: opcaoCara.modelData.um }
-                                            Rectangle { width: 54; height: 20; color: opcaoCara.modelData.dois }
-                                            Rectangle { width: 54; height: 20; color: opcaoCara.modelData.caixa }
-                                        }
-                                    }
-                                    RowLayout {
-                                        spacing: 8
-                                        Icone { nome: opcaoCara.modelData.icon; cor: opcaoCara.marcado ? Tema.accent : Tema.text2; tamanho: 18 }
-                                        Rotulo { text: opcaoCara.modelData.label; font.weight: Tema.peso(Font.Bold) }
-                                        Rotulo { text: opcaoCara.modelData.texto; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
-                                        Icone { visible: opcaoCara.marcado; nome: "circle-check"; cor: Tema.accent; tamanho: 18 }
-                                    }
-                                }
-                                Clique { id: areaCara; nome: "Cara " + opcaoCara.modelData.label; marcavel: true; marcado: opcaoCara.marcado
-                                            onClicked: pagina.resposta(app.setUi("cara", opcaoCara.modelData.key)) }
-                            }
-                        }
-                    }
-
                     // Tamanhos
                     Linha {
                         Layout.fillWidth: true
@@ -704,7 +652,7 @@ Item {
                 }
 
                 Painel {
-                    visible: false && !pagina.info.menuReady      // no Windows, o instalador já põe no menu
+                    visible: !pagina.info.menuReady      // no Windows, o instalador já põe no menu
                     Layout.fillWidth: true
                     titulo: "Menu de aplicativos"
                     icone: "monitor"
@@ -793,7 +741,7 @@ Item {
                         elide: Text.ElideNone
                         fraco: true
                         font.pixelSize: Tema.px(13)
-                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fontes Adwaita Sans, Jersey 10, Rajdhani e Oxanium (licença SIL OFL), "
+                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fonte Adwaita Sans (licença SIL OFL), "
                               + "ícones Lucide (licença ISC) e openpyxl (licença MIT). Os textos dessas licenças vêm dentro do aplicativo."
                     }
                 }

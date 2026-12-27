@@ -48,7 +48,6 @@ Item {
                 spacing: 0
                 Layout.fillWidth: true
                 Rotulo { text: "Diário"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
-                Rotulo { visible: false; text: "O que você começou, zerou, largou e rejogou, pela data de cada coisa."; fraco: true; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
         }
 
@@ -199,14 +198,11 @@ Item {
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 10
-                                Icone { visible: false; nome: pagina.icones[entrada.modelData.kind] || "circle-check"; cor: pagina.corTipo(entrada.modelData.kind); tamanho: 18 }
                                 Rotulo { text: entrada.modelData.what; color: Tema.muted; font.pixelSize: 15; Layout.preferredWidth: 100 }
                                 Rotulo { text: entrada.modelData.name; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
                                 Icone { opacity: areaEntrada.containsMouse || entrada.aberta ? 1 : 0; nome: entrada.aberta ? "chevron-up" : "chevron-down"; cor: Tema.muted; tamanho: 18 }
-                                Rotulo { visible: false; text: entrada.modelData.time; fraco: true; font.pixelSize: Tema.px(13) }
                                 Etiqueta2 { pequena: true; texto: ""; fundo: entrada.modelData.consoleColor || Tema.surface3
                                             tinta: app.inkOn(entrada.modelData.consoleColor) }
-                                Nota { visible: false && entrada.modelData.showScore && entrada.modelData.score > 0; jogo: entrada.modelData; larguraNome: 100 }
                             }
                         }
                         Item {      // tempo, nota e console do dia que se tocou

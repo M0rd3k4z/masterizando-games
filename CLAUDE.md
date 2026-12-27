@@ -17,7 +17,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. No computador: Pyt
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("1.7") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("2.0") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa
@@ -31,6 +31,12 @@ App pessoal de Linux, Windows e Android para acervo de jogos. No computador: Pyt
 - No Android, o nome do pacote (`io.github.m0rd3k4z.masterizandogames`) e a chave de assinatura não podem mudar: a versão nova não instalaria por cima, e desinstalar apaga os jogos da pessoa. Nenhuma permissão, nem a de internet (regra 6).
 - A chave do Android fica fora do projeto, no computador dela (`~/.local/share/masterizando-games-chave`), e nos segredos do GitHub (`CHAVE_ANDROID` e `SENHA_CHAVE_ANDROID`). O `android.yml` só a usa na `main`; nos outros ramos, assina com uma descartável. Nunca mostrar, copiar para o projeto nem criar outra.
 - Juntar pull request: no computador (`git merge --no-ff`) com o `noreply`. A junção pelo GitHub grava o e-mail da conta.
+
+## Visual (um só, desde a 2.0)
+- Fundo preto, texto creme, letra Adwaita Sans. O coral é só para o que está acontecendo agora. Nunca uma versão clara. A Retrô e a Futurista saíram por decisão dela.
+- Nenhum desenho é só enfeite: toda linha mostra um dado e diz qual é, e nunca passa atrás de texto.
+- Tela de dados conta uma história: uma frase com a conclusão e o gráfico que a sustenta, com o que a frase diz aceso e o resto apagado. As frases saem de `regras/historia.py`.
+- Cada ano fica com o que é dele (`regras/linhas.py`, `abrir_o_ano`). Os recordes das Estatísticas Perpétuas não dependem do ano.
 
 ## Parece erro, mas não é
 - A nota vai de 1 a 10, 11 é "Jogo da vida" e 0 significa "sem nota".

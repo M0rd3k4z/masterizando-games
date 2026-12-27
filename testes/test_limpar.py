@@ -37,13 +37,12 @@ def test_deixa_tudo_como_recem_instalado(novo):
     assert nomes(minha) == ["Primeiro de novo"]
 
 
-def test_a_cara_e_a_copia_automatica_continuam(s, tmp_path):
+def test_a_aparencia_e_a_copia_automatica_continuam(s, tmp_path):
     cheia(s)
-    s.set_ui("cara", "futurista")
     s.set_ui("coverSize", "g")
     s.set_auto_backup(folder=tmp_path, enabled=True)
     s.wipe("LIMPAR")
-    assert (s.ui()["cara"], s.ui()["coverSize"]) == ("futurista", "g")
+    assert s.ui()["coverSize"] == "g"
     assert s.settings_info()["autoOn"] and s.settings_info()["autoDir"] == str(tmp_path)
 
 

@@ -53,7 +53,6 @@ Item {
                     spacing: 0
                     Layout.fillWidth: true
                     Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
-                    Rotulo { visible: false; text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
                 }
                 EscolhaAno {
                     objectName: "anoEstatisticas"

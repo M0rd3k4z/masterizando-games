@@ -270,22 +270,6 @@ Item {
                 columns: 4
                 columnSpacing: 10
                 rowSpacing: 10
-                Botao {
-                    visible: false
-                    text: "Filtros"
-                    icone: "sliders-horizontal"
-                    tipo: pagina.filtrosAbertos ? "ativo" : "secundario"
-                    onClicked: pagina.filtrosAbertos = !pagina.filtrosAbertos
-                    Caixa {
-                        visible: pagina.dados.panelCount > 0
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: -6
-                        width: 20; height: 20; radius: 10
-                        color: Tema.accent
-                        Text { anchors.centerIn: parent; text: pagina.dados.panelCount || ""; color: Tema.accentInk; font.family: Tema.fonte; font.pixelSize: Tema.px(11); font.weight: Tema.peso(Font.Bold) }
-                    }
-                }
                 Flow {
                     Layout.row: 0
                     Layout.column: 1
@@ -553,35 +537,6 @@ Item {
                             text: cartao.modelData.name
                             color: Tema.text2; font.pixelSize: 15
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pagina.clicado(cartao.modelData) }
-                        }
-                        RowLayout {
-                            visible: false
-                            anchors.top: nomeJogo.bottom
-                            anchors.topMargin: 5
-                            width: parent.width
-                            spacing: 6
-                            Rectangle { width: 7; height: 7; radius: 4; color: cartao.modelData.status === "played" || cartao.modelData.status === "playing" ? Tema.statusColor(cartao.modelData.status) : "transparent"; border.width: 1; border.color: Tema.statusColor(cartao.modelData.status) }
-                            Rotulo {
-                                text: pagina.aba === "" ? cartao.modelData.statusLabel : (cartao.modelData.console || cartao.modelData.genre)
-                                font.pixelSize: Tema.px(13); color: Tema.text2; Layout.fillWidth: false; Layout.maximumWidth: implicitWidth
-                            }
-                            Rotulo {
-                                text: pagina.aba === "" ? cartao.modelData.console : (cartao.modelData.console ? cartao.modelData.genre : "")
-                                fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true
-                            }
-                            Icone { visible: cartao.naFila && cartao.modelData.interest === "high"; nome: "flame"; cor: Tema.warn; tamanho: 14 }
-                            Icone { visible: cartao.naFila && cartao.modelData.interest === "someday"; nome: "snowflake"; cor: Tema.muted; tamanho: 14 }
-                            Rotulo {
-                                visible: cartao.modelData.estimate !== "" && !cartao.modelData.score
-                                text: cartao.modelData.estimate
-                                font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.DemiBold); color: Tema.text2
-                            }
-                            Etiqueta2 {
-                                texto: cartao.modelData.score ? String(cartao.modelData.score) : ""
-                                fundo: cartao.modelData.scoreColor || Tema.surface3
-                                tinta: cartao.modelData.scoreInk || Tema.text
-                                pequena: true
-                            }
                         }
                     }
                 }
