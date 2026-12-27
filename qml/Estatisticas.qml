@@ -496,28 +496,16 @@ Item {
                             Layout.fillWidth: true
                             columns: width >= 900 ? 2 : 1
                             columnSpacing: 48
-                            rowSpacing: 34
+                            rowSpacing: 44
                             Repeater {
                                 model: grupoRecordes.modelData.recordes
-                                Item {
-                                    id: marca
+                                Recorde {
                                     required property var modelData
-                                    readonly property bool temJogo: !!modelData.jogo
                                     objectName: "recorde"
+                                    recorde: modelData
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
-                                    implicitHeight: 108
-                                    Capa { visible: marca.temJogo; width: 76; height: 108; raio: 4; nome: ""; url: marca.temJogo ? marca.modelData.jogo.cover : ""; corBase: Tema.surface3 }
-                                    Column {
-                                        x: marca.temJogo ? 96 : 0
-                                        width: parent.width - x
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 4
-                                        Rotulo { width: parent.width; text: marca.modelData.nome; fraco: true; font.pixelSize: 15 }
-                                        Rotulo { width: parent.width; text: marca.modelData.valor; font.pixelSize: 32; font.weight: Tema.fino }
-                                        Rotulo { width: parent.width; text: marca.modelData.texto + (marca.modelData.mais ? " " + marca.modelData.mais : ""); font.pixelSize: 16; color: areaMarca.containsMouse ? Tema.text : Tema.text2 }
-                                    }
-                                    Clique { id: areaMarca; enabled: marca.temJogo; raio: 4; nome: "Abrir " + marca.modelData.texto; onClicked: Nav.openGame(marca.modelData.jogo.id) }
+                                    Layout.alignment: Qt.AlignTop
                                 }
                             }
                         }

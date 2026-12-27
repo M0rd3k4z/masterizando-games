@@ -167,3 +167,28 @@ def test_sem_data_do_fim_o_jogo_fica_no_ano_em_que_entrou(novo, hoje):
     assert s.library({"ano": "este"})["games"] == [] and len(s.library({"ano": "2026"})["games"]) == 1
     assert s.library({"ano": "este"})["anos"] == ["2027", "2026"]
     assert s.home()["year"]["frase"] == "Quantos jogos você quer zerar em 2027?"
+
+
+def test_nas_perpetuas_quem_empata_aparece_junto(novo, hoje):
+    hoje("2026-12-26")
+    s = novo()
+    for nome, dia, horas, nota in (("A", "10/05/2026", 5, 11), ("B", "10/05/2026", 9, 11), ("C", "20/06/2026", 9, 4), ("D", "20/06/2026", 1, 4),
+                                   ("E", "01/07/2026", 1, 7)):
+        jogo(s, nome, "played", started_on=dia, finished_on=dia, playtime=f"{horas}h", score=str(nota))
+    jogo(s, "X", "dropped", playtime="3h")
+    jogo(s, "Y", "dropped", playtime="3h")
+    a, b = achar(s, "A"), achar(s, "B")
+    jogatina(s, a, "2026-05-10", 1800)
+    jogatina(s, b, "2026-05-10", 1800)
+    marcas = {m["nome"]: m for g in s.stats()["story"]["perpetuas"]["grupos"] for m in g["recordes"]}
+    nomes = {n: [(p["nome"], [j["name"] for j in p["jogos"]]) for p in m["partes"]] for n, m in marcas.items()}
+    assert nomes["Maior nota"] == [("", ["B", "A"])] and marcas["Maior nota"]["texto"] == "B e A"      # o de mais horas primeiro
+    assert nomes["Menor nota"] == [("", ["C", "D"])] and nomes["Menor tempo de jogo para zerar"] == [("", ["D", "E"])]
+    # dois dias (e dois meses) empatados: cada um com os seus jogos
+    assert nomes["Mais jogos zerados em um dia"] == [("20/06/2026", ["C", "D"]), ("10/05/2026", ["B", "A"])]
+    assert nomes["Mais jogos zerados em um mês"] == [("junho de 2026", ["C", "D"]), ("maio de 2026", ["B", "A"])]
+    assert marcas["Mais jogos zerados em um dia"]["texto"] == "4 jogos" and marcas["Mais jogos zerados em um dia"]["valor"] == "2 jogos"
+    assert nomes["Primeiro dia com jogo zerado"] == [("", ["B", "A"])]
+    assert nomes["Jogatina mais longa no cronômetro"] == [("", ["B", "A"])] and nomes["Mais tempo jogado antes de abandonar"] == [("", ["X", "Y"])]
+    # todos no mesmo dia do começo ao fim: não há maior nem menor
+    assert "Menos dias entre começar e zerar" not in nomes and "Ano com mais jogos zerados" not in nomes

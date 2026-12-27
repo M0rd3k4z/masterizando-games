@@ -596,50 +596,56 @@ def perpetuas(jogos, rejogadas, jogatinas, desde, cartao) -> dict:
     segundos = sum(r["playtime_seconds"] or 0 for r in jogos) + sum(v["playtime_seconds"] or 0 for v in rejogadas)
     grupos = []
 
-    def recorde(lista, nome, valor, jogo=None, empate=0, quando=""):
-        lista.append({"nome": nome, "valor": valor, "jogo": cartao(jogo) if jogo is not None else None,
-                      "texto": jogo["name"] if jogo is not None else quando, "mais": f"e mais {empate}" if empate else ""})
+    def recorde(lista, nome, valor, *partes):
+        """`partes`: (título, jogos). Quem empata aparece junto: ninguém é escolhido para representar os outros."""
+        partes = [{"nome": titulo, "jogos": [cartao(r) for r in sorted(iguais, key=lambda r: (-(r["playtime_seconds"] or 0), catalog.key(r["name"])))]}
+                  for titulo, iguais in partes]
+        nomes = [c["name"] for parte in partes for c in parte["jogos"]]
+        lista.append({"nome": nome, "valor": valor, "partes": partes,
+                      "texto": catalog.join_words(nomes) if len(nomes) <= 3 else f"{len(nomes)} jogos"})
 
-    def extremos(lista, medida, mostrar, maior, menor):
-        medidos = [(m, r) for r in zerados if (m := medida(r))]
-        if len(medidos) < 2:
-            return
-        for alvo, nome in ((max(m for m, _r in medidos), maior), (min(m for m, _r in medidos), menor)):
-            iguais = sorted((r for m, r in medidos if m == alvo), key=lambda r: (-(r["playtime_seconds"] or 0), catalog.key(r["name"])))
-            recorde(lista, nome, mostrar(alvo), iguais[0], len(iguais) - 1)
+    def extremo(lista, nome, jogos_, medida, mostrar, escolher=max):
+        medidos = [(m, r) for r in jogos_ if (m := medida(r))]
+        if medidos:
+            alvo = escolher(m for m, _r in medidos)
+            recorde(lista, nome, mostrar(alvo), ("", [r for m, r in medidos if m == alvo]))
 
-    zerar = []
-    extremos(zerar, lambda r: r["playtime_seconds"] or 0, catalog.fmt_duration, "Maior tempo de jogo para zerar", "Menor tempo de jogo para zerar")
-    extremos(zerar, _espera_em_dias, lambda d: catalog.plural(d, "dia", "dias") if d > 1 else "no mesmo dia",
-             "Mais dias entre começar e zerar", "Menos dias entre começar e zerar")
-    notas_ = []
-    extremos(notas_, lambda r: r["score"] or 0, lambda n: f"{n} ({catalog.score_label(n)})", "Maior nota", "Menor nota")
-    marcas = []
-    por_mes = Counter(r["finished_on"][:7] for r in zerados if len(r["finished_on"] or "") >= 7)
-    por_dia = Counter(r["finished_on"] for r in zerados if _data(r["finished_on"]))
-    por_ano = Counter(r["finished_on"][:4] for r in zerados if r["finished_on"])
-    if por_mes and max(por_mes.values()) > 1:
-        tops = sorted(_maiores(por_mes))
-        recorde(marcas, "Mais jogos zerados em um mês", _jogos(por_mes[tops[-1]]), empate=len(tops) - 1,
-                quando=f"{catalog.MONTHS[int(tops[-1][5:7]) - 1]} de {tops[-1][:4]}")
-    if por_dia and max(por_dia.values()) > 1:
-        tops = sorted(_maiores(por_dia))
-        recorde(marcas, "Mais jogos zerados em um dia", _jogos(por_dia[tops[-1]]), empate=len(tops) - 1, quando=catalog.fmt_date(tops[-1]))
-    if len(por_ano) > 1:
-        tops = sorted(_maiores(por_ano))
-        recorde(marcas, "Ano com mais jogos zerados", _jogos(por_ano[tops[-1]]), empate=len(tops) - 1, quando=tops[-1])
-    datados = sorted((r for r in zerados if _data(r["finished_on"])), key=lambda r: r["finished_on"])
-    if datados:
-        recorde(marcas, "Primeiro jogo zerado", catalog.fmt_date(datados[0]["finished_on"]), datados[0])
-    por_id = {r["id"]: r for r in jogos}
-    if jogatinas:
-        vez = max(jogatinas, key=lambda v: v["seconds"])
-        if vez["seconds"] >= 60:
-            recorde(marcas, "Jogatina mais longa no cronômetro", catalog.fmt_duration(vez["seconds"]), por_id.get(vez["game_id"]), quando=catalog.fmt_date(vez["day"]))
-    largados = [r for r in jogos if r["status"] == "dropped" and r["playtime_seconds"]]
-    if largados:
-        r = max(largados, key=lambda r: r["playtime_seconds"])
-        recorde(marcas, "Mais tempo jogado antes de abandonar", catalog.fmt_duration(r["playtime_seconds"]), r)
+    def mais_zerados(nome, chave, mostrar):
+        """O mês, o dia ou o ano com mais jogos zerados. Se dois empatam, cada um vem com os seus jogos, o mais novo primeiro."""
+        juntos = {}
+        for r in zerados:
+            if k := chave(r):
+                juntos.setdefault(k, []).append(r)
+        pico = max(map(len, juntos.values()), default=0)
+        if pico > 1:
+            recorde(marcas, nome, _jogos(pico), *((mostrar(k), juntos[k]) for k in sorted(juntos, reverse=True) if len(juntos[k]) == pico))
+        return juntos
+
+    zerar, notas_, marcas = [], [], []
+    tempo_ = lambda r: r["playtime_seconds"] or 0      # noqa: E731
+    dias = lambda d: catalog.plural(d, "dia", "dias") if d > 1 else "no mesmo dia"      # noqa: E731
+    nota = lambda n: f"{n} ({catalog.score_label(n)})"      # noqa: E731
+    for lista, medida, mostrar, maior, menor in (
+            (zerar, tempo_, catalog.fmt_duration, "Maior tempo de jogo para zerar", "Menor tempo de jogo para zerar"),
+            (zerar, _espera_em_dias, dias, "Mais dias entre começar e zerar", "Menos dias entre começar e zerar"),
+            (notas_, lambda r: r["score"] or 0, nota, "Maior nota", "Menor nota")):
+        if len({medida(r) for r in zerados if medida(r)}) > 1:      # com um valor só, o maior e o menor seriam o mesmo
+            extremo(lista, maior, zerados, medida, mostrar)
+            extremo(lista, menor, zerados, medida, mostrar, min)
+    mais_zerados("Mais jogos zerados em um mês", lambda r: (r["finished_on"] or "")[:7] if len(r["finished_on"] or "") >= 7 else "",
+                 lambda k: f"{catalog.MONTHS[int(k[5:7]) - 1]} de {k[:4]}")
+    por_dia = mais_zerados("Mais jogos zerados em um dia", lambda r: r["finished_on"] if _data(r["finished_on"]) else "", catalog.fmt_date)
+    if len({(r["finished_on"] or "")[:4] for r in zerados if r["finished_on"]}) > 1:
+        mais_zerados("Ano com mais jogos zerados", lambda r: (r["finished_on"] or "")[:4], str)
+    if por_dia:
+        primeiro = min(por_dia)
+        recorde(marcas, "Primeiro dia com jogo zerado" if len(por_dia[primeiro]) > 1 else "Primeiro jogo zerado", catalog.fmt_date(primeiro), ("", por_dia[primeiro]))
+    longas = [v for v in jogatinas if v["seconds"] >= 60]
+    if longas:
+        pico = max(v["seconds"] for v in longas)
+        quem = {v["game_id"] for v in longas if v["seconds"] == pico}
+        recorde(marcas, "Jogatina mais longa no cronômetro", catalog.fmt_duration(pico), ("", [r for r in jogos if r["id"] in quem]))
+    extremo(marcas, "Mais tempo jogado antes de abandonar", [r for r in jogos if r["status"] == "dropped"], tempo_, catalog.fmt_duration)
     for nome, lista in (("Para zerar", zerar), ("Nas notas", notas_), ("Marcas", marcas)):
         if lista:
             grupos.append({"nome": nome, "recordes": lista})
