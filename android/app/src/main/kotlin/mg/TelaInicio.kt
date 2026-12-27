@@ -45,7 +45,7 @@ fun TelaInicio(cb: Cerebro, t: Tudo) {
                 Secao("Favoritos", if (f.isEmpty()) "Os jogos da sua vida, em ordem" else "", if (f.isEmpty()) "Escolher favoritos" else "Organizar", "heart") { cb.ir(Pagina.FAVORITOS) }
                 if (f.isNotEmpty()) Fileira(borda = 0.dp) { for ((p, j) in f) CapaDoJogo(j, if (p == 1) 118.dp else 96.dp, nome = false) { LugarNoTop(p) } }
             }
-            val cem = remember(t) { t.jogos.filter { it.cem && (it.cemEm == null || it.cemEm.take(4) == este) }.sortedWith(compareByDescending<Jogo> { it.cemEm.orEmpty() }.thenByDescending { it.nome }) }
+            val cem = remember(t) { t.jogos.filter { it.cem && (it.cemEm?.take(4) ?: este) == este }.sortedWith(compareByDescending<Jogo> { it.cemEm.orEmpty() }.thenByDescending { it.nome }) }
             if (mostra("hundred") && cem.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Secao("Vitrine do 100%", plural(cem.size, "jogo completo", "jogos completos"), "Ver todos", "list") { cb.abrirBiblioteca("hundred" to "sim") }
                 Fileira(borda = 0.dp) { for (j in cem.take(8)) CapaDoJogo(j, 96.dp, nome = false) }
