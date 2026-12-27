@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagens/faixa.webp" alt="Masterizando Games: o diário dos jogos que você masterizou. Para Linux, Windows e Android, sem internet, em português. De um lado, a cara retrô em pixel art; do outro, a futurista." width="100%">
+  <img src="docs/imagens/faixa.webp" alt="Masterizando Games: o diário dos jogos que você masterizou. Para Linux, Windows e Android, sem internet, em português. Ao lado, a tela Início, com o jogo do momento, o cronômetro e a linha das horas jogadas no ano." width="100%">
 </p>
 
 <p align="center">
@@ -26,23 +26,21 @@
 
 As versões anteriores e o `SHA256SUMS`, para conferir se o arquivo chegou inteiro, estão na [página de versões](../../releases).
 
-## Duas caras, um botão
+## O seu ano, contado
 
-Escolha entre **Retrô** e **Futurista** e troque quando quiser, em qualquer tela, pelo botão do topo ou com
-<kbd>Ctrl</kbd>+<kbd>T</kbd>. O Masterizando Games lembra a sua escolha.
+<img src="docs/imagens/inicio.webp" alt="Início: o jogo do momento com a capa e o cronômetro, a linha das horas jogadas no ano, os outros jogos em andamento e a meta" width="100%">
 
-<img src="docs/imagens/inicio.webp" alt="Início na cara Retrô: o jogo do momento com o cronômetro, uma cena em pixel art com o jogo na TV, a meta do ano e os últimos zerados" width="100%">
+O Início mostra o que você está jogando e quanto já jogou em cada semana do ano. Tudo em fundo preto, com uma cor só para o
+que está acontecendo agora.
 
-**Retrô.** Pixel art, com o seu jogo passando na TV. De dia é fim de tarde, das 19h às 6h é noite, e o gato só acorda
-quando o cronômetro está contando.
-
-<img src="docs/imagens/inicio-futurista.webp" alt="Início na cara Futurista: o jogo do momento com a capa e o cronômetro, e a meta do ano num painel amarelo" width="100%">
-
-**Futurista.** Preto, amarelo e vermelho, com cantos cortados e falhas de sinal na capa.
+- **Cada gráfico vem com uma frase** que diz o que ele mostra, como "Agosto foi o mês em que você mais jogou: 51h".
+- **Cada ano fica no seu ano.** Quando o ano vira, os jogos em andamento seguem com você e o resto fica guardado. Para rever um
+  ano que passou, é só escolher.
+- **Estatísticas Perpétuas:** os seus recordes de todos os anos juntos, como o jogo mais longo, o mais curto e a maior nota.
 
 ## No computador e no celular
 
-<img src="docs/imagens/celular.webp" alt="O aplicativo no celular: Início e Biblioteca na cara Retrô, Início e Diário na cara Futurista" width="100%">
+<img src="docs/imagens/celular.webp" alt="O aplicativo no celular: um jogo com o cronômetro contando, as Estatísticas e a Retrospectiva, com a roda dos dias do ano" width="100%">
 
 As mesmas telas, arrumadas para a mão: o menu desce para o rodapé e os botões crescem. Cada aparelho tem a sua biblioteca, e
 você [leva os jogos de um para o outro](#levar-os-jogos-para-outro-aparelho) quando quiser.
@@ -55,12 +53,12 @@ você [leva os jogos de um para o outro](#levar-os-jogos-para-outro-aparelho) qu
     <td width="50%"><img src="docs/imagens/jogo.webp" alt="Página de um jogo, com nota, tempo jogado e opinião"><br><b>Página do jogo</b><br>Nota, tempo, opinião e histórico de jogatinas.</td>
   </tr>
   <tr>
-    <td><img src="docs/imagens/retrospectiva.webp" alt="Retrospectiva do ano com gráfico por mês e os cinco melhores jogos"><br><b>Retrospectiva</b><br>O seu ano em jogos, pronto para salvar como imagem. Aparece em dezembro.</td>
-    <td><img src="docs/imagens/diario.webp" alt="Diário com o que foi jogado em cada dia"><br><b>Diário</b><br>O que você começou, jogou e zerou, dia a dia.</td>
+    <td><img src="docs/imagens/retrospectiva.webp" alt="Retrospectiva do ano com os jogos zerados por mês e a roda dos dias jogados"><br><b>Retrospectiva</b><br>O seu ano em jogos, pronto para salvar como imagem. Aparece em dezembro.</td>
+    <td><img src="docs/imagens/diario.webp" alt="Diário com o que foi jogado em cada dia e o ano em marcas, mês a mês"><br><b>Diário</b><br>O que você começou, jogou e zerou, dia a dia.</td>
   </tr>
   <tr>
-    <td><img src="docs/imagens/estatisticas.webp" alt="Estatísticas com totais e notas"><br><b>Estatísticas</b><br>Notas, gêneros, consoles e fila.</td>
-    <td><img src="docs/imagens/personalizar.webp" alt="Ajustes, com a escolha entre as caras Retrô e Futurista"><br><b>Do seu jeito</b><br>A cara, o tamanho das capas e das letras e o que aparece no Início.</td>
+    <td><img src="docs/imagens/estatisticas.webp" alt="Estatísticas com os jogos que mais tomaram tempo e as notas"><br><b>Estatísticas</b><br>Tempo, notas, gêneros, consoles e fila, um ano de cada vez.</td>
+    <td><img src="docs/imagens/perpetuas.webp" alt="Estatísticas Perpétuas, com o maior e o menor tempo para zerar"><br><b>Estatísticas Perpétuas</b><br>Os recordes que não mudam na virada do ano. Quem empata aparece junto.</td>
   </tr>
 </table>
 
@@ -184,7 +182,6 @@ dos seus donos e não fazem parte da licença.
 | <kbd>/</kbd> ou <kbd>Ctrl</kbd>+<kbd>F</kbd> | Procurar jogo |
 | <kbd>N</kbd> ou <kbd>Ctrl</kbd>+<kbd>N</kbd> | Adicionar jogo |
 | <kbd>Ctrl</kbd>+<kbd>J</kbd> | O que jogar agora |
-| <kbd>Ctrl</kbd>+<kbd>T</kbd> | Trocar a cara: retrô ou futurista |
 | <kbd>Ctrl</kbd>+<kbd>1</kbd> a <kbd>5</kbd> | Início, Biblioteca, Diário, Estatísticas e Ajustes |
 | <kbd>Tab</kbd>, setas e <kbd>Enter</kbd> | Andar pela tela, escolher e abrir |
 | <kbd>M</kbd> | Ações rápidas do jogo escolhido na Biblioteca |
@@ -241,5 +238,5 @@ dos seus donos e não fazem parte da licença.
 
 </details>
 
-<sub>Feito com Qt e PySide6 (LGPL-3.0) no computador e Jetpack Compose (Apache-2.0) no Android, fontes Jersey 10, Rajdhani e Oxanium (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
+<sub>Feito com Qt e PySide6 (LGPL-3.0) no computador e Jetpack Compose (Apache-2.0) no Android, fonte Adwaita Sans (SIL OFL, em `fontes/`), ícones Lucide (ISC, em
 `recursos/`) e openpyxl (MIT, em `vendor/`).</sub>
