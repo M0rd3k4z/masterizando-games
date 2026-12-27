@@ -465,6 +465,17 @@ Item {
                                 onConfirmado: function(v) { pagina.salvarSeMudou("hundred_on", v, pagina.jogo.hundredOn) }
                             }
                         }
+                        // o lugar deste jogo na sua história
+                        Rotulo {
+                            objectName: "historiaDoJogo"
+                            visible: !pagina.editando && text !== ""
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: 720
+                            Layout.topMargin: 10
+                            text: pagina.jogo.story || ""
+                            font.pixelSize: 21; lineHeight: 1.25
+                            wrapMode: Text.WordWrap; elide: Text.ElideNone
+                        }
                         // Os dados, para ler
                         Fatos { visible: !pagina.editando && itens.length > 0; Layout.fillWidth: true; Layout.topMargin: 6; jogo: pagina.jogo; constantes: pagina.constantes }
                         RowLayout {

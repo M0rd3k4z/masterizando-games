@@ -7,6 +7,7 @@ import catalog
 import resumos
 import store
 
+from regras import historia
 from regras.comum import QUEUE, _days_since
 
 
@@ -94,7 +95,8 @@ class Inicio:
             "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
             "time": catalog.fmt_hours(resumos.total_seconds(rows, replays)),
             "hundredCount": len(hundred),
-            "year": year,
+            "year": year | {"frase": historia.meta_do_ano(year["finished"], year["goal"], today)},
+            "ultimo": historia.ultimo_zerado(rows, today),
             "playing": [playing_card(r) for r in playing],
             "queue": [self.card(r, queue) for r in next_up],
             "queueMax": store.QUEUE_MAX,
@@ -156,8 +158,10 @@ class Inicio:
             suggestions = [r for r in db.execute(
                 "SELECT * FROM games WHERE score IS NOT NULL ORDER BY score DESC, hundred DESC, finished_on DESC, "
                 "name COLLATE NOCASE").fetchall() if r["id"] not in taken][:8]
-            total = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
+            rows = db.execute("SELECT * FROM games").fetchall()
+            total = len(rows)
         return {
+            "story": historia.favoritos(list(current.values()), rows),
             "slots": [self.card(current[p]) | {"position": p} if p in current else {"position": p, "id": 0}
                       for p in range(1, 11)],
             "suggestions": [self.card(r) for r in suggestions],

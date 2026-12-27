@@ -5,6 +5,8 @@ import catalog
 import resumos
 import store
 
+from regras import historia
+
 
 class Diario:
     # ------------------------------------------------------------------
@@ -36,6 +38,7 @@ class Diario:
             "kinds": [{"key": k, "label": label, "count": sum(data["counts"].values()) if not k else data["counts"].get(k, 0)}
                       for k, label in resumos.KIND_FILTERS.items()],
             "hasAny": bool(data["years"]),
+            "story": historia.diario(data["entries"], data["months"], data["year"], date.today(), resumos.month_summary) if data["years"] else {},
         }
 
     def year_summary(self, year=None) -> dict:

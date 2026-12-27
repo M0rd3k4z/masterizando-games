@@ -64,3 +64,58 @@ def test_a_barra_da_biblioteca_soma_todos(novo):
         jogo(s, f"J{n}", situacao)
     r = s.stats()
     assert sum(p["jogos"] for p in r["story"]["adiante"]["partes"]) == r["total"] == 6
+
+
+def test_o_jeito_de_jogar(novo):
+    s = novo()
+    for n in range(3):
+        jogo(s, f"Curto {n}", "played", started_on="04/03/2026", finished_on="04/03/2026", playtime="1h", score="5")       # uma quarta-feira
+        jogo(s, f"Longo {n}", "played", started_on="01/03/2026", finished_on="14/03/2026", playtime="20h", score="9")      # um sábado
+    jogo(s, "Mais um", "played", started_on="04/03/2026", finished_on="04/03/2026", playtime="1h", score="5")
+    jogo(s, "Largado", "dropped", playtime="30min", drop_reason="Travava")
+    h = s.stats()["story"]
+    assert h["comecoAoFim"]["titulo"] == "Metade dos seus jogos você zerou no mesmo dia em que começou."
+    assert [x["jogos"] for x in h["comecoAoFim"]["linhas"]] == [4, 0, 3, 0] and "14 dias" in h["comecoAoFim"]["texto"]
+    assert h["duracaoNota"]["titulo"] == "As suas maiores notas vão para jogos de mais de 10 horas."
+    assert h["duracaoNota"]["texto"] == "Média 9,0 em 3 jogos, contra 5,0 nos de até 2 horas."
+    assert h["diaSemana"]["titulo"] == "Quarta-feira é o dia em que você mais zera: 4 jogos." and h["diaSemana"]["comuns"] == ["qua"]
+    assert h["abandono"]["titulo"] == "Você abandonou 1 jogo antes de completar 1 hora." and h["abandono"]["linhas"][0]["motivo"] == "Travava"
+
+
+def test_a_meta_fala_do_que_falta_e_do_ritmo():
+    from regras.historia import meta_do_ano
+    assert meta_do_ano(3, 0, date(2026, 7, 2)) == ""
+    assert meta_do_ano(34, 24, date(2026, 12, 26)) == "Meta batida: você queria zerar 24 e já zerou 34."
+    assert meta_do_ano(5, 12, date(2026, 7, 2)) == "Faltam 7 jogos para a sua meta de 12. Nesse ritmo, você fecha o ano com 10."
+    assert meta_do_ano(1, 2, date(2026, 1, 5)) == "Falta 1 jogo para a sua meta de 2."
+
+
+def test_a_historia_de_um_jogo_e_das_outras_telas(novo):
+    s = novo()
+    for n in range(6):
+        jogo(s, f"J{n}", "played", started_on=dia(30), finished_on=dia(30 - n), playtime=f"{n + 1}h", score="7", genre="Luta")
+    maior = jogo(s, "Grande", "played", started_on=dia(3), finished_on=dia(3), playtime="50h", score="10", genre="Luta")
+    fila = jogo(s, "Espera", "backlog", genre="Luta")
+    achar = lambda j: j["id"] if isinstance(j, dict) else j      # noqa: E731
+    assert s.game(achar(maior))["story"] == ("Você começou e zerou no mesmo dia. É o jogo que mais tomou o seu tempo. "
+                                             "É a maior nota que você já deu.")
+    assert s.game(achar(fila))["story"] == "Aos jogos de Luta, você costuma dar 7,4."
+    assert s.library({"status": "played"})["story"] == "7 zerados em 71 horas; o último foi há 3 dias."
+    assert s.library({"q": "Grande"})["story"] == ""
+    s.save_favorites([achar(maior)])
+    assert s.favorites()["story"] == {}
+    s.add_favorite(s.library({"q": "J0"})["games"][0]["id"])
+    h = s.favorites()["story"]
+    assert h["titulo"] == "Todos são de Luta." and "A nota média deles é 8,5, e a da biblioteca, 7,4." in h["fatos"]
+
+
+def test_a_linha_do_diario_aponta_para_o_lugar_do_mes(novo):
+    s = novo()
+    assert s.diary()["story"] == {}
+    jogo(s, "A", "played", started_on="05/02/2025", finished_on="10/04/2025")
+    jogo(s, "B", "dropped", started_on="06/04/2025", finished_on="20/04/2025")
+    d = s.diary({"year": "2025"})
+    meses = {m["nome"]: m for m in d["story"]["meses"]}
+    assert d["story"]["titulo"] == "Abril foi o mês mais movimentado de 2025." and len(meses) == 12
+    assert meses["abr"]["marcas"] == ["started", "finished", "dropped"] and meses["mar"]["indice"] == -1
+    assert d["entries"][meses["fev"]["indice"]]["name"] == "A" and d["entries"][meses["fev"]["indice"]]["month"].startswith("Fevereiro")

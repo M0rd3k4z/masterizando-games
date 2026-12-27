@@ -29,6 +29,7 @@ import library
 import resumos
 import servico
 import store
+from regras import linhas
 from regras.cronometro import clock_parts
 
 log = logging.getLogger("backlog")
@@ -198,37 +199,24 @@ class LinesProvider(QQuickImageProvider):
 
     @staticmethod
     def _wave(painter, values, width, height, lines=15):
-        # A altura é a diferença entre as semanas: quem tem um jogo de meses joga um pouco em todas, e sem descontar esse
-        # tanto a onda virava um degrau.
-        low, high = min(values), max(values)
-        levels = [(.12 if v else 0) + .88 * (v - low) / (high - low) if high > low else (.5 if high else 0) for v in values]
-        spread, step = len(values) + 6, 3 * height / 300
-
-        def smooth(place, sigma):
-            total = weight = 0
-            for i in range(int(place - 3 * sigma) - 1, int(place + 3 * sigma) + 2):
-                near = math.exp(-((place - i) / sigma) ** 2)
-                weight += near
-                total += near * levels[i] if 0 <= i < len(levels) else 0
-            return total / weight
-
-        peak = max(max(smooth(n / 2, 1.15) for n in range(2 * len(levels))), .001) if high else 1
+        # A linha de cima é o que se jogou, medida do zero, e chega à borda na semana de hoje. As de baixo são frações dela.
+        last, step = max(1, len(values) - 1), 2.0
+        peak = max((linhas.suave(values, n, linhas.SUAVE) for n in range(len(values))), default=0) or 1
         for line in range(lines):
             t = line / (lines - 1)
-            sigma = 1.15 + 1.5 * t
             path = QPainterPath()
             x = 0.0
             while x <= width + step:
-                rise = smooth(x / width * spread - 3, sigma) / peak
-                y = height * (.86 + .10 * t - .66 * rise * (1 - t) ** 1.35)
+                rise = linhas.suave(values, min(x / width, 1) * last, linhas.SUAVE + .8 * t) / peak
+                y = height * (.985 - .94 * rise * (1 - t))
                 path.moveTo(x, y) if x == 0 else path.lineTo(x, y)
                 x += step
             fade = QLinearGradient(0, 0, width, 0)
             color = QColor("#f4efe4")
-            for stop, alpha in ((0, 0), (.14, .04), (.42, 1), (1, 1)):
-                color.setAlphaF(alpha * (.95 - .80 * t))
+            for stop, alpha in ((0, .3), (.35, .8), (.7, 1), (1, 1)):
+                color.setAlphaF(alpha * (1 if line == 0 else .62 - .42 * t))
                 fade.setColorAt(stop, color)
-            painter.setPen(QPen(QBrush(fade), 1.3 * height / 300))
+            painter.setPen(QPen(QBrush(fade), 1.8 if line == 0 else 1.1))
             painter.drawPath(path)
 
     @staticmethod
@@ -236,10 +224,10 @@ class LinesProvider(QQuickImageProvider):
         side = min(width, height)
         inner = side * .27
         played = [v for n, v in enumerate(values) if v and n != today] or [0]
-        low, high = min(played), max(max(played), 1)
+        high = max(max(played), 1)
         for day, value in enumerate(values):
             angle = math.tau * day / len(values) - math.pi / 2
-            extra = max(0, min(1, (value - low) / max(1, high - low)))       # quanto passou do dia mais calmo
+            extra = max(0, min(1, value / high))
             reach = inner + side * (.03 + .19 * extra ** .55 if value else .008)
             color = QColor("#ff7a66" if day == today else "#f4efe4")
             color.setAlphaF(1 if day == today else (.9 if value else .28))

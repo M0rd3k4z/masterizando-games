@@ -34,3 +34,19 @@ def test_a_onda_e_a_roda_saem_desenhadas():
         imagem = desenho.requestImage(pedido, None, QSize(300, 200))
         assert (imagem.width(), imagem.height()) == (300, 200)
         assert any(imagem.pixelColor(x, y).alpha() for x in range(0, 300, 3) for y in range(200)), pedido
+
+
+def test_a_onda_mede_do_zero_e_diz_o_mes_e_os_jogos(novo):
+    s, hoje = novo(), date.today()
+    assert s.ritmo()["titulo"] == "" and set(s.ritmo()["alturas"]) == {0}
+    dia = lambda n: (hoje - timedelta(n)).strftime("%d/%m/%Y")      # noqa: E731
+    jogo(s, "Longo", "played", started_on=dia(111), finished_on=dia(0), playtime="112h")
+    jogo(s, "Curto", "played", started_on=dia(70), finished_on=dia(70), playtime="30h")
+    r = s.ritmo()
+    alta = r["alturas"].index(1)
+    assert r["semanas"][alta] == 370 and r["quem"][alta] == "Curto e Longo" and r["quem"][0] == "Longo"
+    calma = r["alturas"][2]
+    assert .15 < calma < .4      # a semana calma tem 7h de 37h: baixa, mas não no chão
+    assert r["estimado"] and "cerca de" in r["titulo"] and "Sem cronômetro" in r["texto"]
+    assert len(r["nomesDias"]) == len(r["dias"]) and r["nomesDias"][0] == "1 de jan"
+    assert all(0 <= m["semana"] < len(r["semanas"]) for m in r["meses"])

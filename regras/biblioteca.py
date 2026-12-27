@@ -1,9 +1,12 @@
 """A biblioteca: listas, cartões, página do jogo, filtros e busca."""
+from datetime import date
+
 import catalog
 import library
 import resumos
 import store
 
+from regras import historia
 from regras.comum import QUEUE
 
 
@@ -110,6 +113,7 @@ class Biblioteca:
             replays = store.list_replays(db, game_id)
             log = store.list_activity(db, game_id)
             sessions = store.list_sessions(db, game_id)
+            rows = db.execute("SELECT * FROM games").fetchall()
         out = self.card(row, queue)
         diff = row["difficulty"]
         idle = next((days for r, days in resumos.stalled([row])), 0)
@@ -129,6 +133,7 @@ class Biblioteca:
             "sessions": [self._session(r) for r in sessions],
             "sessionsTime": catalog.fmt_hms(sum(r["seconds"] for r in sessions)),
             "history": self._history(row, replays, log),
+            "story": historia.do_jogo(row, rows, date.today()),
             "idle": f"parado {catalog.fmt_ago(idle)}" if idle else "",
         })
         return out
@@ -147,9 +152,12 @@ class Biblioteca:
     def library(self, args: dict) -> dict:
         with self.db() as db:
             lib, queue = self._library(db, args)
+            rows = db.execute("SELECT * FROM games").fetchall()
         options = {name: [{"value": o.value, "label": o.label, "count": o.count, "selected": o.selected}
                           for o in opts] for name, opts in lib.options.items()}
+        today = date.today()
         return {
+            "story": "" if lib.filtered else historia.biblioteca(rows, lib.filters.get("status") or "", resumos.queue_numbers(rows, today), today),
             "games": [self.card(g, queue) for g in lib.games],
             "filters": lib.filters, "sort": lib.sort, "desc": lib.desc,
             "counts": {s: lib.counts.get(s, 0) for s in catalog.STATUSES},

@@ -16,38 +16,17 @@ Item {
     readonly property bool temJogo: !!jogo && !!jogo.id
     readonly property bool meu: temJogo && app.stopwatch.active && app.stopwatch.gameId === jogo.id
     readonly property bool contando: meu && app.stopwatch.running
-    readonly property var semanas: ritmo.semanas || []
-    implicitHeight: 344
+    implicitHeight: Math.max(356, textos.y + textos.implicitHeight + 24)
 
-    // ---------------- A onda: o ponto mais alto é a semana em que mais se jogou ----------------
-    Item {
+    // ---------------- A onda, à direita do jogo (em janela estreita, quem a mostra é o Início, embaixo) ----------------
+    Onda {
         id: onda
+        visible: d.width >= 1000 && temDados
+        ritmo: d.ritmo
         anchors.right: parent.right
-        anchors.rightMargin: -d.sobra
-        y: 6
-        width: Math.max(d.width * .5, (d.width + 2 * d.sobra) * .6)
-        height: 300
-        visible: d.width >= 1000        // em janela estreita ela passaria por trás do nome do jogo
-        Image {
-            anchors.fill: parent
-            source: d.semanas.length ? "image://linhas/onda/" + d.semanas.join("-") : ""
-            sourceSize: Qt.size(Math.round(width), height)
-        }
-        HoverHandler { id: sobreOnda; }
-        readonly property int semana: {
-            if (!sobreOnda.hovered || !d.semanas.length) return -1
-            var p = Math.round(sobreOnda.point.position.x / width * (d.semanas.length + 6) - 3)
-            return p >= 0 && p < d.semanas.length && sobreOnda.point.position.x > width * .16 ? p : -1
-        }
-        Rectangle { visible: onda.semana >= 0; x: (onda.semana + 3) / (d.semanas.length + 6) * onda.width; y: 34; width: 1; height: onda.height - 40; color: "#6e6960" }
-        Rotulo {
-            visible: onda.semana >= 0
-            readonly property real horas: visible ? d.semanas[onda.semana] / 10 : 0
-            x: Math.max(0, Math.min(onda.width - width - 20, (onda.semana + 3) / (d.semanas.length + 6) * onda.width - width / 2))
-            y: 8
-            text: visible ? d.ritmo.faixas[onda.semana] + ", " + (horas >= 1 ? Math.round(horas) + "h" : (horas > 0 ? "menos de 1h" : "nada")) : ""
-            font.pixelSize: 14
-        }
+        anchors.rightMargin: -Math.max(0, Math.min(d.sobra - 40, 240))
+        y: 20
+        width: d.width - 204 - d.width * .40 - 56 - anchors.rightMargin
     }
 
     Capa {
@@ -60,6 +39,7 @@ Item {
         Clique { nome: d.temJogo ? "Abrir " + d.jogo.name : ""; onClicked: Nav.openGame(d.jogo.id) }
     }
     ColumnLayout {
+        id: textos
         x: d.temJogo ? 204 : 0
         y: d.temJogo ? 34 : 96
         width: Math.min(d.width - x, d.width < 1000 ? 560 : d.width * .40)

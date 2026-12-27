@@ -111,14 +111,24 @@ Item {
                 }
             }
 
+            LinhaDoAno {
+                id: linhaDoAno
+                visible: miolo.width >= 1100 && pagina.d.entries.length > 0 && !!historia.titulo
+                anchors.right: parent.right
+                anchors.top: controles.bottom
+                anchors.topMargin: 28
+                width: 340
+                historia: pagina.d.story || ({})
+                onIr: function(indice) { lista.positionViewAtIndex(indice, ListView.Beginning) }
+            }
             ScrollView {
                 visible: pagina.d.entries.length > 0
                 anchors.top: controles.bottom
                 anchors.topMargin: 4
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.rightMargin: -14
+                anchors.right: linhaDoAno.visible ? linhaDoAno.left : parent.right
+                anchors.rightMargin: linhaDoAno.visible ? 50 : -14
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                 ListView {
                     id: lista

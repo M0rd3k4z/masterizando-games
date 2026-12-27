@@ -4,6 +4,7 @@ As frases saem dos dados, então mudam com a biblioteca (inclusive com empates, 
 dados volta vazio (`{}`), e a tela não o mostra.
 """
 from collections import Counter
+from datetime import date
 
 import catalog
 import library
@@ -299,3 +300,245 @@ def fila(jogos, numeros, balanco) -> dict:
                    "linhas": [{"nome": library.ESTIMATE_FILTERS[k][0], "jogos": faixas[k], "pct": round(faixas[k] / pico * 100, 1),
                                "destaque": faixas[k] == pico} for k in library.ESTIMATE_FILTERS if k != "none"] if medidos else []}
     return {"titulo": _espera(numeros), "texto": " ".join(texto), "saldo": saldo, "duracao": duracao}
+
+
+# --------------------------------------------------------------------------
+# O seu jeito de jogar
+# --------------------------------------------------------------------------
+DIAS = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")
+DURACOES = ((2, "Até 2h", "até 2 horas"), (5, "De 2h a 5h", "2 a 5 horas"), (10, "De 5h a 10h", "5 a 10 horas"),
+            (float("inf"), "Mais de 10h", "mais de 10 horas"))
+
+
+def _data(texto):
+    try:
+        return date.fromisoformat(texto or "")
+    except ValueError:
+        return None
+
+
+def _espera_em_dias(jogo):
+    comeco, fim = _data(jogo["started_on"]), _data(jogo["finished_on"])
+    return (fim - comeco).days + 1 if comeco and fim and fim >= comeco else 0
+
+
+def do_comeco_ao_fim(jogos) -> dict:
+    medidos = [(d, r) for r in jogos if r["status"] == "played" and (d := _espera_em_dias(r))]
+    if len(medidos) < 4:
+        return {}
+    dias = sorted(d for d, _r in medidos)
+    meio = dias[(len(dias) - 1) // 2]
+    faixas = (("No mesmo dia", 1, 1), ("Até 1 semana", 2, 7), ("Até 1 mês", 8, 31), ("Mais de 1 mês", 32, float("inf")))
+    quantos = [sum(1 for d in dias if a <= d <= b) for _nome, a, b in faixas]
+    demorado, jogo = max(medidos, key=lambda m: m[0])
+    return {"titulo": "Metade dos seus jogos você zerou no mesmo dia em que começou." if meio == 1 else
+                      f"Metade dos seus jogos você zerou em até {meio} dias.",
+            "texto": f"O mais demorado foi {jogo['name']}: {demorado} dias entre começar e terminar." if demorado > 1 else "",
+            "linhas": [{"nome": faixas[n][0], "jogos": q, "pct": round(q / max(quantos) * 100, 1),
+                        "destaque": q == max(quantos) and quantos.count(q) == 1} for n, q in enumerate(quantos)]}
+
+
+def duracao_e_nota(jogos) -> dict:
+    """A média de nota por tamanho de jogo. Só compara tamanhos com três jogos ou mais."""
+    grupos = [[] for _ in DURACOES]
+    for r in jogos:
+        if r["status"] == "played" and r["score"] and r["playtime_seconds"]:
+            grupos[next(n for n, (ate, *_x) in enumerate(DURACOES) if r["playtime_seconds"] <= ate * 3600)].append(r["score"])
+    medias = {n: sum(g) / len(g) for n, g in enumerate(grupos) if len(g) >= 3}
+    if len(medias) < 2:
+        return {}
+    alto, baixo = max(medias, key=medias.get), min(medias, key=medias.get)
+    if medias[alto] - medias[baixo] < .5:
+        titulo, texto, alto = "O tamanho do jogo quase não muda a sua nota.", "Nota média por duração.", -1
+    else:
+        titulo = f"As suas maiores notas vão para jogos de {DURACOES[alto][2]}."
+        texto = (f"Média {catalog.fmt_number(medias[alto])} em {len(grupos[alto])} jogos, contra {catalog.fmt_number(medias[baixo])} "
+                 f"nos de {DURACOES[baixo][2]}.")
+    return {"titulo": titulo, "texto": texto,
+            "linhas": [{"nome": f"{DURACOES[n][1]} ({_jogos(len(g))})", "jogos": catalog.fmt_number(medias[n]),
+                        "pct": round(medias[n] / 11 * 100, 1), "destaque": n == alto} for n, g in enumerate(grupos) if n in medias]}
+
+
+def dia_da_semana(jogos) -> dict:
+    quantos = Counter(d.weekday() for r in jogos if r["status"] == "played" and (d := _data(r["finished_on"])))
+    total = sum(quantos.values())
+    if total < 5:
+        return {}
+    tops = sorted(_maiores(quantos))
+    pico = quantos[tops[0]]
+    if len(tops) == 1:
+        titulo = f"{_maiuscula(DIAS[tops[0]])} é o dia em que você mais zera: {_jogos(pico)}."
+    elif len(tops) == 2:
+        titulo = f"{_maiuscula(DIAS[tops[0]])} e {DIAS[tops[1]]} são os dias em que você mais zera."
+    else:
+        titulo, tops = "Você zera em qualquer dia da semana.", []
+    fim = quantos[5] + quantos[6]
+    return {"titulo": titulo, "texto": f"No fim de semana, foram {fim} de {total}." if fim else "Nenhum no fim de semana.", "comuns": [catalog.WEEKDAYS_SHORT[n] for n in tops],
+            "barras": [{"value": catalog.WEEKDAYS_SHORT[n], "label": DIAS[n], "games": quantos[n], "pct": round(quantos[n] / pico * 100, 1)}
+                       for n in range(7)]}
+
+
+def abandono(jogos, cartao) -> dict:
+    largados = [r for r in jogos if r["status"] == "dropped"]
+    if not largados:
+        return {}
+    cedo = sum(1 for r in largados if 0 < (r["playtime_seconds"] or 0) < 3600)
+    zerados = sum(1 for r in jogos if r["status"] == "played")
+    if not cedo:
+        quando = ""
+    elif len(largados) == 1:
+        quando = " antes de completar 1 hora"
+    else:
+        quando = f", {cedo} deles antes de completar 1 hora" if cedo > 1 else ", um deles antes de completar 1 hora"
+    vezes = round(zerados / len(largados))
+    ordem = sorted(largados, key=lambda r: (not (r["drop_reason"] or "").strip(), -(_data(r["finished_on"]) or date.min).toordinal()))
+    return {"titulo": f"Você abandonou {_jogos(len(largados))}{quando}.",
+            "texto": f"Para cada um que largou, zerou {vezes}." if vezes >= 2 else "",
+            "linhas": [{"jogo": cartao(r), "tempo": catalog.fmt_duration(r["playtime_seconds"]),
+                        "motivo": " ".join((r["drop_reason"] or "").split())} for r in ordem[:5]]}
+
+
+# --------------------------------------------------------------------------
+# As outras telas
+# --------------------------------------------------------------------------
+def meta_do_ano(feitos, meta, hoje) -> str:
+    if not meta:
+        return ""
+    if feitos > meta:
+        return f"Meta batida: você queria zerar {meta} e já zerou {feitos}."
+    if feitos == meta:
+        return f"Meta batida: os {meta} jogos que você queria."
+    falta = meta - feitos
+    frase = f"{'Falta' if falta == 1 else 'Faltam'} {_jogos(falta)} para a sua meta de {meta}."
+    passou = hoje.timetuple().tm_yday
+    previsto = round(feitos / passou * 365)
+    if passou >= 45 and previsto > feitos:       # no começo do ano, o ritmo ainda não diz nada
+        frase += f" Nesse ritmo, você fecha o ano com {previsto}."
+    return frase
+
+
+def ultimo_zerado(jogos, hoje) -> str:
+    datas = [d for r in jogos if r["status"] == "played" and (d := _data(r["finished_on"])) and d <= hoje]
+    return f"o último foi {catalog.fmt_ago((hoje - max(datas)).days)}" if datas else ""
+
+
+def biblioteca(jogos, situacao, numeros, hoje) -> str:
+    """Uma frase para cada aba da Biblioteca."""
+    grupo = [r for r in jogos if r["status"] == situacao] if situacao else jogos
+    if not grupo:
+        return ""
+    segundos = sum(r["playtime_seconds"] or 0 for r in grupo)
+    if situacao == "played":
+        ultimo = ultimo_zerado(jogos, hoje)
+        return f"{len(grupo)} zerado{'s' if len(grupo) > 1 else ''}" + (f" em {_horas(segundos)}" if segundos else "") + (f"; {ultimo}" if ultimo else "") + "."
+    if situacao == "playing":
+        return f"{len(grupo)} em andamento" + (f", {_horas(segundos)} até agora." if segundos else ".")
+    if situacao == "dropped":
+        cedo = sum(1 for r in grupo if 0 < (r["playtime_seconds"] or 0) < 3600)
+        return f"{len(grupo)} abandonado{'s' if len(grupo) > 1 else ''}" + (f", {cedo} antes de completar 1 hora." if cedo else ".")
+    if situacao == "backlog":
+        return _espera(numeros)
+    if situacao == "wishlist":
+        muito = sum(1 for r in grupo if r["interest"] == "high")
+        return f"{_jogos(len(grupo))} na lista de desejos" + (f", {muito} que você quer muito." if muito else ".")
+    zerados, fila = sum(1 for r in jogos if r["status"] == "played"), sum(1 for r in jogos if r["status"] == "backlog")
+    if zerados and fila >= 2 * zerados:
+        return f"{_jogos(len(jogos))}. Para cada um que você zerou, {round(fila / zerados)} esperam na fila."
+    return f"{_jogos(len(jogos))}" + (f", {zerados} zerado{'s' if zerados > 1 else ''}." if zerados else ".")
+
+
+def diario(entradas, resumo_meses, ano, hoje, resumir) -> dict:
+    """O ano do Diário numa linha do tempo: uma marca por acontecimento, com o lugar de cada mês na lista."""
+    meses = []
+    ultimo = hoje.month if ano == str(hoje.year) else 12
+    for mes in range(ultimo, 0, -1):
+        chave = f"{ano}-{mes:02d}"
+        daqui = [(n, e["kind"]) for n, e in enumerate(entradas) if e["date"][:7] == chave]
+        meses.append({"nome": catalog.MONTHS_SHORT[mes - 1], "completo": _maiuscula(catalog.MONTHS[mes - 1]), "indice": daqui[0][0] if daqui else -1,
+                      "marcas": [tipo for _n, tipo in reversed(daqui)]})
+    quantos = Counter({chave: sum(m["counts"].values()) for chave, m in resumo_meses.items()})
+    if not quantos:
+        return {}
+    tops = _maiores(quantos)
+    if len(tops) == 1 and quantos[tops[0]] > 1:
+        titulo = f"{_maiuscula(catalog.MONTHS[int(tops[0][5:7]) - 1])} foi o mês mais movimentado de {ano}."
+        texto = _maiuscula(resumir(resumo_meses[tops[0]]["counts"], 0)) + "."
+    else:
+        titulo, texto = f"O seu {ano}, mês a mês.", ""
+    return {"titulo": titulo, "texto": texto, "meses": meses}
+
+
+def favoritos(escolhidos, jogos) -> dict:
+    """O que os favoritos têm em comum."""
+    if len(escolhidos) < 2:
+        return {}
+    total = len(escolhidos)
+    fatos, titulo = [], ""
+    for campo, em in (("genre", "são de"), ("console", "você jogou no")):
+        quantos = Counter(r[campo] for r in escolhidos if r[campo])
+        tops = _maiores(quantos)
+        if len(tops) == 1 and quantos[tops[0]] >= 2:
+            frase = f"{'Todos' if quantos[tops[0]] == total else f'{quantos[tops[0]]} dos {total}'} {em} {tops[0]}"
+            if not titulo:
+                titulo = frase + "."
+            else:
+                fatos.append(frase + ".")
+    notas_, todas = [r["score"] for r in escolhidos if r["score"]], [r["score"] for r in jogos if r["score"]]
+    if len(notas_) >= 2:
+        fatos.append(f"A nota média deles é {catalog.fmt_number(sum(notas_) / len(notas_))}, e a da biblioteca, "
+                     f"{catalog.fmt_number(sum(todas) / len(todas))}.")
+    segundos, tudo = sum(r["playtime_seconds"] or 0 for r in escolhidos), sum(r["playtime_seconds"] or 0 for r in jogos)
+    if segundos >= 3600:
+        fatos.append(f"Juntos, levaram {_horas(segundos)}: {round(segundos / tudo * 100)}% de todo o seu tempo de jogo.")
+    return {"titulo": titulo or "Os seus favoritos são bem diferentes entre si.", "fatos": fatos}
+
+
+def do_jogo(jogo, jogos, hoje) -> str:
+    """O lugar de um jogo na história da pessoa, em até três frases."""
+    frases, situacao = [], jogo["status"]
+    outros = [r for r in jogos if r["id"] != jogo["id"]]
+    comeco, segundos = _data(jogo["started_on"]), jogo["playtime_seconds"] or 0
+    if situacao == "played" and (dias := _espera_em_dias(jogo)):
+        frases.append("Você começou e zerou no mesmo dia." if dias == 1 else f"Do começo ao fim, foram {dias} dias.")
+    elif situacao == "playing" and comeco and comeco <= hoje:
+        frases.append(f"Você começou {catalog.fmt_ago((hoje - comeco).days)}.")
+    elif situacao == "dropped" and segundos:
+        frases.append(f"Você largou depois de {catalog.fmt_duration(segundos)}.")
+    elif situacao in ("backlog", "wishlist"):
+        dia = _data(catalog.local_day(jogo["created_at"]))
+        if dia and (hoje - dia).days >= 1:
+            onde, dias = "na fila" if situacao == "backlog" else "na lista de desejos", (hoje - dia).days
+            frases.append(f"Está {onde} {'desde ontem' if dias == 1 else catalog.fmt_ago(dias)}.")
+        do_genero = [r["score"] for r in outros if r["status"] == "played" and r["score"] and jogo["genre"] and catalog.key(r["genre"]) == catalog.key(jogo["genre"])]
+        if len(do_genero) >= 2:
+            frases.append(f"Aos jogos de {jogo['genre']}, você costuma dar {catalog.fmt_number(sum(do_genero) / len(do_genero))}.")
+    com_tempo = [r["playtime_seconds"] for r in outros if r["playtime_seconds"]]
+    if segundos and situacao in ("played", "playing") and len(com_tempo) >= 5:
+        lugar = 1 + sum(1 for s in com_tempo if s > segundos)
+        if lugar == 1:
+            frases.append("É o jogo que mais tomou o seu tempo.")
+        elif lugar <= 5:
+            frases.append(f"É o {lugar}º jogo que mais tomou o seu tempo.")
+    notas_ = [r["score"] for r in outros if r["score"]]
+    if jogo["score"] and len(notas_) >= 5:
+        media = sum(notas_) / len(notas_)
+        diferenca = jogo["score"] - media
+        if jogo["score"] > max(notas_):
+            frases.append("É a maior nota que você já deu.")
+        elif jogo["score"] < min(notas_):
+            frases.append("É a menor nota que você já deu.")
+        elif abs(diferenca) >= 1:
+            frases.append(f"A nota ficou {catalog.fmt_number(abs(diferenca))} {'acima' if diferenca > 0 else 'abaixo'} da média dos outros ({catalog.fmt_number(media)}).")
+    return " ".join(frases)
+
+
+def retrospectiva(ano, resumo, meta, anterior) -> dict:
+    feitos = len(resumo["finished"])
+    tempo = f" e somou {_horas(resumo['seconds'])} de jogo" if resumo["seconds"] else ""
+    titulo = f"Em {ano}, você zerou {_jogos(feitos)}{tempo}." if feitos else f"Em {ano}, você ainda não zerou nenhum jogo."
+    partes = []
+    if anterior and feitos:
+        partes.append(f"{abs(feitos - anterior)} a {'mais' if feitos > anterior else 'menos'} que em {int(ano) - 1}." if feitos != anterior else f"O mesmo que em {int(ano) - 1}.")
+    if meta:
+        partes.append(f"Meta de {meta} batida." if feitos >= meta else f"A meta era {meta}.")
+    return {"titulo": titulo, "texto": " ".join(partes)}

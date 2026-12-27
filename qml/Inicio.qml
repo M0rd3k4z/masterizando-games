@@ -75,6 +75,12 @@ Item {
                     onMudarMeta: meta.abrir(pagina.h.year.goal)
                 }
             }
+            Onda {
+                visible: temDados && coluna.width < 1000 && pagina.h.hasData && pagina.mostra("playing")
+                Layout.fillWidth: true
+                implicitHeight: 280
+                ritmo: pagina.ritmo
+            }
             MetaAno {
                 visible: pagina.h.hasData && pagina.mostra("year") && pagina.mostra("playing") && !pagina.anoAoLado
                 Layout.fillWidth: true
@@ -564,6 +570,7 @@ Item {
                         Secao {
                             Layout.fillWidth: true
                             titulo: "Últimos zerados"
+                            detalhe: pagina.h.ultimo || ""
                             acao: "Ver todos"
                             onAcionado: Nav.openLibrary({ status: "played", sort: "finished" })
                         }

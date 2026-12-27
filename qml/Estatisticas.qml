@@ -59,7 +59,7 @@ Item {
             Abas {
                 Layout.fillWidth: true
                 atual: pagina.aba
-                lista: [{ key: "geral", label: "Visão geral" }, { key: "generos", label: "Gêneros" },
+                lista: [{ key: "geral", label: "Visão geral" }, { key: "jeito", label: "Seu jeito" }, { key: "generos", label: "Gêneros" },
                         { key: "consoles", label: "Consoles e anos" }, { key: "fila", label: "Fila" }]
                 onEscolhida: function(k) { pagina.aba = k }
             }
@@ -187,6 +187,52 @@ Item {
                                 }
                                 Clique { enabled: fato.modelData.id > 0; raio: 4; nome: "Abrir " + fato.modelData.v; onClicked: Nav.openGame(fato.modelData.id) }
                             }
+                        }
+                    }
+                }
+            }
+
+            // ---------------- Seu jeito: hábitos que os dados mostram ----------------
+            ColumnLayout {
+                visible: pagina.aba === "jeito"
+                Layout.fillWidth: true
+                Layout.topMargin: 20
+                spacing: 52
+                Rotulo {
+                    visible: !["comecoAoFim", "duracaoNota", "diaSemana", "abandono"].some(function(n) { return pagina.trecho(n).titulo !== "" })
+                    fraco: true; text: "O seu jeito de jogar aparece aqui depois de alguns jogos zerados, com datas, tempo e nota."
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: pagina.trecho("duracaoNota").titulo; texto: pagina.trecho("duracaoNota").texto
+                    BarrasSimples { Layout.fillWidth: true; linhas: pagina.trecho("duracaoNota").linhas }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: pagina.trecho("comecoAoFim").titulo; texto: pagina.trecho("comecoAoFim").texto
+                    BarrasSimples { Layout.fillWidth: true; linhas: pagina.trecho("comecoAoFim").linhas }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: pagina.trecho("diaSemana").titulo; texto: pagina.trecho("diaSemana").texto
+                    Histograma { Layout.fillWidth: true; Layout.maximumWidth: 720; Layout.alignment: Qt.AlignLeft; Layout.preferredHeight: 210; barras: pagina.trecho("diaSemana").barras || []; comuns: pagina.trecho("diaSemana").comuns }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: pagina.trecho("abandono").titulo; texto: pagina.trecho("abandono").texto
+                    Repeater {
+                        model: pagina.trecho("abandono").linhas
+                        Item {
+                            id: largado
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(66, motivo.implicitHeight + 34)
+                            Capa { width: 42; height: 60; raio: 3; url: largado.modelData.jogo.cover; nome: ""; corBase: Tema.surface3 }
+                            Rotulo { x: 62; width: parent.width - 62 - 110; text: largado.modelData.jogo.name; font.pixelSize: 16; color: areaLargado.containsMouse ? Tema.text : Tema.text2 }
+                            Rotulo { anchors.right: parent.right; text: largado.modelData.tempo; fraco: true; font.pixelSize: 15 }
+                            Rotulo { id: motivo; visible: text !== ""; x: 62; y: 26; width: parent.width - 62 - 110; text: largado.modelData.motivo ? "“" + largado.modelData.motivo + "”" : ""
+                                     fraco: true; font.pixelSize: 15; lineHeight: 1.2; wrapMode: Text.WordWrap; maximumLineCount: 2 }
+                            Clique { id: areaLargado; raio: 4; folga: 0; nome: "Abrir " + largado.modelData.jogo.name; onClicked: Nav.openGame(largado.modelData.jogo.id) }
                         }
                     }
                 }

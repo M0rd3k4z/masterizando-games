@@ -145,13 +145,14 @@ Item {
                 Layout.fillWidth: true
                 spacing: 10
                 ColumnLayout {
-                    spacing: 0
+                    spacing: 6
                     Rotulo { text: "Biblioteca"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
                     Rotulo {
-                        visible: false
+                        objectName: "fraseBiblioteca"
                         fraco: true
-                        // "34 de 52 jogos" sempre que a aba ou um filtro esconde parte da biblioteca
-                        text: (dados.games.length !== dados.total ? dados.games.length + " de " : "")
+                        font.pixelSize: 17
+                        // sem filtro, a frase da aba; com filtro, "34 de 52 jogos"
+                        text: pagina.dados.story || (dados.games.length !== dados.total ? dados.games.length + " de " : "")
                               + dados.total + (dados.total === 1 ? " jogo" : " jogos")
                     }
                 }

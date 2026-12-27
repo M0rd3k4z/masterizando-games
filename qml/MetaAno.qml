@@ -72,6 +72,7 @@ Item {
         visible: !m.painel
         width: parent.width
         spacing: 8
+        Rotulo { visible: !!m.ano.frase; Layout.fillWidth: true; text: m.ano.frase || ""; font.pixelSize: 21; wrapMode: Text.WordWrap; elide: Text.ElideNone }
         GridLayout {
             Layout.fillWidth: true
             columns: 4
@@ -81,9 +82,12 @@ Item {
             Item {
                 id: trilha
                 visible: m.ano.goal > 0
-                Layout.row: 0; Layout.column: 1; Layout.fillWidth: true; Layout.preferredHeight: 34
+                Layout.row: 0; Layout.column: 1; Layout.fillWidth: true; Layout.preferredHeight: trilha.passou ? 48 : 34
+                readonly property bool passou: pontos > 1 && m.ano.finished > m.ano.goal
+                Rectangle { visible: trilha.passou; x: 14 + (m.ano.goal - 1) * trilha.passo; y: 24; width: 1; height: 8; color: Tema.muted }
+                Rotulo { visible: trilha.passou; x: Math.min(parent.width - width, 14 + (m.ano.goal - 1) * trilha.passo - width / 2); y: 32; text: "meta"; fraco: true; font.pixelSize: 13 }
                 Rectangle { y: 16; x: 14; width: parent.width - 28; height: 1; color: "#45423d" }
-                readonly property int pontos: m.ano.goal > 40 ? 0 : m.ano.goal
+                readonly property int pontos: Math.max(m.ano.goal, m.ano.finished) > 60 ? 0 : Math.max(m.ano.goal, m.ano.finished)
                 readonly property real passo: pontos > 1 ? (width - 28) / (pontos - 1) : 0
                 Rectangle { y: 16; x: 14; height: 2; color: Tema.accent
                             width: trilha.pontos > 1 ? trilha.passo * Math.max(0, Math.min(trilha.pontos, m.ano.finished) - 1) : (trilha.width - 28) * Math.min(100, m.ano.goalPct) / 100 }

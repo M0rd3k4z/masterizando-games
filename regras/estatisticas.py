@@ -67,6 +67,7 @@ class Estatisticas:
         prev = str(int(year) - 1)
         with self.db() as db:
             rows, replays, _activity, _queue = self._everything(db)
+            goal = self.goal(int(year), db)
         played = [r for r in rows if r["status"] == "played"]
         done = [r for r in played if (r["finished_on"] or "")[:4] == year]
         done_prev = sum(1 for r in played if (r["finished_on"] or "")[:4] == prev)
@@ -115,6 +116,8 @@ class Estatisticas:
             "year": year,
             "prevYear": prev,
             "hasData": bool(done or started or year_replays or summary["dropped"] or hundred),
+            "story": historia.retrospectiva(year, summary, goal, done_prev),
+            "dropped": len(summary["dropped"]),
             "firstYear": bool(done) and not any(y < year for y in resumos.summary_years(rows, replays)),
             "finished": len(done),
             "finishedPrev": done_prev,
@@ -208,6 +211,10 @@ class Estatisticas:
             "anos": historia.anos(self._groups(played, lambda r: (r["finished_on"] or "")[:4])),
             "dificuldade": historia.dificuldade(rows),
             "fila": historia.fila(rows, numbers, balance),
+            "comecoAoFim": historia.do_comeco_ao_fim(rows),
+            "duracaoNota": historia.duracao_e_nota(rows),
+            "diaSemana": historia.dia_da_semana(rows),
+            "abandono": historia.abandono(rows, self.card),
         }
 
         def highlight(row, extra):

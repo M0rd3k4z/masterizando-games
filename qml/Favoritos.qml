@@ -7,6 +7,7 @@ Item {
     id: pagina
     property var vagas: []            // 10 lugares: um jogo ou { position, id: 0 }
     property var sugestoes: []
+    property var historia: ({})       // o que os favoritos têm em comum
     property int quantos: 0
     property int vagaEscolhida: 0     // lugar (0 a 9) que vai receber o jogo escolhido na janela
     readonly property bool larga: coluna.width >= 1100
@@ -17,6 +18,7 @@ Item {
         vagas = f.slots
         sugestoes = f.suggestions
         quantos = f.count
+        historia = f.story || ({})
     }
     function ids() { return vagas.map(function(v) { return v.id || 0 }) }
     function gravar(novos) {
@@ -208,6 +210,19 @@ Item {
                     }
                 }
 
+                ColumnLayout {
+                    visible: !pagina.detalhes && !!pagina.historia.titulo
+                    Layout.preferredWidth: pagina.larga ? 340 : -1
+                    Layout.maximumWidth: pagina.larga ? 340 : 760
+                    Layout.fillWidth: !pagina.larga
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 16
+                    Rotulo { objectName: "fraseFavoritos"; Layout.fillWidth: true; text: pagina.historia.titulo || ""; font.pixelSize: 26; lineHeight: 1.12; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                    Repeater {
+                        model: pagina.historia.fatos || []
+                        Rotulo { required property string modelData; Layout.fillWidth: true; text: modelData; color: Tema.text2; font.pixelSize: 16; lineHeight: 1.25; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                    }
+                }
                 Painel {
                     visible: pagina.detalhes
                     Layout.preferredWidth: pagina.larga ? 310 : -1

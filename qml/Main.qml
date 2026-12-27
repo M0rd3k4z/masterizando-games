@@ -336,21 +336,6 @@ ApplicationWindow {
         anchors.fill: parent
         asynchronous: false
         focus: true
-        // As linhas só aparecem onde sobra espaço: nunca atrás de texto. Por isso as Estatísticas, a página do jogo,
-        // os Ajustes e a de adicionar não têm, e as outras ficam sem elas quando a janela é estreita.
-        Image {
-            parent: carregador.parent
-            z: -1
-            anchors.fill: parent
-            readonly property var tela: carregador.item
-            readonly property bool cabe: janela.width >= 1280 && !!tela && tela.detalhes !== true
-            visible: cabe && (Nav.page === "diary" || Nav.page === "favorites" || (Nav.page === "library" && !!tela.dados && !!tela.dados.games && tela.dados.games.length <= 12))
-            source: visible ? "../recursos/caras/linhas-" + Nav.page + ".png" : ""
-            fillMode: Nav.page === "favorites" ? Image.PreserveAspectFit : Image.Stretch      // as linhas esticam com a janela; os círculos, não
-            horizontalAlignment: Image.AlignRight
-            verticalAlignment: Image.AlignBottom
-            mipmap: true
-        }
         Image {      // a cidade ao fundo do futurista
             parent: carregador.parent
             z: -1
