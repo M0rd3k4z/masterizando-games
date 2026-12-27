@@ -27,13 +27,13 @@ Item {
         y: 6
         width: Math.max(d.width * .5, (d.width + 2 * d.sobra) * .6)
         height: 300
-        opacity: d.width < 1000 ? .25 : 1
+        visible: d.width >= 1000        // em janela estreita ela passaria por trás do nome do jogo
         Image {
             anchors.fill: parent
             source: d.semanas.length ? "image://linhas/onda/" + d.semanas.join("-") : ""
             sourceSize: Qt.size(Math.round(width), height)
         }
-        HoverHandler { id: sobreOnda; enabled: d.width >= 1000 }
+        HoverHandler { id: sobreOnda; }
         readonly property int semana: {
             if (!sobreOnda.hovered || !d.semanas.length) return -1
             var p = Math.round(sobreOnda.point.position.x / width * (d.semanas.length + 6) - 3)
@@ -81,9 +81,10 @@ Item {
             visible: d.temJogo
             text: d.meu ? app.stopwatchText : (d.temJogo && d.jogo.playtime ? d.jogo.playtime : "0h")
             color: d.contando ? Tema.agora : Tema.text
-            font.family: "Jersey 10"
-            font.pixelSize: 76
-            lineHeight: .82
+            font.family: Tema.fonte
+            font.weight: Tema.fino
+            font.features: ({ "tnum": 1 })
+            font.pixelSize: 60
         }
         Rectangle {
             visible: d.temJogo && d.jogo.progress >= 0

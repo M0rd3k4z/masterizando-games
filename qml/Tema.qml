@@ -42,6 +42,7 @@ QtObject {
     readonly property color principal: retro ? "#f4efe4" : "#fcee0a"      // o botão mais importante da tela
     readonly property color principalInk: retro ? "#000000" : "#0b0a0d"
     readonly property color dado: retro ? "#f4efe4" : "#3df2e4"           // números e barras de progresso
+    readonly property color contexto: "#7d776c"      // num gráfico, o que só acompanha o que está em destaque
     readonly property color danger: retro ? "#e5677a" : "#ff5c75"
     readonly property color dangerSoft: alfa(danger, .14)
     readonly property color ok: retro ? "#f4efe4" : "#3df2e4"

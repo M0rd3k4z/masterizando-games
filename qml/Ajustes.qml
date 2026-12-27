@@ -410,7 +410,7 @@ Item {
                         spacing: 16
                         Repeater {
                             model: [{ key: "retro", label: "Blackart", texto: "", icon: "gamepad-2",
-                                      bg: "#000000", caixa: "#2b2926", tx: "#ffeed6", um: "#f4efe4", dois: "#ff7a66", fonte: "Jersey 10", tamanho: 44 }]
+                                      bg: "#000000", caixa: "#2b2926", tx: "#ffeed6", um: "#f4efe4", dois: "#ff7a66", fonte: "Adwaita Sans", tamanho: 26 }]
                             Caixa {
                                 id: opcaoCara
                                 required property var modelData
@@ -793,7 +793,7 @@ Item {
                         elide: Text.ElideNone
                         fraco: true
                         font.pixelSize: Tema.px(13)
-                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fontes Jersey 10, Rajdhani e Oxanium (licença SIL OFL), "
+                        text: "Feito com Python e Qt (PySide6, licença LGPL-3.0, sem modificações). Fontes Adwaita Sans, Jersey 10, Rajdhani e Oxanium (licença SIL OFL), "
                               + "ícones Lucide (licença ISC) e openpyxl (licença MIT). Os textos dessas licenças vêm dentro do aplicativo."
                     }
                 }

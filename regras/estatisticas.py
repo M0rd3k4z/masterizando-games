@@ -7,6 +7,7 @@ import library
 import resumos
 import store
 
+from regras import historia
 from regras.comum import _days_since
 
 
@@ -151,6 +152,7 @@ class Estatisticas:
         with self.db() as db:
             rows, replays, activity, queue = self._everything(db)
             journey_start = store.get_setting(db, "journey_start")
+            goal = self.goal(today.year, db)
         by_status = defaultdict(list)
         for row in rows:
             by_status[row["status"]].append(row)
@@ -193,11 +195,27 @@ class Estatisticas:
         def fav(entries):
             return [{"label": e["label"], "games": e["games"], "avg": catalog.fmt_number(e["avg"])} for e in entries]
 
+        total_seconds = seconds(rows) + replay_seconds
+        by_volume, by_console = self._by_volume(genres), self._by_volume(self._groups(played, lambda r: r["console"]))
+        story = {
+            "abertura": historia.abertura(rows, total_seconds, year, goal),
+            "meses": historia.meses(rows, today, self.card),
+            "tempo": historia.tempo(rows, replays, self.card),
+            "notas": historia.notas(rows, self.card),
+            "adiante": historia.adiante(rows, numbers),
+            "generos": historia.generos(by_volume),
+            "consoles": historia.consoles(by_console),
+            "anos": historia.anos(self._groups(played, lambda r: (r["finished_on"] or "")[:4])),
+            "dificuldade": historia.dificuldade(rows),
+            "fila": historia.fila(rows, numbers, balance),
+        }
+
         def highlight(row, extra):
             return {"id": row["id"], "name": row["name"], "extra": extra} if row is not None else None
 
         return {
             "hasData": bool(rows),
+            "story": story,
             "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
             "total": len(rows),
             "avg": catalog.fmt_number(avg) if avg else "",

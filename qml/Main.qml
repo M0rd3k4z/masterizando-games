@@ -11,7 +11,7 @@ ApplicationWindow {
     minimumWidth: Math.max(760, Math.min(980, Screen.desktopAvailableWidth))
     minimumHeight: Math.max(480, Math.min(620, Screen.desktopAvailableHeight - 36))
     visible: false
-    title: "Masterizando Games BLACKART"
+    title: "BLACKART — Masterizando Games"
     color: Tema.bg
     font.family: Tema.fonte
     font.pixelSize: Tema.tTexto
@@ -231,12 +231,12 @@ ApplicationWindow {
                     objectName: "nomeDoApp"
                     anchors.verticalCenter: parent.verticalCenter
                     x: 2
-                    text: janela.estreita ? "MG" : "MASTERIZANDO\nGAMES"
-                    lineHeight: Tema.retro ? .72 : .92
+                    text: janela.estreita ? "MG" : "Masterizando\nGames"
+                    lineHeight: Tema.retro ? .95 : .92
                     elide: Text.ElideNone
-                    color: Tema.text; font.family: "Jersey 10"
-                    font.pixelSize: janela.estreita ? (Tema.retro ? 34 : 18) : (Tema.retro ? 27 : 17)
-                    font.weight: Tema.peso(Font.ExtraBold)
+                    color: Tema.text; font.family: Tema.fonte
+                    font.pixelSize: janela.estreita ? (Tema.retro ? 22 : 18) : (Tema.retro ? 18 : 17)
+                    font.weight: Font.DemiBold
                 }
                 Clique { nome: "Início"; activeFocusOnTab: false; onClicked: Nav.go("home", {}) }
             }
@@ -336,23 +336,20 @@ ApplicationWindow {
         anchors.fill: parent
         asynchronous: false
         focus: true
-        Image {      // uma forma de linhas para cada tela
+        // As linhas só aparecem onde sobra espaço: nunca atrás de texto. Por isso as Estatísticas, a página do jogo,
+        // os Ajustes e a de adicionar não têm, e as outras ficam sem elas quando a janela é estreita.
+        Image {
             parent: carregador.parent
             z: -1
             anchors.fill: parent
-            readonly property var formas: ({ library: "library", add: "library", game: "game", diary: "diary", stats: "stats", favorites: "favorites", settings: "settings" })
-            visible: Nav.page in formas
-            source: visible ? "../recursos/caras/linhas-" + formas[Nav.page] + ".png" : ""
-            // as linhas esticam com a janela; círculos e rodas, não
-            fillMode: ["library", "add", "diary", "stats"].indexOf(Nav.page) >= 0 ? Image.Stretch : Image.PreserveAspectFit
+            readonly property var tela: carregador.item
+            readonly property bool cabe: janela.width >= 1280 && !!tela && tela.detalhes !== true
+            visible: cabe && (Nav.page === "diary" || Nav.page === "favorites" || (Nav.page === "library" && !!tela.dados && !!tela.dados.games && tela.dados.games.length <= 12))
+            source: visible ? "../recursos/caras/linhas-" + Nav.page + ".png" : ""
+            fillMode: Nav.page === "favorites" ? Image.PreserveAspectFit : Image.Stretch      // as linhas esticam com a janela; os círculos, não
             horizontalAlignment: Image.AlignRight
             verticalAlignment: Image.AlignBottom
             mipmap: true
-            // onde há texto por cima, as linhas ficam bem fracas
-            readonly property var tela: carregador.item
-            readonly property bool cheia: Nav.page === "add" || (!!tela && (tela.editando === true || tela.detalhes === true || (tela.aba !== undefined && ["dados", "app", "generos", "consoles", "fila"].indexOf(tela.aba) >= 0)))
-            readonly property bool coberta: Nav.page === "library" && !!tela && !!tela.dados && !!tela.dados.games && tela.dados.games.length > 12
-            opacity: coberta ? 0 : cheia ? .16 : (janela.width < 1150 || janela.height < 720 ? .3 : 1)
         }
         Image {      // a cidade ao fundo do futurista
             parent: carregador.parent

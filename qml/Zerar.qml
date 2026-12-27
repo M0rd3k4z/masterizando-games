@@ -122,8 +122,9 @@ Popup {
                             Text {
                                 anchors.centerIn: parent
                                 text: casa.modelData.value
-                                font.family: "Jersey 10"
-                                font.pixelSize: casa.escolhida || areaNota.containsMouse ? 46 : 32
+                                font.family: Tema.fonte
+                                font.weight: Tema.fino
+                                font.pixelSize: casa.escolhida || areaNota.containsMouse ? 38 : 24
                                 Behavior on font.pixelSize { NumberAnimation { duration: 120 } }
                                 color: casa.escolhida || areaNota.containsMouse ? Tema.text : (fimDeJogo.mostrada > casa.modelData.value ? Tema.muted : Tema.apagado)
                             }

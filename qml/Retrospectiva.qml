@@ -125,7 +125,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             spacing: 2
-                            Rotulo { text: modelData.big; font.pixelSize: 76; font.family: "Jersey 10"; lineHeight: .8 }
+                            Rotulo { text: modelData.big; font.pixelSize: 56; font.weight: Tema.fino }
                             Rotulo { text: modelData.label; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold) }
                             Item { Layout.fillHeight: true }
                             Rotulo { text: modelData.sub; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true; wrapMode: Text.WordWrap }

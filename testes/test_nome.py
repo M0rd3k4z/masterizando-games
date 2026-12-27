@@ -100,7 +100,7 @@ def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
     j.pedir("tamanho", {"w": largura, "h": 700})
     j.esperar(200)
     nome = next(i for i in j.itens() if i.objectName() == "nomeDoApp")
-    assert nome.property("text") == "MASTERIZANDO\nGAMES" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+    assert nome.property("text") == "Masterizando\nGames" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
 
 
 @pytest.mark.telas

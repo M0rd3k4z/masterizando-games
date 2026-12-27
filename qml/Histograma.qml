@@ -5,6 +5,7 @@ Item {
     id: h
     property var barras: []          // [{value, label, color, games, pct}]
     property int folga: 4
+    property var comuns: []         // as notas de que a frase fala: ficam acesas, e as outras apagam um pouco
     implicitHeight: 128
     Row {
         anchors.fill: parent
@@ -26,17 +27,17 @@ Item {
                     text: col.modelData.games
                     color: Tema.text2
                     font.family: Tema.fonte
-                    font.pixelSize: Tema.px(11)
+                    font.pixelSize: 15
                     font.weight: Tema.peso(Font.Bold)
                 }
                 Rectangle {
                     id: barra
                     anchors.bottom: rotulo.top
                     anchors.bottomMargin: 5
-                    width: 6; anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(22, col.width * .62); anchors.horizontalCenter: parent.horizontalCenter
                     height: col.modelData.games > 0 ? Math.max(4, col.alturaMax * col.modelData.pct / 100) : 3
-                    radius: 3
-                    color: col.modelData.games > 0 ? Tema.text : Tema.surface3
+                    topLeftRadius: 4; topRightRadius: 4
+                    color: col.modelData.games === 0 ? Tema.surface3 : (h.comuns.length === 0 || h.comuns.indexOf(col.modelData.value) >= 0 || sobre.hovered ? Tema.text : Tema.contexto)
                     opacity: sobre.hovered ? 1 : .92
                 }
                 Text {
@@ -46,7 +47,7 @@ Item {
                     text: col.modelData.value
                     color: col.modelData.games > 0 ? Tema.text2 : Tema.faint
                     font.family: Tema.fonte
-                    font.pixelSize: Tema.px(12)
+                    font.pixelSize: 15
                     font.weight: col.modelData.value === 11 ? Tema.peso(Font.Bold) : Tema.peso(Font.Normal)
                 }
                 Loader {
