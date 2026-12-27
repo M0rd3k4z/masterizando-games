@@ -67,6 +67,7 @@ class Acervo(val pasta: File, val abre: AbreBanco) : AutoCloseable {
         try { Dados.copiaDoDia(banco, abre, arquivo, copias) } catch (e: Exception) { problemaNaCopiaDoDia = true }
         Dados.podarCopias(copias)
         apagarCapas(banco.junto { Dados.esvaziarLixeira(banco) })
+        Ritmo.abrirOAno(banco)
         cronometro = Cronometro(this)
         seguranca = Copias(this)
         cronometro.abrir(continuar = true)
@@ -87,10 +88,13 @@ class Acervo(val pasta: File, val abre: AbreBanco) : AutoCloseable {
 
     // ---------- Ler ----------
     fun tudo(): Tudo {
+        Ritmo.abrirOAno(banco)      // também com o aplicativo aberto na virada
         val fila = Dados.fila(banco).withIndex().associate { it.value to it.index + 1 }
         val linhas = banco.ler("SELECT * FROM games")
         return Tudo(linhas.map { jogo(it, fila[it.id] ?: 0) }, Dados.rejogadas(banco).map(::rejogada), Dados.jogatinas(banco).map(::jogatina),
-            Dados.registro(banco).map(::registro), listas(linhas), banco.ler("SELECT position, game_id FROM top10 ORDER BY position").associate { it.numero("position")!!.toInt() to it.numero("game_id")!! })
+            Dados.registro(banco).map(::registro), listas(linhas), banco.ler("SELECT position, game_id FROM top10 ORDER BY position").associate { it.numero("position")!!.toInt() to it.numero("game_id")!! },
+            Ritmo.viradas(banco), banco.ler("SELECT key, value FROM settings WHERE key LIKE 'goal_%'").mapNotNull { l -> l.texto("key").removePrefix("goal_").toIntOrNull()?.let { it to maxOf(0, l.texto("value").toIntOrNull() ?: 0) } }.toMap(),
+            ajuste("journey_start")?.ifEmpty { null }).also { it.porDia }      // a conta dos dias fica pronta aqui, fora da linha que desenha a tela
     }
 
     /** As listas salvas mais os valores que já estão em uso. */

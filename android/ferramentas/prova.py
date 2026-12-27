@@ -113,6 +113,52 @@ def leituras(s):
     return out
 
 
+def num(x):
+    """As cartas de jogo viram só o número dele."""
+    return x["id"] if isinstance(x, dict) and "cover" in x else x
+
+
+def historias(s):
+    """Cada frase das telas, e os números que a sustentam."""
+    tt = lambda h: [h.get("titulo", ""), h.get("texto", "")] if h else None  # noqa: E731
+    out = {"anos": [], "ritmo": [], "retro": [], "biblioteca": [], "jogos": []}
+    for ano in ("2024", "2025", str(HOJE.year)):
+        r = s.stats(ano)
+        h = r["story"]
+        barras = lambda n: [*tt(h[n]), [[x["nome"], str(x["jogos"]), x["destaque"]] for x in h[n]["linhas"]]] if h[n] else None  # noqa: E731
+        tabela = lambda n: [*tt(h[n]), [[x["nome"], x["jogos"], x["tempo"], x["topJogos"], x["topTempo"], x["media"]] for x in h[n]["linhas"]]] if h[n] else None  # noqa: E731
+        fila = h["fila"]
+        out["anos"].append({
+            "ano": ano, "anos": r["anos"], "abertura": tt(h["abertura"]),
+            "passagem": [*tt(h["passagem"]), [[x["id"], x["antes"]] for x in h["passagem"]["jogos"]]] if h["passagem"] else None,
+            "meses": [*tt(h["meses"]), h["meses"]["pico"], [[m["top"], [x["id"] for x in m["jogos"]]] for m in h["meses"]["meses"]]] if h["meses"] else None,
+            "tempo": [*tt(h["tempo"]), [[x["nome"], x["tempo"], x["destaque"]] for x in h["tempo"]["linhas"]]] if h["tempo"] else None,
+            "notas": [*tt(h["notas"]), h["notas"]["comuns"], [num(x) for x in h["notas"]["melhores"]]] if h["notas"] else None,
+            "adiante": [*tt(h["adiante"]), [[x["nome"], str(x["jogos"])] for x in h["adiante"]["partes"]]] if h["adiante"] else None,
+            "generos": tabela("generos"), "consoles": tabela("consoles"), "dificuldade": barras("dificuldade"), "comecoAoFim": barras("comecoAoFim"), "duracaoNota": barras("duracaoNota"),
+            "diaSemana": [*tt(h["diaSemana"]), [[x["value"], str(x["games"]), x["value"] in h["diaSemana"]["comuns"]] for x in h["diaSemana"]["barras"]]] if h["diaSemana"] else None,
+            "abandono": [*tt(h["abandono"]), [[x["jogo"]["id"], x["tempo"], x["motivo"]] for x in h["abandono"]["linhas"]]] if h["abandono"] else None,
+            "fila": tt(fila), "saldo": tt(fila["saldo"]), "duracao": [*tt(fila["duracao"]), [[x["nome"], str(x["jogos"]), x["destaque"]] for x in fila["duracao"]["linhas"]]] if fila["duracao"] else None})
+        w = s.ritmo(ano)
+        out["ritmo"].append({k: w[k] for k in ("titulo", "texto", "semanas", "faixas", "quem", "todas", "dias", "hoje", "estimado")})
+        out["retro"].append(tt(s.retrospective(ano)["story"]))
+        out["biblioteca"].append([ano, [[g["id"] for g in s.library({"ano": ano, "status": x})["games"]] for x in ("", "played", "dropped", "playing")], s.library({"ano": ano})["anos"]])
+    p = h["perpetuas"]
+    out["perpetuas"] = [*tt(p), [[g["nome"], [[m["nome"], m["valor"], m["texto"], [[x["nome"], [j["id"] for j in x["jogos"]]] for x in m["partes"]]] for m in g["recordes"]]] for g in p["grupos"]]] if p else None
+    out["tabelaDosAnos"] = tabela("anos")
+    out["frases"] = [s.library({"status": x})["story"] for x in ("", *c.STATUSES)]
+    c_ = s.home()
+    f = s.favorites()["story"]
+    out["inicio"] = [c_["year"]["frase"], c_["ultimo"], [f.get("titulo", ""), f.get("fatos", [])] if f else None]
+    for ano, tipo in (("", ""), ("2025", ""), ("2025", "finished")):
+        d = s.diary({"year": ano, "kind": tipo, "esteAno": True})
+        h = d["story"]
+        out.setdefault("diario", []).append([ano, tipo, d["year"], d["years"], [*tt(h), [[m["nome"], m["completo"], m["indice"], m["marcas"]] for m in h["meses"]]] if h else None])
+    with s.db() as db:
+        out["jogos"] = [[r[0], s.game(r[0])["story"]] for r in db.execute("SELECT id FROM games")]
+    return out
+
+
 def textos():
     amostras = PEDACOS + [nome() for _ in range(150)] + ["Hack & Slash", "beat 'em up", "3º pessoa", "É 1ª\u00a0Vez", "a\u0301b", "Ⅶ ll", "!!!", "...", "Ǆ", "ǅ", "ꞵ", "ﬀ"]
     tempos, datas = [], []
@@ -145,6 +191,11 @@ for _ in range(90):
             db.commit()
     except ValueError:
         pass
+with s.db() as db:      # duas passagens de ano, com o tempo que cada jogo tinha no dia 1º
+    for ano in (HOJE.year - 1, HOJE.year):
+        foto = {str(i): R.randint(0, t or 0) for i, t in db.execute("SELECT id, playtime_seconds FROM games").fetchall() if R.random() < .5}
+        store.set_setting(db, f"virada_{ano}", json.dumps(foto))
+    db.commit()
 shutil.copy(s.db_path, PASTA / "inicio.db")
 acoes, desfazer, lixos = [], [], []
 
@@ -264,6 +315,7 @@ for n in range(700):
         acoes[-1]["estado"] = estado(s)
     if n % 100 == 99:
         acoes[-1]["leituras"] = leituras(s)
+        acoes[-1]["historias"] = historias(s)
 # ---------- Planilhas ----------
 def outra_biblioteca():
     """Uma planilha exportada pelo computador, com jogos que em parte são os mesmos."""

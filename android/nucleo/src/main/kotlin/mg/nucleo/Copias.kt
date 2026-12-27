@@ -182,6 +182,7 @@ Para voltar esta cópia: abra o Masterizando Games, vá em Ajustes > Seus dados 
             if (tinha) anterior = File(a.copias, "$ANTES_DE_RESTAURAR${a.carimbo()}.zip").also { fazer(it, lembrar = false) }
             val (vieram, faltam) = trocar(banco, capas)
             a.cronometro.abrir()
+            Ritmo.abrirOAno(a.banco)
             Dados.podarCopias(a.copias)
             return Restaurada("Cópia restaurada: ${plural(jogos, "jogo", "jogos")} e ${plural(vieram, "capa", "capas")}." +
                 if (faltam > 0) " ${plural(faltam, "capa não veio", "capas não vieram")} junto." else "", anterior?.name.orEmpty(), jogos)
@@ -255,6 +256,7 @@ Para voltar esta cópia: abra o Masterizando Games, vá em Ajustes > Seus dados 
             a.abre.abrir(vazio).use { b -> Dados.preparar(b); b.junto { for (l in aparencia) Dados.guardarAjuste(b, l.texto("key"), l["value"]) } }
             trocar(vazio, null)
             a.cronometro.abrir()
+            Ritmo.abrirOAno(a.banco)
             for (c in capas) File(a.capas, c).delete()
             Dados.podarCopias(a.copias)
             return Limpeza(jogos, copia.name)

@@ -1,7 +1,7 @@
 // Gerado por android/ferramentas/gerar_listas.py a partir do código do computador. Não edite à mão.
 package mg.nucleo
 
-const val VERSAO = "1.7"
+const val VERSAO = "2.0"
 const val VERSAO_DOS_DADOS = 7
 const val MAXIMO_NA_FILA = 5
 const val DIAS_NA_LIXEIRA = 30
@@ -365,7 +365,6 @@ val NOMES_DAS_DATAS: Map<String, String> = linkedMapOf(
 )
 
 val OPCOES: Map<String, List<String>> = linkedMapOf(
-    "cara" to listOf("retro", "futurista"),
     "coverSize" to listOf("m", "p", "g"),
     "start" to listOf("home", "library"),
     "scale" to listOf("1", "1.1", "1.25", "1.5"),
@@ -373,7 +372,6 @@ val OPCOES: Map<String, List<String>> = linkedMapOf(
 )
 
 val CHAVES_DAS_OPCOES: Map<String, String> = linkedMapOf(
-    "cara" to "ui_cara",
     "coverSize" to "ui_cover_size",
     "start" to "ui_start",
     "scale" to "ui_scale",
