@@ -7,12 +7,15 @@ Item {
     property var ritmo: ({})
     readonly property var semanas: ritmo.semanas || []
     readonly property int ultima: semanas.length - 1
-    readonly property int apontada: sobre.hovered && ultima > 0 ? Math.max(0, Math.min(ultima, Math.round((sobre.point.position.x - linha.x) / linha.width * ultima))) : -1
+    readonly property int apontada: sobre.hovered && ultima > 0 ? Math.max(0, Math.min(ultima, Math.round(sobre.point.position.x / cheia * (todas - 1)))) : -1
     readonly property real horas: apontada >= 0 ? semanas[apontada] / 10 : 0
+    readonly property bool poucas: ultima < 4       // no começo do ano, uma haste por semana; a linha vem depois
     readonly property bool temDados: !!ritmo.titulo
     implicitHeight: 334
     visible: temDados
-    function xDe(n) { return linha.x + linha.width * n / Math.max(1, ultima) }
+    readonly property real cheia: width - 6                                   // a largura do ano inteiro
+    readonly property int todas: Math.max(2, ritmo.todas || 52)
+    function xDe(n) { return cheia * n / (todas - 1) }
     function yDe(n) { return linha.y + linha.height * (.985 - .94 * (o.ritmo.alturas ? o.ritmo.alturas[n] : 0)) }
 
     HoverHandler { id: sobre }
@@ -40,12 +43,12 @@ Item {
         id: linha
         x: 0
         y: fala.height + 6
-        width: parent.width - 6
+        width: Math.max(2, o.xDe(o.ultima))      // a linha para na semana de hoje; o resto do ano ainda vem
         height: parent.height - y - 26
-        source: o.temDados ? "image://linhas/onda/" + o.semanas.join("-") : ""
+        source: o.temDados && !o.poucas ? "image://linhas/onda/" + o.semanas.join("-") : ""
         sourceSize: Qt.size(Math.round(width), Math.round(height))
     }
-    Rectangle { x: linha.x; y: linha.y + linha.height; width: linha.width; height: 1; color: Tema.line2 }
+    Rectangle { y: linha.y + linha.height; width: o.cheia; height: 1; color: Tema.line2 }
     Repeater {
         model: o.ritmo.meses || []
         Rotulo {
@@ -55,8 +58,12 @@ Item {
             visible: index % pular === 0 && x + width <= o.width
             x: o.xDe(modelData.semana)
             y: linha.y + linha.height + 7
-            text: modelData.nome; fraco: true; font.pixelSize: 13
+            text: modelData.nome; font.pixelSize: 13; color: modelData.semana <= o.ultima + 1 ? Tema.muted : Tema.apagado
         }
+    }
+    Repeater {
+        model: o.poucas && o.temDados ? o.ultima + 1 : 0
+        Rectangle { required property int index; x: o.xDe(index) - 1; y: o.yDe(index); width: 2; height: linha.y + linha.height - y; color: index === o.ultima ? Tema.agora : Tema.text }
     }
     // a semana apontada
     Rectangle { visible: o.apontada >= 0; x: o.xDe(o.apontada); y: o.yDe(Math.max(0, o.apontada)); width: 1; height: linha.y + linha.height - y; color: Tema.text }

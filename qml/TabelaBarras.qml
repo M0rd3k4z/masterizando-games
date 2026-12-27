@@ -9,6 +9,7 @@ ColumnLayout {
     readonly property int larguraNome: width < 620 ? 108 : 150
     readonly property int larguraNota: 48
     readonly property bool comTempo: linhas.some(function(l) { return l.tempo !== "" })
+    signal abrir(var filtros)
     spacing: 2
     RowLayout {
         Layout.fillWidth: true
@@ -40,7 +41,7 @@ ColumnLayout {
                 enabled: t.filtro !== ""
                 raio: 4; folga: 0
                 nome: "Ver na Biblioteca: " + linha.modelData.nome
-                onClicked: { var a = { status: "played" }; a[t.filtro] = linha.modelData.nome; Nav.openLibrary(a) }
+                onClicked: { var a = { status: "played" }; a[t.filtro] = linha.modelData.nome; t.abrir(a) }
             }
         }
     }

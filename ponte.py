@@ -965,9 +965,10 @@ class Ponte(QObject):
         return self.svc.retrospective(year or None)
 
     @Slot(result="QVariant")
+    @Slot(str, result="QVariant")
     @_safe
-    def stats(self):
-        return self.svc.stats()
+    def stats(self, ano=""):
+        return self.svc.stats(ano or None)
 
     @Slot(result="QVariant")
     @_safe

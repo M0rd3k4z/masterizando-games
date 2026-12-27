@@ -143,6 +143,7 @@ class Copias:
                 raise ValueError("Não consegui restaurar a cópia" + (f": {reason}" if reason else "")
                                  + ". A sua biblioteca continua como estava.") from exc
         self._load_stopwatch()
+        self.passar_o_ano()
         store.prune_safety_copies(self.backups_dir)
         message = f"Cópia restaurada: {result['games']} jogo(s) e {result['covers']} capa(s)."
         if result["missing_covers"]:
@@ -209,6 +210,7 @@ class Copias:
             raise ValueError("Não consegui limpar" + (f": {reason}" if reason else "")
                              + ". Nada foi apagado.") from exc
         self._load_stopwatch()
+        self.passar_o_ano()
         for name in covers:
             try:
                 (self.covers_dir / name).unlink(missing_ok=True)

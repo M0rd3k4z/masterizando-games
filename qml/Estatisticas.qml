@@ -10,10 +10,16 @@ Item {
                        queue: { backlog: 0, wishlist: 0, someday: 0, high: 0, time: "", estimated: 0, missing: 0, bands: [], consoles: [],
                                 pace: 0, paceMonths: 0, oldest: [], next: 0, queueMax: 5, balance: [], balanceIn: 0, balanceOut: 0, balancePeak: 1 } })
     property string aba: Nav.params.aba || "geral"
+    property string ano: Nav.params.ano || ""      // vazio: o ano de agora
+    onAnoChanged: carregar()
+    readonly property bool deAgora: !s.ano || s.ano === s.este
+    readonly property bool perpetua: aba === "perpetuas"
+    // a Biblioteca abre no mesmo ano que está na tela
+    function verNaBiblioteca(args) { Nav.openLibrary(Object.assign({ ano: deAgora ? "" : s.ano }, args)) }
     readonly property bool larga: coluna.width >= 900
 
     function carregar() {
-        var r = app.stats()
+        var r = app.stats(ano || "este")
         if (r.error) { Nav.toast("error", r.error); return }
         s = r
     }
@@ -21,7 +27,7 @@ Item {
     readonly property var vazio: ({ titulo: "", texto: "", linhas: [], meses: [], melhores: [], comuns: [], partes: [] })
     function trecho(nome) { var x = h[nome]; return x && x.titulo ? x : vazio }
     // os números da frase ficam acesos; o resto dela, um tom abaixo
-    function acender(texto) { return texto.replace(/(\d) (jogo|hora|minuto|ano|m[eê]s)/g, "$1\u00a0$2").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/(\d[\d.,]*([ \u00a0](jogos?|horas?|minutos?|anos?|meses|mês))?)/g, "<font color=\"" + Tema.text + "\">$1</font>").replace(/\u00a0/g, "&nbsp;") }
+    function acender(texto) { return texto.replace(/(\d) (jogo|hora|minuto|ano|m[eê]s)/g, "$1\u00a0$2").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/(\d+(?:[.,\/]\d+)*([ \u00a0](jogos?|horas?|minutos?|anos?|meses|mês))?)/g, "<font color=\"" + Tema.text + "\">$1</font>").replace(/\u00a0/g, "&nbsp;") }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
     Component.onCompleted: carregar()
     Connections { target: app; function onDataChanged() { pagina.carregar() } }
@@ -49,18 +55,25 @@ Item {
                     Rotulo { text: "Estatísticas"; titulo: true; font.pixelSize: 38; font.weight: Tema.fino }
                     Rotulo { visible: false; text: pagina.plural(pagina.s.total || 0, "jogo na biblioteca", "jogos na biblioteca"); fraco: true }
                 }
+                EscolhaAno {
+                    objectName: "anoEstatisticas"
+                    anos: pagina.perpetua ? [] : (pagina.s.anos || [])      // os recordes não dependem do ano
+                    atual: pagina.s.ano || ""
+                    onEscolhido: function(a) { pagina.ano = a === pagina.s.este ? "" : a; if (!pagina.deAgora && pagina.aba === "fila") pagina.aba = "geral" }
+                }
                 Botao {
                     compacto: true; tipo: "contorno"; icone: "sparkles"; text: "Retrospectiva " + pagina.s.year
-                    visible: pagina.s.hasData && app.retrospectiveSeason
+                    visible: pagina.s.hasData && !pagina.perpetua && (app.retrospectiveSeason || !pagina.deAgora)
                     dica: "Ver como foi o ano"
-                    onClicked: Nav.go("retro", {})
+                    onClicked: Nav.go("retro", { ano: pagina.s.year })
                 }
             }
             Abas {
                 Layout.fillWidth: true
                 atual: pagina.aba
                 lista: [{ key: "geral", label: "Visão geral" }, { key: "jeito", label: "Seu jeito" }, { key: "generos", label: "Gêneros" },
-                        { key: "consoles", label: "Consoles e anos" }, { key: "fila", label: "Fila" }]
+                        { key: "consoles", label: "Consoles" }].concat(pagina.deAgora ? [{ key: "fila", label: "Fila" }] : [])
+                       .concat([{ key: "perpetuas", label: "Perpétuas" }])
                 onEscolhida: function(k) { pagina.aba = k }
             }
 
@@ -76,7 +89,7 @@ Item {
                     Text {
                         objectName: "abertura"
                         Layout.fillWidth: true
-                        text: pagina.acender(pagina.trecho("abertura").titulo || "As suas estatísticas aparecem quando você adicionar o primeiro jogo.")
+                        text: pagina.acender(pagina.trecho("abertura").titulo || (pagina.s.hasData ? "Nada anotado em " + pagina.s.year + "." : "As suas estatísticas aparecem quando você adicionar o primeiro jogo."))
                         textFormat: Text.StyledText
                         color: Tema.muted
                         font.family: Tema.fonte; font.weight: Tema.fino
@@ -85,6 +98,29 @@ Item {
                         wrapMode: Text.WordWrap
                     }
                     Rotulo { visible: text !== ""; Layout.fillWidth: true; text: pagina.trecho("abertura").texto; color: Tema.text2; font.pixelSize: 19; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                }
+                Trecho {      // a passagem de ano: o que veio junto do ano que acabou
+                    id: trechoPassagem
+                    objectName: "passagem"
+                    readonly property var d: pagina.trecho("passagem")
+                    visible: !!d.jogos
+                    titulo: d.titulo; texto: d.texto
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 20
+                        Repeater {
+                            model: trechoPassagem.d.jogos || []
+                            Item {
+                                id: veio
+                                required property var modelData
+                                width: 104; height: 176
+                                Capa { width: 104; height: 146; raio: 4; url: veio.modelData.cover; nome: veio.modelData.name; corBase: Tema.surface3 }
+                                Rotulo { y: 154; width: 104; text: veio.modelData.antes; fraco: true; font.pixelSize: 13 }
+                                Clique { id: areaVeio; raio: 4; nome: "Abrir " + veio.modelData.name; onClicked: Nav.openGame(veio.modelData.id) }
+                                Loader { active: areaVeio.containsMouse; sourceComponent: Component { Dica { parent: veio; visible: true; text: veio.modelData.name } } }
+                            }
+                        }
+                    }
                 }
                 Trecho {
                     id: trechoMeses
@@ -171,8 +207,7 @@ Item {
                                 { r: "Mais curto", v: pagina.s.shortest ? pagina.s.shortest.name : "", e: pagina.s.shortest ? pagina.s.shortest.extra : "", id: pagina.s.shortest ? pagina.s.shortest.id : 0 },
                                 { r: "Com 100%", v: pagina.s.hundredCount > 0 ? pagina.plural(pagina.s.hundredCount, "jogo", "jogos") : "", e: "", id: 0 },
                                 { r: "Em abandonados", v: (pagina.s.counts.dropped || 0) > 0 ? pagina.s.timeDropped : "", e: "em " + pagina.plural(pagina.s.counts.dropped || 0, "jogo", "jogos"), id: 0 },
-                                { r: "Em rejogadas", v: pagina.s.replays > 0 ? pagina.s.timeReplays || "0h" : "", e: "em " + pagina.plural(pagina.s.replays || 0, "vez", "vezes"), id: 0 },
-                                { r: "Dias de jornada", v: pagina.s.journeyDays >= 0 ? String(pagina.s.journeyDays) : "", e: "desde " + pagina.s.journeyStart, id: 0 }
+                                { r: "Em rejogadas", v: pagina.s.replays > 0 ? pagina.s.timeReplays || "0h" : "", e: "em " + pagina.plural(pagina.s.replays || 0, "vez", "vezes"), id: 0 }
                             ].filter(function(f) { return !!f.v })
                             Item {
                                 id: fato
@@ -200,7 +235,7 @@ Item {
                 spacing: 52
                 Rotulo {
                     visible: !["comecoAoFim", "duracaoNota", "diaSemana", "abandono"].some(function(n) { return pagina.trecho(n).titulo !== "" })
-                    fraco: true; text: "O seu jeito de jogar aparece aqui depois de alguns jogos zerados, com datas, tempo e nota."
+                    fraco: true; text: pagina.s.year + " ainda tem poucos jogos zerados para mostrar o seu jeito de jogar."
                 }
                 Trecho {
                     visible: titulo !== ""
@@ -244,11 +279,11 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: 20
                 spacing: 52
-                Rotulo { visible: !pagina.trecho("generos").titulo; fraco: true; text: "Nenhum jogo zerado com gênero ainda." }
+                Rotulo { visible: !pagina.trecho("generos").titulo; fraco: true; text: "Nenhum jogo zerado com gênero em " + pagina.s.year + "." }
                 Trecho {
                     visible: titulo !== ""
                     titulo: pagina.trecho("generos").titulo; texto: pagina.trecho("generos").texto
-                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("generos").linhas; filtro: "genre" }
+                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("generos").linhas; filtro: "genre"; onAbrir: function(a) { pagina.verNaBiblioteca(a) } }
                 }
                 Trecho {
                     id: porDentro
@@ -295,16 +330,11 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: 20
                 spacing: 52
-                Rotulo { visible: !pagina.trecho("consoles").titulo; fraco: true; text: "Nenhum jogo zerado com console ainda." }
+                Rotulo { visible: !pagina.trecho("consoles").titulo; fraco: true; text: "Nenhum jogo zerado com console em " + pagina.s.year + "." }
                 Trecho {
                     visible: titulo !== ""
                     titulo: pagina.trecho("consoles").titulo; texto: pagina.trecho("consoles").texto
-                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("consoles").linhas; filtro: "console" }
-                }
-                Trecho {
-                    visible: titulo !== ""
-                    titulo: pagina.trecho("anos").titulo; texto: pagina.trecho("anos").texto
-                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("anos").linhas }
+                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("consoles").linhas; filtro: "console"; onAbrir: function(a) { pagina.verNaBiblioteca(a) } }
                 }
                 Trecho {
                     visible: titulo !== ""
@@ -425,6 +455,78 @@ Item {
                     texto: "Contam os da fila e os desejados que têm console anotado."
                     BarrasSimples { Layout.fillWidth: true
                         linhas: pagina.s.queue.consoles.map(function(c) { return { nome: c.label, jogos: c.games, pct: c.pct, destaque: c.pct === 100 } }) }
+                }
+            }
+
+            // ---------------- Estatísticas Perpétuas: recordes de todos os anos ----------------
+            ColumnLayout {
+                id: abaPerpetua
+                objectName: "perpetuas"
+                readonly property var d: pagina.trecho("perpetuas")
+                visible: pagina.perpetua
+                Layout.fillWidth: true
+                Layout.topMargin: 20
+                spacing: 52
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 14
+                    Rotulo { text: "Estatísticas Perpétuas"; fraco: true; font.pixelSize: 19 }
+                    Text {
+                        Layout.fillWidth: true
+                        text: pagina.acender(abaPerpetua.d.titulo || "Os seus recordes aparecem quando você adicionar o primeiro jogo.")
+                        textFormat: Text.StyledText
+                        color: Tema.muted
+                        font.family: Tema.fonte; font.weight: Tema.fino
+                        font.pixelSize: pagina.larga ? 44 : 32
+                        lineHeight: 1.08
+                        wrapMode: Text.WordWrap
+                    }
+                    Rotulo { visible: text !== ""; Layout.fillWidth: true; text: abaPerpetua.d.texto; color: Tema.text2; font.pixelSize: 18; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                }
+                Repeater {
+                    model: abaPerpetua.d.grupos || []
+                    ColumnLayout {
+                        id: grupoRecordes
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 28
+                        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tema.line }
+                        Rotulo { text: grupoRecordes.modelData.nome; font.pixelSize: 26; font.weight: Font.Normal }
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: width >= 900 ? 2 : 1
+                            columnSpacing: 48
+                            rowSpacing: 34
+                            Repeater {
+                                model: grupoRecordes.modelData.recordes
+                                Item {
+                                    id: marca
+                                    required property var modelData
+                                    readonly property bool temJogo: !!modelData.jogo
+                                    objectName: "recorde"
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    implicitHeight: 108
+                                    Capa { visible: marca.temJogo; width: 76; height: 108; raio: 4; nome: ""; url: marca.temJogo ? marca.modelData.jogo.cover : ""; corBase: Tema.surface3 }
+                                    Column {
+                                        x: marca.temJogo ? 96 : 0
+                                        width: parent.width - x
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 4
+                                        Rotulo { width: parent.width; text: marca.modelData.nome; fraco: true; font.pixelSize: 15 }
+                                        Rotulo { width: parent.width; text: marca.modelData.valor; font.pixelSize: 32; font.weight: Tema.fino }
+                                        Rotulo { width: parent.width; text: marca.modelData.texto + (marca.modelData.mais ? " " + marca.modelData.mais : ""); font.pixelSize: 16; color: areaMarca.containsMouse ? Tema.text : Tema.text2 }
+                                    }
+                                    Clique { id: areaMarca; enabled: marca.temJogo; raio: 4; nome: "Abrir " + marca.modelData.texto; onClicked: Nav.openGame(marca.modelData.jogo.id) }
+                                }
+                            }
+                        }
+                    }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: pagina.trecho("anos").titulo; texto: pagina.trecho("anos").texto
+                    TabelaBarras { Layout.fillWidth: true; linhas: pagina.trecho("anos").linhas }
                 }
             }
 

@@ -20,7 +20,7 @@ Item {
         return Tema.accent
     }
     function carregar() {
-        var r = app.diary({ year: anoDiario, kind: tipo })
+        var r = app.diary({ year: anoDiario, kind: tipo, esteAno: true })
         if (r.error) { Nav.toast("error", r.error); return }
         d = r
         anoDiario = r.year
@@ -236,9 +236,9 @@ Item {
                 spacing: 12
                 Icone { Layout.alignment: Qt.AlignHCenter; nome: "notebook-text"; cor: Tema.muted; tamanho: 38 }
                 Rotulo { Layout.alignment: Qt.AlignHCenter; titulo: true; font.pixelSize: Tema.px(21); font.weight: Tema.peso(Font.Bold)
-                         text: pagina.d.hasAny ? "Nada desse tipo em " + pagina.d.year : "O diário ainda está em branco" }
+                         text: pagina.d.hasAny ? (pagina.d.kind === "" ? "O diário de " + pagina.d.year + " ainda está em branco" : "Nada desse tipo em " + pagina.d.year) : "O diário ainda está em branco" }
                 Rotulo { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; elide: Text.ElideNone; fraco: true
-                         text: pagina.d.hasAny ? "Escolha outro tipo ou outro ano." : "Ele se escreve sozinho: basta anotar nos jogos a data em que você começou e terminou." }
+                         text: pagina.d.hasAny ? (pagina.d.kind === "" ? "O próximo jogo que você começar, zerar ou jogar aparece aqui. Os outros anos ficam ali em cima." : "Escolha outro tipo ou outro ano.") : "Ele se escreve sozinho: basta anotar nos jogos a data em que você começou e terminou." }
             }
         }
     }

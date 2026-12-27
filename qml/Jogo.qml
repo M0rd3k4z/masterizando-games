@@ -25,7 +25,7 @@ Item {
         var r = app.game(jogoId)
         if (r.error) { Nav.toast("error", r.error); Nav.replace(Nav.inicio, {}); return }
         jogo = r
-        nav = app.neighbors(Nav.libraryArgs, jogoId)
+        nav = app.neighbors(Nav.comAno(), jogoId)
         listas = app.taxonomy()
         preencher()
     }

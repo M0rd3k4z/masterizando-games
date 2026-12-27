@@ -28,7 +28,7 @@ Item {
     function carregar(manterRolagem) {
         var y = manterRolagem && lista ? lista.contentY - lista.originY : Nav.libraryScroll
         var escolhido = manterRolagem ? idAtual() : Nav.libraryFoco
-        var r = app.library(Nav.libraryArgs)
+        var r = app.library(Nav.comAno())
         if (r.error) { Nav.toast("error", r.error); return }
         dados = r
         manterEscolhidos()
@@ -157,6 +157,13 @@ Item {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                EscolhaAno {
+                    objectName: "anoBiblioteca"
+                    anos: pagina.dados.anos || []
+                    comTodos: true
+                    atual: pagina.dados.ano || ""
+                    onEscolhido: function(a) { Nav.libraryScroll = 0; Nav.libraryAno = a; pagina.carregar() }
+                }
                 Botao {
                     visible: pagina.dados.total > 0 && (pagina.filtrosAbertos || pagina.escolhendo)
                     text: "Escolher vários"

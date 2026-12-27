@@ -9,7 +9,7 @@ O código de cada assunto fica na pasta regras/. Aqui ficam só a abertura dos d
 import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import desktop
@@ -26,7 +26,7 @@ from regras.estatisticas import Estatisticas
 from regras.importacao import Importacao
 from regras.inicio import Inicio
 from regras.jogos import Jogos
-from regras.linhas import Linhas
+from regras.linhas import Linhas, abrir_o_ano
 
 
 class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias, Linhas):
@@ -56,6 +56,7 @@ class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajust
         store.prune_safety_copies(self.backups_dir)
         with self.db() as db:
             self._remove_cover_files(db, store.purge_trash(db))
+            abrir_o_ano(db, date.today())
             db.commit()
         self._load_stopwatch()
         # Sobras de uma cópia ou restauração interrompida (queda de energia, app fechado à força)

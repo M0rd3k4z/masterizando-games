@@ -3,6 +3,7 @@
 Uma jogatina anotada conta no dia dela. O resto do tempo de um jogo não tem dia certo: é repartido por igual entre o
 começo e o fim (ou hoje, se ainda está jogando). Jogo sem data nenhuma não entra.
 """
+import json
 import math
 from collections import defaultdict
 from datetime import date, timedelta
@@ -11,7 +12,6 @@ import catalog
 import store
 
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
-SEMANAS_MIN, SEMANAS_MAX = 16, 52
 SUAVE = .8       # quanto uma semana se mistura com as vizinhas no desenho
 
 
@@ -22,12 +22,47 @@ def _dia(texto):
         return None
 
 
-def jogos_por_dia(jogos, rejogadas, jogatinas, hoje) -> dict:
+def abrir_o_ano(db, hoje) -> bool:
+    """A passagem de ano. Na primeira vez que o app abre num ano novo, guarda quanto cada jogo já tinha de tempo: o que veio
+    antes fica no ano que acabou, e só o que se jogar depois conta no novo. Sem isso, as horas de um jogo em andamento,
+    que são repartidas até hoje, escorreriam de um ano para o outro."""
+    visto = store.get_setting(db, "ano_aberto", "")
+    if not visto:      # dados de uma versão que não anotava o ano: vale o da última vez em que se mexeu num jogo
+        mexido = (db.execute("SELECT MAX(updated_at) FROM games").fetchone()[0] or "")[:4]
+        visto = mexido if mexido.isdigit() and int(mexido) < hoje.year else ""
+    if visto.isdigit() and int(visto) >= hoje.year:
+        return False
+    if visto.isdigit():
+        limite = date(int(visto) + 1, 1, 1)
+        depois = defaultdict(int)
+        for vez in store.list_sessions(db):
+            if (dia := _dia(vez["day"])) and dia >= limite:
+                depois[vez["game_id"]] += vez["seconds"]
+        foto = {str(r["id"]): max(0, (r["playtime_seconds"] or 0) - depois[r["id"]])
+                for r in db.execute("SELECT id, status, playtime_seconds FROM games") if r["playtime_seconds"] or r["status"] == "playing"}
+        store.set_setting(db, f"virada_{limite.year}", json.dumps(foto))
+    store.set_setting(db, "ano_aberto", str(hoje.year))
+    return True
+
+
+def viradas(db) -> list:
+    """[(primeiro dia do ano, {id do jogo: segundos que ele já tinha})], do ano mais antigo ao mais novo."""
+    todas = []
+    for chave, valor in db.execute("SELECT key, value FROM settings WHERE key LIKE 'virada_%'"):
+        try:
+            todas.append((date(int(chave[7:]), 1, 1), {int(k): int(v) for k, v in json.loads(valor).items()}))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return sorted(todas, key=lambda v: v[0])
+
+
+def jogos_por_dia(jogos, rejogadas, jogatinas, hoje, passagens=()) -> dict:
     """{dia: {id do jogo: segundos}}, até hoje."""
-    dias, contado = defaultdict(lambda: defaultdict(float)), defaultdict(int)
+    dias, vezes = defaultdict(lambda: defaultdict(float)), defaultdict(list)
     for vez in jogatinas:
-        contado[vez["game_id"]] += vez["seconds"]
-        if (dia := _dia(vez["day"])) and dia <= hoje:
+        dia = _dia(vez["day"])
+        vezes[vez["game_id"]].append((dia, vez["seconds"]))
+        if dia and dia <= hoje:
             dias[dia][vez["game_id"]] += vez["seconds"]
 
     def repartir(quem, segundos, comeco, fim):
@@ -42,8 +77,19 @@ def jogos_por_dia(jogos, rejogadas, jogatinas, hoje) -> dict:
             dias[comeco + timedelta(n)][quem] += segundos / quantos
 
     for jogo in jogos:
+        total, quem = jogo["playtime_seconds"] or 0, jogo["id"]
+        comeco = _dia(jogo["started_on"])
         fim = _dia(jogo["finished_on"]) or (hoje if jogo["status"] == "playing" else None)
-        repartir(jogo["id"], (jogo["playtime_seconds"] or 0) - contado[jogo["id"]], _dia(jogo["started_on"]), fim)
+        antes = 0
+        for limite, foto in passagens:
+            if quem not in foto or limite > hoje or (comeco and comeco >= limite) or (fim and fim < limite):
+                continue
+            ate = min(foto[quem], total)
+            anotado = sum(s for dia, s in vezes[quem] if dia and dia < limite and (antes == 0 or not comeco or dia >= comeco))
+            repartir(quem, ate - antes - anotado, comeco, limite - timedelta(1))
+            comeco, antes = limite, ate
+        anotado = sum(s for dia, s in vezes[quem] if not antes or not dia or dia >= comeco)
+        repartir(quem, total - antes - anotado, comeco, fim)
     for vez in rejogadas:
         repartir(vez["game_id"] if "game_id" in vez.keys() else 0, vez["playtime_seconds"] or 0, _dia(vez["started_on"]), _dia(vez["finished_on"]))
     return dias
@@ -71,67 +117,90 @@ def alturas(valores) -> list:
     return [round(p / pico, 4) for p in pontos]
 
 
-def frase_dos_meses(dias, inicio, hoje, estimado) -> dict:
-    """O mês em que mais se jogou, de `inicio` até hoje, e de onde vêm as horas."""
+def frase_dos_meses(dias, inicio, fim, hoje, estimado) -> dict:
+    """O mês do ano em que mais se jogou, e de onde vêm as horas."""
     soma = defaultdict(float)
     for dia, segundos in dias.items():
-        if inicio <= dia <= hoje:
-            soma[(dia.year, dia.month)] += segundos
+        if inicio <= dia <= fim:
+            soma[dia.month] += segundos
+    deste_ano = inicio.year == hoje.year
     if not soma or max(soma.values()) < 60:
-        return {"titulo": "", "texto": ""}
-    (ano, mes), segundos = max(soma.items(), key=lambda m: m[1])
-    nome, horas = catalog.MONTHS[mes - 1].capitalize(), catalog.fmt_hours(segundos)
-    foi = "já é" if (ano, mes) == (hoje.year, hoje.month) else "foi"
-    return {"titulo": f"{nome} {foi} o mês em que você mais jogou: {'cerca de ' if estimado else ''}{horas}.",
+        if not deste_ano:
+            return {"titulo": "", "texto": ""}
+        return {"titulo": f"O seu {inicio.year} de jogos começa agora.", "texto": "As horas que você jogar aparecem aqui, semana a semana."}
+    mes, segundos = max(soma.items(), key=lambda m: m[1])
+    nome, horas = catalog.MONTHS[mes - 1].capitalize(), ("cerca de " if estimado else "") + catalog.fmt_hours(segundos)
+    if deste_ano and hoje.month == 1:
+        titulo = f"{nome}: {horas} de jogo até agora."
+    else:
+        titulo = f"{nome} {'já é' if deste_ano and mes == hoje.month else 'foi'} o mês em que você mais jogou: {horas}."
+    return {"titulo": titulo,
             "texto": "Horas por semana. Sem cronômetro, o tempo do jogo é dividido entre os dias dele." if estimado else
                      "Horas por semana, contadas pelo cronômetro."}
 
 
-def _faixa(segunda) -> str:
-    domingo = segunda + timedelta(6)
-    if segunda.month == domingo.month:
-        return f"{segunda.day} a {domingo.day} de {MESES[segunda.month - 1]}"
-    return f"{segunda.day} de {MESES[segunda.month - 1]} a {domingo.day} de {MESES[domingo.month - 1]}"
+def _faixa(primeiro, ultimo) -> str:
+    if primeiro == ultimo:
+        return f"{primeiro.day} de {MESES[primeiro.month - 1]}"
+    if primeiro.month == ultimo.month:
+        return f"{primeiro.day} a {ultimo.day} de {MESES[ultimo.month - 1]}"
+    return f"{primeiro.day} de {MESES[primeiro.month - 1]} a {ultimo.day} de {MESES[ultimo.month - 1]}"
 
 
 class Linhas:
+    def passar_o_ano(self) -> None:
+        """Também com o app aberto na virada, ou depois de restaurar uma cópia do ano passado."""
+        with self.db() as db:
+            if abrir_o_ano(db, date.today()):
+                db.commit()
+
+    def horas_do_ano(self, db, ano, jogos=None, rejogadas=None) -> dict:
+        """{id do jogo: segundos jogados naquele ano}. Um jogo que atravessa o ano conta um pedaço em cada um."""
+        por_jogo = defaultdict(float)
+        dias = jogos_por_dia(jogos if jogos is not None else db.execute("SELECT * FROM games").fetchall(),
+                             rejogadas if rejogadas is not None else store.list_replays(db), store.list_sessions(db), date.today(), viradas(db))
+        for dia, quem in dias.items():
+            if dia.year == int(ano):
+                for jogo, segundos in quem.items():
+                    por_jogo[jogo] += segundos
+        return {jogo: round(segundos) for jogo, segundos in por_jogo.items() if segundos >= 1}
+
     def ritmo(self, ano=None) -> dict:
-        """`semanas` e `dias` em décimos de hora; `faixas` diz de que dia a que dia é cada semana, e `quem`, com que jogos."""
+        """`semanas` e `dias` do ano, em décimos de hora; `faixas` diz de que dia a que dia é cada semana, e `quem`, com que jogos."""
         hoje = date.today()
         ano = int(ano or hoje.year)
         with self.db() as db:
             jogos = db.execute("SELECT id, name, status, started_on, finished_on, playtime_seconds FROM games").fetchall()
             sessoes = store.list_sessions(db)
-            por_jogo = jogos_por_dia(jogos, store.list_replays(db), sessoes, hoje)
+            por_jogo = jogos_por_dia(jogos, store.list_replays(db), sessoes, hoje, viradas(db))
         nomes = {j["id"]: j["name"] for j in jogos}
-        dias = {dia: sum(quem.values()) for dia, quem in por_jogo.items()}
-        esta = hoje - timedelta(hoje.weekday())
+        primeiro, ultimo = date(ano, 1, 1), date(ano, 12, 31)
+        dias = {dia: sum(quem.values()) for dia, quem in por_jogo.items() if primeiro <= dia <= ultimo}
         soma, quem = defaultdict(float), defaultdict(lambda: defaultdict(float))
         for dia, segundos in dias.items():
             segunda = dia - timedelta(dia.weekday())
             soma[segunda] += segundos
             for jogo, parte in por_jogo[dia].items():
                 quem[segunda][jogo] += parte
-        antigas = [(esta - s).days // 7 + 1 for s, v in soma.items() if v > 0]
-        quantas = min(SEMANAS_MAX, max(SEMANAS_MIN, max(antigas, default=0)))
-        segundas = [esta - timedelta(weeks=n) for n in reversed(range(quantas))]
+        antes = primeiro - timedelta(primeiro.weekday())
+        todas = (ultimo - antes).days // 7 + 1
+        feitas = min(todas, max(1, (hoje - antes).days // 7 + 1))
+        segundas = [antes + timedelta(weeks=n) for n in range(feitas)]
         semanas = [round(soma[s] / 360) for s in segundas]
 
         def jogados(segunda):
             lista = [nomes.get(j, "") for j, _s in sorted(quem[segunda].items(), key=lambda p: -p[1])]
             return catalog.join_words(lista[:2] + ([f"mais {len(lista) - 2}"] if len(lista) > 2 else []))
 
-        medido = sum(vez["seconds"] for vez in sessoes)
+        medido = sum(vez["seconds"] for vez in sessoes if (vez["day"] or "")[:4] == str(ano))
         estimado = sum(dias.values()) > medido * 1.1
-        primeiro, ultimo = date(ano, 1, 1), date(ano, 12, 31)
         total = (ultimo - primeiro).days + 1
-        no_ano = frase_dos_meses(dias, primeiro, min(ultimo, hoje), estimado)
-        return {"semanas": semanas, "faixas": [_faixa(s) for s in segundas], "quem": [jogados(s) for s in segundas],
-                "alturas": alturas(semanas), "estimado": estimado,
-                # o nome do mês fica embaixo da primeira semana que começa nele
-                "meses": [{"nome": MESES[s.month - 1], "semana": n} for n, s in enumerate(segundas) if s.day <= 7],
-                **frase_dos_meses(dias, segundas[0], hoje, estimado),
+        frase = frase_dos_meses(dias, primeiro, ultimo, hoje, estimado) if jogos else {"titulo": "", "texto": ""}
+        return {"semanas": semanas, "faixas": [_faixa(max(s, primeiro), min(s + timedelta(6), ultimo)) for s in segundas],
+                "quem": [jogados(s) for s in segundas], "alturas": alturas(semanas), "estimado": estimado, "todas": todas,
+                "meses": [{"nome": nome, "semana": ((date(ano, n + 1, 1) - antes).days) / 7} for n, nome in enumerate(MESES)],
+                **frase,
                 "dias": [round(dias.get(primeiro + timedelta(n), 0) / 360) for n in range(total)],
                 "nomesDias": [f"{(primeiro + timedelta(n)).day} de {MESES[(primeiro + timedelta(n)).month - 1]}" for n in range(total)],
-                "tituloAno": no_ano["titulo"],
+                "tituloAno": frase["titulo"],
                 "hoje": (hoje - primeiro).days if ano == hoje.year else -1}
