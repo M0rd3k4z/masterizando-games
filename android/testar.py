@@ -300,8 +300,12 @@ conferir(ID not in quedas(), "nenhuma queda nas telas")
 passo("Adicionar um jogo escrevendo")
 tocar("Adicionar jogo", inteiro=True)
 tocar("Nome do jogo", inteiro=True, ultimo=True)
-shell("input text Castelo%sNovo")
-time.sleep(1)
+for _ in range(4):
+    shell("input text Castelo%sNovo")
+    time.sleep(1)
+    if procurar("Castelo Novo"):
+        break
+    shell("input keyevent " + "67 " * 24)      # o corretor do teclado às vezes troca a palavra: apaga e escreve de novo
 foto("adicionar")
 shell("input keyevent BACK")
 tocar("Jogando", inteiro=True)
