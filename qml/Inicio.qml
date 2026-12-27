@@ -12,7 +12,7 @@ Item {
         hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
     readonly property bool larga: false      // uma coisa embaixo da outra
-    property int escolhido: 0                  // o jogo que a pessoa pôs no alto, pelas capinhas
+    property int escolhido: 0                  // o último jogo iniciado por aqui: fica no alto mesmo depois de concluir
     property var ritmo: ({})
     // no topo vai o jogo do cronômetro; sem ele, o último em que se mexeu
     readonly property var principalJogo: {
@@ -31,6 +31,8 @@ Item {
         h = r
         ritmo = app.rhythm(0)
     }
+    // aqui, e não no cartão: trocar o jogo do alto refaz a lista, e o botão tocado deixa de existir no meio do caminho
+    function ligar(id) { escolhido = id; Nav.showError(app.startStopwatch(id)) }
     function mostra(secao) { return ocultas.indexOf(secao) < 0 }
     function feito(r) { if (r && r.error) Nav.toast("error", r.error) }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
@@ -62,9 +64,7 @@ Item {
                     jogo: pagina.principalJogo
                     acoes: rapido
                     sobra: coluna.x
-                    outros: pagina.outros
                     ritmo: pagina.ritmo
-                    onTrocar: function(id) { pagina.escolhido = id }
                 }
                 MetaAno {
                     visible: pagina.mostra("year") && (pagina.anoAoLado || !pagina.mostra("playing"))
@@ -74,6 +74,13 @@ Item {
                     ano: pagina.h.year
                     onMudarMeta: meta.abrir(pagina.h.year.goal)
                 }
+            }
+            TambemJogando {
+                visible: pagina.h.hasData && pagina.mostra("playing") && pagina.outros.length > 0
+                Layout.fillWidth: true
+                jogos: pagina.outros
+                acoes: rapido
+                onLigar: function(id) { pagina.ligar(id) }
             }
             Onda {
                 visible: temDados && coluna.width < 1000 && pagina.h.hasData && pagina.mostra("playing")
@@ -136,92 +143,6 @@ Item {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
                     spacing: 34
-
-                    // ---- Jogando agora ----
-                    ColumnLayout {
-                        visible: false      // viraram as capinhas do alto
-                        Layout.fillWidth: true
-                        spacing: 14
-                        Secao {
-                            Layout.fillWidth: true
-                            titulo: "Também jogando"
-                            detalhe: pagina.outros.length > 1 ? pagina.outros.length + " jogos" : ""
-                        }
-                        Flow {
-                            id: jogando
-                            Layout.fillWidth: true
-                            spacing: 14
-                            readonly property int porLinha: width >= 2 * 388 + spacing ? 2 : 1       // 388: a capa e os botões, sem passar da moldura
-                            Repeater {
-                                model: pagina.outros
-                                Caixa {
-                                    id: cj
-                                    required property var modelData
-                                    width: Math.floor((jogando.width - (jogando.porLinha - 1) * 14) / jogando.porLinha)
-                                    height: 152
-                                    radius: Tema.raioG
-                                    color: sobreJogando.hovered ? Tema.surface2 : Tema.surface
-                                    border.width: 1
-                                    border.color: Tema.line
-                                    HoverHandler { id: sobreJogando }
-                                    Clique { nome: "Abrir " + cj.modelData.name; raio: Tema.raioG; onClicked: Nav.openGame(cj.modelData.id) }
-                                    Capa {
-                                        id: capaJogando
-                                        x: 14; y: 14; width: 83; height: 124; raio: 8
-                                        url: cj.modelData.cover; nome: cj.modelData.name; corBase: cj.modelData.consoleColor || Tema.surface3
-                                    }
-                                    ColumnLayout {
-                                        anchors.left: capaJogando.right
-                                        anchors.leftMargin: 16
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 16
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 5
-                                        Rotulo { text: cj.modelData.name; font.pixelSize: Tema.px(16); font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
-                                        RowLayout {
-                                            spacing: 8
-                                            Etiqueta2 { pequena: true; texto: cj.modelData.console; fundo: cj.modelData.consoleColor || Tema.surface3
-                                                        tinta: app.inkOn(cj.modelData.consoleColor) }
-                                            Rotulo { text: cj.modelData.sinceAgo; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
-                                        }
-                                        Rotulo {
-                                            visible: botoesTempo.meu
-                                            text: app.stopwatchText
-                                            color: botoesTempo.contando ? Tema.agora : Tema.text2
-                                            font.pixelSize: Tema.px(22)
-                                            font.weight: Tema.peso(Font.ExtraBold)
-                                            font.features: ({ "tnum": 1 })
-                                        }
-                                        Rectangle {
-                                            visible: cj.modelData.progress >= 0 && !botoesTempo.meu
-                                            Layout.fillWidth: true
-                                            Layout.topMargin: 4
-                                            height: 6
-                                            radius: 0
-                                            color: Tema.surface3
-                                            Rectangle { width: parent.width * Math.min(100, cj.modelData.progress) / 100; height: parent.height; radius: 0; color: Tema.accent }
-                                        }
-                                        Rotulo {
-                                            visible: !botoesTempo.meu
-                                            Layout.fillWidth: true
-                                            fraco: true
-                                            font.pixelSize: Tema.px(13)
-                                            text: cj.modelData.progress >= 0
-                                                  ? cj.modelData.playtime + " de " + cj.modelData.estimate.replace("≈ ", "") + ", " + cj.modelData.remaining
-                                                  : (cj.modelData.playtime ? cj.modelData.playtime + " de jogo" : (cj.modelData.remaining || "Sem tempo anotado"))
-                                        }
-                                        RowLayout {
-                                            Layout.topMargin: 4
-                                            spacing: 8
-                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id; semAnotar: false }
-                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: "Zerei"; dica: ""; onClicked: Nav.askFinish(cj.modelData.id) }
-                                            Botao { compacto: true; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: rapido.abrir(cj.modelData, this) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
 
                     // ---- Próximos ----
                     ColumnLayout {

@@ -1,18 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 
-// O jogo do momento, no topo do Início: capa, tempo e os botões do cronômetro. Embaixo, os outros que estão em
-// andamento: um clique na capinha troca o jogo, e o triângulo já liga o cronômetro. Ao fundo, a onda das últimas semanas.
+// O jogo do momento, no topo do Início: capa, tempo e os botões do cronômetro, com a onda do ano ao lado. Os outros que
+// estão em andamento vêm logo embaixo (TambemJogando).
 Item {
     id: d
     property var jogo: null
     property var acoes: null                    // janela de ações rápidas
     property real sobra: 0                      // a onda vai até a borda da janela
-    property var outros: []
     property var ritmo: ({})                    // app.rhythm(): horas por semana
-    signal trocar(int id)
-    // aqui, e não na capinha: trocar o jogo refaz a fila, e a capinha tocada deixa de existir no meio do caminho
-    function ligar(id) { trocar(id); Nav.showError(app.startStopwatch(id)) }
     readonly property bool temJogo: !!jogo && !!jogo.id
     readonly property bool meu: temJogo && app.stopwatch.active && app.stopwatch.gameId === jogo.id
     readonly property bool contando: meu && app.stopwatch.running
@@ -83,37 +79,6 @@ Item {
             Botao { visible: d.temJogo && !d.meu; icone: "flag"; text: "Zerei!"; onClicked: Nav.askFinish(d.jogo.id) }
             Botao { visible: d.temJogo; tipo: "fantasma"; icone: "ellipsis"; dica: "Anotar tempo e outras ações"; onClicked: d.acoes.abrir(d.jogo, this) }
             Botao { visible: !d.temJogo; tipo: "primario"; text: "O que jogar agora"; icone: "dices"; onClicked: Nav.askSuggest() }
-        }
-        // ---------------- Os outros em andamento ----------------
-        Row {
-            visible: d.outros.length > 0
-            Layout.topMargin: 8
-            spacing: 10
-            Repeater {
-                model: d.outros.slice(0, 7)
-                Item {
-                    id: outro
-                    required property var modelData
-                    objectName: "outroJogo"
-                    width: 46; height: 69
-                    opacity: sobreOutro.hovered || clique.activeFocus ? 1 : .62
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                    HoverHandler { id: sobreOutro }
-                    Capa { anchors.fill: parent; raio: 4; url: outro.modelData.cover; nome: ""; corBase: outro.modelData.consoleColor || Tema.surface3 }
-                    Clique { id: clique; nome: "Trocar para " + outro.modelData.name; onClicked: d.trocar(outro.modelData.id) }
-                    Rectangle {
-                        objectName: "ligarOutro"
-                        visible: sobreOutro.hovered
-                        anchors.centerIn: parent
-                        width: 32; height: 32; radius: 16
-                        color: Tema.agora
-                        Icone { anchors.centerIn: parent; nome: "play"; cor: Tema.agoraInk; tamanho: 15 }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.ligar(outro.modelData.id) }
-                    }
-                    Loader { active: sobreOutro.hovered; sourceComponent: Component { Dica { parent: outro; visible: true; text: outro.modelData.name } } }
-                }
-            }
-            Botao { visible: d.outros.length > 7; anchors.verticalCenter: parent.verticalCenter; tipo: "fantasma"; compacto: true; text: "mais " + (d.outros.length - 7); onClicked: Nav.openLibrary({ status: "playing" }) }
         }
     }
 }
