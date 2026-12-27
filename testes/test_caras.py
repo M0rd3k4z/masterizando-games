@@ -100,7 +100,7 @@ def test_letras_tem_licenca_e_acentos():
     from PySide6.QtGui import QRawFont
     from PySide6.QtWidgets import QApplication
     _app = QApplication.instance() or QApplication([])                 # sem ele o Qt não lê letras
-    letras = sorted((RAIZ / "fontes").glob("*.ttf"))
+    letras = sorted((RAIZ / "fontes").rglob("*.ttf"))
     assert {f.name.split("-")[0] for f in letras} == {"AdwaitaSans"}
     assert len(list((RAIZ / "fontes").glob("LICENCA-*.txt"))) == 1
     for f in letras:

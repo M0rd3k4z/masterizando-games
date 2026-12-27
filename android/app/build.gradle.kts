@@ -6,7 +6,8 @@ plugins {
 
 // A letra e as licenças são os mesmos do aplicativo do computador.
 val pecas by tasks.registering(Sync::class) {
-    from("../../fontes", "../../LICENSE")
+    from("../../fontes") { exclude("computador") }
+    from("../../LICENSE")
     from("../../recursos") { include("LICENCA-icones-Lucide.txt", "LICENCA-Compose-Apache-2.0.txt") }
     into(layout.buildDirectory.dir("pecas"))
 }

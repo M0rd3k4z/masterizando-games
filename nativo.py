@@ -95,10 +95,10 @@ def build_ui(app, svc):
     from PySide6.QtQuick import QQuickWindow  # noqa: F401 - registra o tipo da janela para rootObjects()
     import ponte
 
-    for font in sorted((BASE_DIR / "fontes").glob("*.ttf")):
+    for font in sorted((BASE_DIR / "fontes" / "computador").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(font))
     ui_font = app.font()
-    ui_font.setFamily("Adwaita Sans")
+    ui_font.setFamily("Adwaita Sans MG")
     ui_font.setPixelSize(15)
     app.setFont(ui_font)
     bridge = ponte.Ponte(svc)

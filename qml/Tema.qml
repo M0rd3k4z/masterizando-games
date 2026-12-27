@@ -77,8 +77,8 @@ QtObject {
 
     readonly property int fino: Font.Light      // nomes grandes
     // os tamanhos pequenos passam por px(), que os aumenta um pouco: letra fina em fundo preto cansa
-    readonly property string fonte: "Adwaita Sans"
-    readonly property string fonteTitulo: "Adwaita Sans"
+    readonly property string fonte: "Adwaita Sans MG"
+    readonly property string fonteTitulo: "Adwaita Sans MG"
     readonly property var eixosTitulo: ({})
     function px(n) {
         return Math.round(n * (n >= 20 ? 1.02 : 1.1))
