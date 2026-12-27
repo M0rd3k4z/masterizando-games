@@ -30,7 +30,7 @@ fun TelaInicio(cb: Cerebro, t: Tudo) {
         if (mostra("playing")) Destaque(cb, doTopo)
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 28.dp, bottom = 34.dp), Arrangement.spacedBy(36.dp)) {
             val outros = jogando.filter { it !== doTopo }
-            if (mostra("playing") && outros.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (mostra("playing") && outros.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Secao("Também jogando", if (outros.size > 1) "${outros.size} jogos" else "")
                 for (j in outros) key(j.id) { OutroJogo(cb, j) }
             }
@@ -146,12 +146,14 @@ private fun MetaAno(cb: Cerebro, a: Resumos.Ano) {
 /** Os outros jogos em andamento: capa, nome, tempo e o botão de iniciar. Quem inicia vai para o alto. */
 @Composable
 private fun OutroJogo(cb: Cerebro, j: Jogo) = Row(Modifier.fillMaxWidth().toque("Abrir ${j.nome}") { cb.abrirJogo(j.id) }, Arrangement.spacedBy(16.dp)) {
-    Capa(j, Modifier.size(84.dp, 126.dp), 84.dp, comNome = true)
-    Column(Modifier.weight(1f).heightIn(min = 126.dp), Arrangement.spacedBy(3.dp)) {
-        Rotulo(j.nome, n = 16, cor = cara.texto2, linhas = 2)
-        Rotulo(j.tempo.ifEmpty { "0h" }, n = 24, titulo = true)
-        val desde = diasDesde(j.comecou, cb.hoje)
-        Rotulo(if (j.progresso >= 0) "${j.progresso}% de ${j.duracaoEstimada.removePrefix("≈ ")}" else if (desde != null && desde >= 0) "começou ${haQuantoTempo(desde)}" else "", n = 13, cor = cara.fraco)
+    Capa(j, Modifier.size(70.dp, 105.dp), 70.dp, comNome = true)
+    Column(Modifier.weight(1f).heightIn(min = 105.dp), Arrangement.spacedBy(3.dp)) {
+        Rotulo(j.nome, n = 16, cor = cara.texto2)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Rotulo(j.tempo.ifEmpty { "0h" }, Modifier.alignByBaseline(), 24, titulo = true)
+            val desde = diasDesde(j.comecou, cb.hoje)
+            Rotulo(if (j.progresso >= 0) "${j.progresso}% de ${j.duracaoEstimada.removePrefix("≈ ")}" else if (desde != null && desde >= 0) "começou ${haQuantoTempo(desde)}" else "", Modifier.alignByBaseline(), 13, cor = cara.fraco)
+        }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             BotoesDoCronometro(j.id)

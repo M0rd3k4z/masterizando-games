@@ -44,8 +44,9 @@ private val NUMERO_COM_UNIDADE = Regex("\\d+(?:[.,/]\\d+)*(?:[ \u00a0](?:jogos?|
 
 /** A frase grande de uma tela. Os números ficam acesos; o resto, um tom abaixo. */
 @Composable
-fun Abertura(texto: String, n: Int = 34) {
+fun Abertura(frase: String, n: Int = 34) {
     val c = cara
+    val texto = remember(frase) { NUMERO_COM_UNIDADE.replace(frase) { it.value.replace(' ', '\u00a0') } }      // o número não se separa do que ele conta
     val t = remember(texto) { buildAnnotatedString { append(texto); for (x in NUMERO_COM_UNIDADE.findAll(texto)) addStyle(SpanStyle(color = c.texto), x.range.first, x.range.last + 1) } }
     BasicText(t, style = c.letra(n, cor = c.fraco, titulo = true, linha = 1.15f))
 }

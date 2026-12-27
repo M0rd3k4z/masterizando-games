@@ -119,3 +119,11 @@ def test_a_linha_do_diario_aponta_para_o_lugar_do_mes(novo):
     assert d["story"]["titulo"] == "Abril foi o mês mais movimentado de 2025." and len(meses) == 12
     assert meses["abr"]["marcas"] == ["started", "finished", "dropped"] and meses["mar"]["indice"] == -1
     assert d["entries"][meses["fev"]["indice"]]["name"] == "A" and d["entries"][meses["fev"]["indice"]]["month"].startswith("Fevereiro")
+
+
+def test_os_outros_jogos_nao_esmagam_as_barras(novo):
+    s = novo()
+    for n in range(40):
+        jogo(s, f"J{n:02d}", "played", finished_on=dia(2), playtime="10h")
+    linhas = s.stats()["story"]["tempo"]["linhas"]
+    assert linhas[0]["pct"] == 100 and linhas[-1]["nome"] == "Os outros 35 jogos" and linhas[-1]["pct"] == 0 and linhas[-1]["tempo"] == "350h"

@@ -49,6 +49,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/saida"
           android/ferramentas/assinar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/saida/Masterizando-Games-Android.apk"
           ls -l "$RUNNER_TEMP/saida"
+      - name: Uma versão de teste, que instala ao lado da que já está no aparelho
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p "$RUNNER_TEMP/teste"
+          android/ferramentas/gradle.sh --console=plain :app:assembleRelease -Pteste
+          android/ferramentas/assinar.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/teste/Masterizando-Games-TESTE.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        with:
+          name: apk-de-teste
+          path: ${{ runner.temp }}/teste
+          retention-days: 7
+          compression-level: 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: apk

@@ -166,9 +166,10 @@ def tempo(jogos, rejogadas, cartao) -> dict:
         segundos = sum(soma[r["id"]] for r in resto)
         linhas.append({"jogo": None, "nome": f"Os outros {len(resto)} jogos" if len(resto) > 1 else "O outro jogo",
                        "segundos": segundos, "tempo": catalog.fmt_duration(segundos), "destaque": False})
-    maior = max(linha["segundos"] for linha in linhas)
+    muitos = bool(resto) and segundos > 2 * linhas[0]["segundos"]      # aí a barra dos outros esmagaria as que interessam: fica só o número
+    maior = linhas[0]["segundos"] if muitos else max(linha["segundos"] for linha in linhas)
     for linha in linhas:
-        linha["pct"] = round(linha["segundos"] / maior * 100, 1)
+        linha["pct"] = 0 if muitos and linha["jogo"] is None else round(linha["segundos"] / maior * 100, 1)
     return {"titulo": titulo, "texto": texto, "linhas": linhas}
 
 

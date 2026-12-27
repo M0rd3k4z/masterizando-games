@@ -106,9 +106,10 @@ object Historia {
         else { titulo = "O seu tempo se divide entre muitos jogos."; texto = "São ${porExtenso(total)} em ${jogos(ordem.size)}. O mais longo é ${ordem[0].nome}."; metade = 0 }
         val resto = ordem.drop(5)
         val doResto = resto.sumOf(::s)
-        val maior = maxOf(s(ordem[0]), doResto)
+        val muitos = doResto > 2 * s(ordem[0])      // aí a barra dos outros esmagaria as que interessam: fica só o número
+        val maior = if (muitos) s(ordem[0]) else maxOf(s(ordem[0]), doResto)
         return Trecho(titulo, texto, ordem.take(5).mapIndexed { n, j -> Fato(j.nome, duracao(s(j)), f(s(j), maior), n < metade, j) } +
-            if (resto.isEmpty()) emptyList() else listOf(Fato(if (resto.size > 1) "Os outros ${resto.size} jogos" else "O outro jogo", duracao(doResto), f(doResto, maior))))
+            if (resto.isEmpty()) emptyList() else listOf(Fato(if (resto.size > 1) "Os outros ${resto.size} jogos" else "O outro jogo", duracao(doResto), if (muitos) 0f else f(doResto, maior))))
     }
 
     fun notas(l: List<Jogo>): NotasDaHistoria? {
