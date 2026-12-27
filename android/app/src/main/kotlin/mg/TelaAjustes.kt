@@ -3,16 +3,12 @@ package mg
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import mg.nucleo.*
@@ -52,7 +48,7 @@ private fun SeusDados(cb: Cerebro, t: Tudo, s: Situacao, jaAberto: Boolean) {
         Paragrafo("Guarda num arquivo .zip tudo o que é seu: jogos, notas, opiniões, favoritos, próximos, rejogadas, jogatinas, selos de 100% e capas. O aplicativo restaura cópias feitas em qualquer versão, inclusive as antigas e as do computador.")
         Paragrafo("Desinstalar o aplicativo apaga tudo o que está nele. A cópia .zip fica fora dele, no lugar que você escolher, e também abre no computador.", cor = c.alerta)
         val velha = t.jogos.isNotEmpty() && (s.ultima == null || s.ultima > 30)
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { Icone(if (velha) "triangle-alert" else "circle-check", if (velha) c.alerta else c.bom, 17.dp); Paragrafo((if (s.ultima != null) "Última cópia .zip feita ${haQuantoTempo(s.ultima)}." else "Você ainda não fez nenhuma cópia .zip por aqui.") + if (velha) " Que tal fazer uma agora?" else "", Modifier.weight(1f), cor = if (velha) c.alerta else c.texto2) }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { Icone(if (velha) "triangle-alert" else "circle-check", if (velha) c.alerta else c.texto, 17.dp); Paragrafo((if (s.ultima != null) "Última cópia .zip feita ${haQuantoTempo(s.ultima)}." else "Você ainda não fez nenhuma cópia .zip por aqui.") + if (velha) " Que tal fazer uma agora?" else "", Modifier.weight(1f), cor = if (velha) c.alerta else c.texto2) }
         Botao("Fazer cópia de segurança (.zip)", "download", Tipo.PRIMARIO, Modifier.fillMaxWidth()) { guardar.launch(s.nomeDaCopia) }
         Botao("Restaurar uma cópia", "upload", m = Modifier.fillMaxWidth()) { abrir.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "application/vnd.sqlite3", "application/x-sqlite3")) }
         Paragrafo("Por garantia, o aplicativo também guarda sozinho uma cópia dos dados por dia (as últimas 14) e antes de importar, de restaurar, de limpar tudo e de renomear em todos os jogos." + if (s.guardadas.quantas > 0) " " + (if (s.guardadas.quantas == 1) "Há 1 guardada agora." else "Há ${s.guardadas.quantas} guardadas agora.") else "", n = 13, cor = c.fraco)
@@ -137,12 +133,6 @@ private fun Personalizar(cb: Cerebro, s: Situacao) {
     val c = cara
     val g = cb.gostos
     Painel("Aparência", "palette") {
-        for ((k, nome, texto) in listOf(Triple("retro", "Retrô", "Pixel art, fim de tarde e TV de tubo"), Triple("futurista", "Futurista", "Preto, amarelo e vermelho, com falhas de sinal")))
-            Column(Modifier.fillMaxWidth().caixa(c, c.superficie2, if (g.cara == k) c.acento else c.linha, if (g.cara == k) 2.dp else 1.dp).toque("Cara $nome", androidx.compose.ui.semantics.Role.RadioButton) { cb.mudarGosto("cara", k) }.padding(8.dp), Arrangement.spacedBy(8.dp)) {
-                Image(figura(if (k == "retro") "retro-tarde" else "futurista-cidade"), null, Modifier.fillMaxWidth().height(74.dp).clip(c.forma(8.dp)), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Icone(if (k == "retro") "gamepad-2" else "zap", if (g.cara == k) c.acento else c.texto2); Column(Modifier.weight(1f)) { Rotulo(nome, peso = Peso.FORTE); Paragrafo(texto, n = 13, cor = c.fraco) }; if (g.cara == k) Icone("circle-check", c.acento) }
-            }
-        Paragrafo("Para trocar de qualquer tela, use o botão no topo.", n = 13, cor = c.fraco)
         ComNome("Capas da Biblioteca") { Segmentos(listOf(Escolha("p", "Pequenas"), Escolha("m", "Médias"), Escolha("g", "Grandes")), g.capas) { cb.mudarGosto("coverSize", it) } }
     }
     Painel("Início", "house") {
@@ -199,10 +189,10 @@ private fun Sobre() {
         Paragrafo("É um programa de código aberto (licença GPL-3.0): qualquer pessoa pode ler como ele é feito, conferir e melhorar.")
         Paragrafo("Achou um defeito ou teve uma ideia? Conte na página do projeto:")
         SelectionContainer { Paragrafo("https://github.com/M0rd3k4z/masterizando-games/issues", cor = c.acento) }
-        Paragrafo("No Android, feito com Kotlin e Jetpack Compose (licença Apache 2.0). Fontes Jersey 10, Rajdhani e Oxanium (licença SIL OFL) e ícones Lucide (licença ISC). Os textos dessas licenças vêm dentro do aplicativo.", n = 13, cor = c.fraco)
+        Paragrafo("No Android, feito com Kotlin e Jetpack Compose (licença Apache 2.0). Fonte Adwaita Sans (licença SIL OFL) e ícones Lucide (licença ISC). Os textos dessas licenças vêm dentro do aplicativo.", n = 13, cor = c.fraco)
         var licenca by remember { mutableStateOf<String?>(null) }
         val a = androidx.compose.ui.platform.LocalContext.current.assets
-        Botao("Ler as licenças", "notebook-text", compacto = true) { licenca = listOf("LICENSE", "LICENCA-Compose-Apache-2.0.txt", "LICENCA-icones-Lucide.txt", "LICENCA-Jersey-10-OFL.txt", "LICENCA-Oxanium-OFL.txt", "LICENCA-Rajdhani-OFL.txt").joinToString("\n\n————————\n\n") { n -> try { a.open(n).use { String(it.readBytes()) } } catch (e: java.io.IOException) { "" } } }
+        Botao("Ler as licenças", "notebook-text", compacto = true) { licenca = listOf("LICENSE", "LICENCA-Compose-Apache-2.0.txt", "LICENCA-icones-Lucide.txt", "LICENCA-Adwaita-Sans-OFL.txt").joinToString("\n\n————————\n\n") { n -> try { a.open(n).use { String(it.readBytes()) } } catch (e: java.io.IOException) { "" } } }
         licenca?.let { texto -> Folha("Licenças", { licenca = null }, rola = false) { val linhas = remember(texto) { texto.lines() }; androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) { items(linhas.size) { Paragrafo(linhas[it], n = 12) } } } }
     }
 }

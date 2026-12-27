@@ -13,8 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import mg.nucleo.*
@@ -56,12 +54,11 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
     fun ir(i: Int) { val x = r.jogos.getOrNull(i) ?: return; if (editando) terminar { cb.trocar(Lugar(Pagina.JOGO, x.id, editar = true)) } else cb.trocar(Lugar(Pagina.JOGO, x.id)) }
 
     Box(Modifier.fillMaxSize()) {
-        if (j.capa != null) Capa(j, Modifier.fillMaxWidth().height(330.dp).drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0f to c.fundo.copy(alpha = .72f), .7f to c.fundo.copy(alpha = .93f), 1f to c.fundo)) }, 60.dp, 0.dp, foco = .25f)
         Column(Modifier.fillMaxSize().verticalScroll(rolagem).padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 34.dp), Arrangement.spacedBy(18.dp)) {
             if (onde >= 0 && r.jogos.size > 1) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Botao("Anterior", "chevron-left", compacto = true, ligado = onde > 0) { ir(onde - 1) }
+                Botao("Anterior", "chevron-left", Tipo.FANTASMA, compacto = true, ligado = onde > 0) { ir(onde - 1) }
                 Rotulo("${onde + 1} de ${r.jogos.size}", Modifier.weight(1f), 13, cor = c.fraco, meio = true)
-                Botao("Próximo", "chevron-right", compacto = true, ligado = onde < r.jogos.size - 1) { ir(onde + 1) }
+                Botao("Próximo", "chevron-right", Tipo.FANTASMA, compacto = true, ligado = onde < r.jogos.size - 1) { ir(onde + 1) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.width(138.dp), Arrangement.spacedBy(8.dp)) {
@@ -75,17 +72,19 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
                     if (!editando) {
                         EtiquetaDoConsole(j)
                         if (j.genero != null) Rotulo(listOfNotNull(j.genero, j.subgenero).joinToString(" › "), n = 14, cor = c.texto2, linhas = 2)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).background(c.situacao(j.situacao))); Rotulo(j.nomeDaSituacao, peso = Peso.FORTE) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(c.situacao(j.situacao), androidx.compose.foundation.shape.CircleShape)); Rotulo(j.nomeDaSituacao, peso = Peso.FORTE) }
                         Nota(j.nota, comNome = true)
-                        if (j.cem && j.cemEm != null) Rotulo("100% em ${dataParaLer(j.cemEm)}", n = 13, cor = c.ouro)
+                        if (j.cem && j.cemEm != null) Rotulo("100% em ${dataParaLer(j.cemEm)}", n = 13, cor = c.texto2)
                         val top = t.favoritos.entries.firstOrNull { it.value == j.id }?.key
-                        if (top != null) Rotulo("${top}º nos favoritos", Modifier.toque { cb.ir(Pagina.FAVORITOS) }, 14, Peso.MEIO, c.ouro)
+                        if (top != null) Rotulo("${top}º nos favoritos", Modifier.toque { cb.ir(Pagina.FAVORITOS) }, 14, cor = c.texto2)
                         if (j.fila > 0) Rotulo("${j.fila}º dos próximos", n = 14, peso = Peso.MEIO, cor = c.acento)
                         val parado = remember(j, cb.hoje) { Resumos.parados(listOf(j), cb.hoje).firstOrNull()?.second }
                         if (parado != null) Rotulo("parado ${haQuantoTempo(parado.toLong())}", n = 14, cor = c.alerta)
                     }
                 }
             }
+            val historiaDele = remember(t, j) { Historia.doJogo(j, t.jogos, t.hoje) }      // o lugar deste jogo na sua história
+            if (!editando && historiaDele.isNotEmpty()) Rotulo(historiaDele, n = 20, linhas = 12, linha = 1.3f)
             if (editando) {
                 Paragrafo("Cada mudança se salva sozinha.", cor = c.fraco)
                 Botao("Pronto", "check", Tipo.PRIMARIO, Modifier.fillMaxWidth(), aoTocar = sairDaEdicao)
@@ -94,7 +93,7 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
 
             val meu = cb.contagem?.jogo == j.id
             if (j.situacao == "playing" || meu) Painel(if (meu) "Jogando agora" else "Hora de jogar", "timer") {
-                if (meu) Rotulo(horaExata(cb.segundos), n = 38, titulo = true, cor = if (cb.contagem?.contando == true) c.acento else c.fraco)
+                if (meu) Rotulo(horaExata(cb.segundos), n = 38, titulo = true, cor = if (cb.contagem?.contando == true) c.agora else c.fraco)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BotoesDoCronometro(j.id, anotar = true) }
                 if (j.progresso >= 0) { Progresso(j.progresso / 100f); Rotulo("${j.progresso}% da estimativa, ${j.falta}", n = 13, cor = c.fraco) } else if (j.falta.isNotEmpty()) Rotulo(j.falta, n = 13, cor = c.fraco)
                 if (j.situacao == "playing") Botao("Zerei este jogo", "flag", Tipo.CONTORNO, Modifier.fillMaxWidth()) { terminar { cb.zerei(j.id) } }

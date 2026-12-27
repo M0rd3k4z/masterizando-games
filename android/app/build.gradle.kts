@@ -4,9 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// As letras, os desenhos das duas caras e as licenças são os mesmos do aplicativo do computador.
+// A letra e as licenças são os mesmos do aplicativo do computador.
 val pecas by tasks.registering(Sync::class) {
-    from("../../fontes", "../../recursos/caras", "../../LICENSE")
+    from("../../fontes", "../../LICENSE")
     from("../../recursos") { include("LICENCA-icones-Lucide.txt", "LICENCA-Compose-Apache-2.0.txt") }
     into(layout.buildDirectory.dir("pecas"))
 }

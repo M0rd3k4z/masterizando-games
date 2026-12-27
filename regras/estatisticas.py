@@ -233,7 +233,7 @@ class Estatisticas:
             "consoles": historia.consoles(by_console),
             "anos": historia.anos(self._groups([r for r in todos if r["status"] == "played"], lambda r: (r["finished_on"] or "")[:4])),
             "dificuldade": historia.dificuldade(rows),
-            "fila": historia.fila(rows, numbers, balance),
+            "fila": historia.fila(todos, numbers, balance),
             "comecoAoFim": historia.do_comeco_ao_fim(rows),
             "duracaoNota": historia.duracao_e_nota(rows),
             "diaSemana": historia.dia_da_semana(rows),

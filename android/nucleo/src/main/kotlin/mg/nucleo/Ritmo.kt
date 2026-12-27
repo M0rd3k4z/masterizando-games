@@ -125,7 +125,7 @@ object Ritmo {
     }
 
     private fun faixa(a: LocalDate, b: LocalDate): String = when {
-        a == b -> "${a.dayOfMonth} de ${MESES_CURTOS[a.monthValue - 1]}"
+        a.isEqual(b) -> "${a.dayOfMonth} de ${MESES_CURTOS[a.monthValue - 1]}"
         a.monthValue == b.monthValue -> "${a.dayOfMonth} a ${b.dayOfMonth} de ${MESES_CURTOS[b.monthValue - 1]}"
         else -> "${a.dayOfMonth} de ${MESES_CURTOS[a.monthValue - 1]} a ${b.dayOfMonth} de ${MESES_CURTOS[b.monthValue - 1]}"
     }

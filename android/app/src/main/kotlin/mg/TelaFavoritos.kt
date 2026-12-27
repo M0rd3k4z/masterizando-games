@@ -18,6 +18,8 @@ fun TelaFavoritos(cb: Cerebro, t: Tudo) {
     fun escolher(p: Int) { cb.janela = Janela.Escolher("Qual jogo vai no ${p}º lugar?", "", "favoritos", "Nenhum jogo com esse nome fora dos favoritos.") { colocar(p, it.id) } }
     Rolagem {
         Column { Rotulo("Favoritos", n = 28, titulo = true); Paragrafo("Os 10 jogos da sua vida, em ordem. Toque nos três pontos para mudar um lugar.", cor = cara.fraco) }
+        val h = remember(t) { Historia.favoritos(f.entries.sortedBy { it.key }.mapNotNull { t.porId[it.value] }, t.jogos) }
+        if (h != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Rotulo(h.first, n = 22, linhas = 4, linha = 1.2f); for (x in h.second) Paragrafo(x, n = 15) }
         for (linha in (1..10).chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             for (p in linha) Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                 val j = f[p]?.let { t.porId[it] }

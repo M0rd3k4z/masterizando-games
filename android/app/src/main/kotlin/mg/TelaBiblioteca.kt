@@ -28,7 +28,9 @@ import mg.nucleo.*
 fun Cerebro.filtrar(vararg f: Pair<String, String?>) { filtros = LinkedHashMap(filtros).apply { for ((k, v) in f) if (v.isNullOrEmpty()) remove(k) else put(k, v) } }
 
 @Composable
-fun rememberResultado(cb: Cerebro, t: Tudo): Filtros.Resultado = remember(t, cb.filtros) { Filtros.aplicar(t.jogos, cb.filtros, t.listas) }
+fun rememberResultado(cb: Cerebro, t: Tudo): Filtros.Resultado = remember(t, cb.filtros, cb.anoDaBiblioteca) {
+    Filtros.aplicar(Filtros.doAno(t.jogos, cb.anoDaBiblioteca.ifEmpty { t.hoje.year.toString() }, cb.filtros, t.hoje), cb.filtros, t.listas)
+}
 
 @Composable
 fun TelaBiblioteca(cb: Cerebro, t: Tudo, grade: LazyGridState) {
@@ -50,13 +52,16 @@ fun TelaBiblioteca(cb: Cerebro, t: Tudo, grade: LazyGridState) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Rotulo("Biblioteca", n = 28, titulo = true)
-                Rotulo(if (r.jogos.size == r.total) plural(r.total, "jogo", "jogos") else "${r.jogos.size} de ${plural(r.total, "jogo", "jogos")}", n = 14, cor = c.fraco)
+                // sem filtro, a frase da aba; com filtro, "34 de 52 jogos"
+                val frase = remember(t, cb.filtros, cb.anoDaBiblioteca) { if (r.filtrado) "" else Historia.biblioteca(Filtros.doAno(t.jogos, cb.anoDaBiblioteca.ifEmpty { t.hoje.year.toString() }, cb.filtros, t.hoje), r.filtros["status"].orEmpty(), Resumos.numerosDaFila(t.jogos, t.hoje), t.hoje) }
+                Paragrafo(frase.ifEmpty { if (r.jogos.size == r.total) plural(r.total, "jogo", "jogos") else "${r.jogos.size} de ${plural(r.total, "jogo", "jogos")}" }, cor = c.fraco)
             }
-            Botao(icone = "list-checks", tipo = if (escolhendo) Tipo.ATIVO else Tipo.SECUNDARIO, dica = "Escolher vários jogos", compacto = true) { if (escolhendo) parar() else escolhendo = true }
+            Botao(icone = "list-checks", tipo = if (escolhendo) Tipo.ATIVO else Tipo.FANTASMA, dica = "Escolher vários jogos", compacto = true) { if (escolhendo) parar() else escolhendo = true }
             val tabela = cb.gostos.vista == "table"
-            Botao(icone = if (tabela) "layout-grid" else "table-2", dica = if (tabela) "Ver as capas" else "Ver em lista", compacto = true) { cb.mudarGosto("view", if (tabela) "grid" else "table") }
+            Botao(icone = if (tabela) "layout-grid" else "table-2", tipo = Tipo.FANTASMA, dica = if (tabela) "Ver as capas" else "Ver em lista", compacto = true) { cb.mudarGosto("view", if (tabela) "grid" else "table") }
         }
-        Fileira(Modifier.padding(top = 10.dp)) {
+        EscolhaDoAno(remember(t) { Filtros.anos(t.jogos, t.hoje) }, cb.anoDaBiblioteca.ifEmpty { t.hoje.year.toString() }, Modifier.padding(start = 16.dp, top = 10.dp), comTodos = true) { cb.anoDaBiblioteca = if (it == t.hoje.year.toString()) "" else it }
+        Fileira(Modifier.padding(top = 6.dp), borda = 6.dp) {
             val aba = r.filtros["status"]
             Ficha("Todos", aba == null, quantos = r.todos) { cb.filtrar("status" to null, "sort" to null, "dir" to null, "est" to null, "interest" to null) }
             for ((k, nome) in SITUACOES) Ficha(nome, aba == k, quantos = r.porSituacao[k] ?: 0, cor = c.situacao(k)) {
@@ -115,7 +120,7 @@ private fun Cartao(cb: Cerebro, j: Jogo, largura: Dp, naAba: Boolean, escolhendo
         }
         Rotulo(j.nome, Modifier.padding(top = 7.dp), 15, Peso.FORTE)
         Row(Modifier.fillMaxWidth().padding(top = 3.dp).height(22.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).background(c.situacao(j.situacao)))
+            Box(Modifier.size(7.dp).background(c.situacao(j.situacao), androidx.compose.foundation.shape.CircleShape))
             val nota = j.nota
             Rotulo(if (naAba) (j.console ?: j.genero.orEmpty()) else j.nomeDaSituacao, if (estreito) Modifier.weight(1f) else Modifier, 13, cor = c.texto2)
             if (!estreito) Rotulo(if (naAba) (if (j.console != null) j.genero.orEmpty() else "") else j.console.orEmpty(), Modifier.weight(1f), 13, cor = c.fraco)
@@ -139,13 +144,13 @@ private fun LinhaDoJogo(cb: Cerebro, j: Jogo, escolhendo: Boolean, marcado: Bool
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Rotulo(j.nome, n = 16, peso = Peso.FORTE)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(c.situacao(j.situacao)))
+                    Box(Modifier.size(7.dp).background(c.situacao(j.situacao), androidx.compose.foundation.shape.CircleShape))
                     Rotulo(listOfNotNull(j.nomeDaSituacao, j.console, j.genero).joinToString(", "), Modifier.weight(1f), 13, cor = c.fraco)
                 }
                 val mais = listOfNotNull(j.fila.takeIf { it > 0 }?.let { "${it}º dos próximos" }, j.tempo.ifEmpty { null }, if (j.naFila) j.duracaoEstimada.ifEmpty { null } else null, dataParaLer(j.terminou).ifEmpty { null }).joinToString(" · ")
                 if (mais.isNotEmpty()) Rotulo(mais, n = 13, cor = c.texto2)
             }
-            if (j.cem) Icone("trophy", c.ouro, 15.dp)
+            if (j.cem) Icone("trophy", c.texto, 15.dp)
             Nota(j.nota)
             if (!escolhendo) Botao(icone = "ellipsis", tipo = Tipo.FANTASMA, dica = "Ações rápidas de ${j.nome}", compacto = true) { cb.janela = Janela.Acoes(j.id) }
         }

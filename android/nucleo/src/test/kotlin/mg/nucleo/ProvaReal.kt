@@ -92,6 +92,11 @@ class ProvaReal {
     }
 
     /** Cada frase das telas, e os números que a sustentam. */
+    /** Como `conferir`, mas anota a diferença de cada parte e segue em frente. */
+    private fun cada(quero: Any?, tenho: Any?, onde: String) {
+        if (quero is Map<*, *> && tenho is Map<*, *>) for (k in quero.keys + tenho.keys) anotando { conferir(quero[k], tenho[k], "$onde.$k") } else anotando { conferir(quero, tenho, onde) }
+    }
+
     private fun historias(a: Acervo, quero: Map<String, Any?>, onde: String) {
         val t = a.tudo()
         fun tt(x: Trecho?) = x?.let { listOf(it.titulo, it.texto) }
@@ -100,7 +105,7 @@ class ProvaReal {
         for (q in quero["anos"].l().map { it.m() }) {
             val ano = q["ano"] as String
             val l = Historia.livro(t, ano)
-            conferir(q, mapOf("ano" to ano, "anos" to l.anos, "abertura" to tt(l.abertura), "passagem" to l.passagem?.let { x -> listOf(x.titulo, x.texto, x.jogos.map { listOf(it.first.id, it.second) }) },
+            cada(q, mapOf("ano" to ano, "anos" to l.anos, "abertura" to tt(l.abertura), "passagem" to l.passagem?.let { x -> listOf(x.titulo, x.texto, x.jogos.map { listOf(it.first.id, it.second) }) },
                 "meses" to l.meses?.let { x -> listOf(x.titulo, x.texto, x.pico, x.meses.map { m -> listOf(m.top, m.jogos.map { it.id }) }) },
                 "tempo" to l.tempo?.let { x -> listOf(x.titulo, x.texto, x.linhas.map { listOf(it.nome, it.valor, it.destaque) }) },
                 "notas" to l.notas?.let { x -> listOf(x.titulo, x.texto, x.comuns, x.melhores.map { it.id }) }, "adiante" to l.adiante?.let { x -> listOf(x.titulo, x.texto, x.linhas.map { listOf(it.nome, it.valor) }) },
@@ -110,24 +115,24 @@ class ProvaReal {
         }
         for ((n, ano) in listOf("2024", "2025", "${t.hoje.year}").withIndex()) {
             val r = Ritmo.ano(t, ano.toInt())
-            conferir(quero["ritmo"].l()[n], mapOf("titulo" to r.titulo, "texto" to r.texto, "semanas" to r.semanas.map { it.decimos }, "faixas" to r.semanas.map { it.faixa }, "quem" to r.semanas.map { it.quem },
+            cada(quero["ritmo"].l()[n].m(), mapOf("titulo" to r.titulo, "texto" to r.texto, "semanas" to r.semanas.map { it.decimos }, "faixas" to r.semanas.map { it.faixa }, "quem" to r.semanas.map { it.quem },
                 "todas" to r.todas, "dias" to r.dias, "hoje" to r.hoje, "estimado" to r.estimado), "$onde onda de $ano")
             val feitos = Resumos.ano(t.jogos, t.rejogadas, ano).zerados.size
-            conferir(quero["retro"].l()[n], tt(Historia.retrospectiva(ano, feitos, Ritmo.horasDoAno(t, ano).values.sum(), t.metas[ano.toInt()] ?: 0, Resumos.ano(t.jogos, t.rejogadas, "${ano.toInt() - 1}").zerados.size)), "$onde retrospectiva de $ano")
-            conferir(quero["biblioteca"].l()[n], listOf(ano, listOf("", "played", "dropped", "playing").map { s -> val f = mapOf("status" to s); Filtros.aplicar(Filtros.doAno(t.jogos, ano, f, t.hoje), f, Dados.listas(a.banco)).jogos.map { it.id } }, Filtros.anos(t.jogos, t.hoje)), "$onde biblioteca de $ano")
+            cada(quero["retro"].l()[n], tt(Historia.retrospectiva(ano, feitos, Ritmo.horasDoAno(t, ano).values.sum(), t.metas[ano.toInt()] ?: 0, Resumos.ano(t.jogos, t.rejogadas, "${ano.toInt() - 1}").zerados.size)), "$onde retrospectiva de $ano")
+            cada(quero["biblioteca"].l()[n], listOf(ano, listOf("", "played", "dropped", "playing").map { s -> val f = mapOf("status" to s); Filtros.aplicar(Filtros.doAno(t.jogos, ano, f, t.hoje), f, Dados.listas(a.banco)).jogos.map { it.id } }, Filtros.anos(t.jogos, t.hoje)), "$onde biblioteca de $ano")
         }
-        conferir(quero["perpetuas"], Historia.perpetuas(t)?.let { p -> listOf(p.titulo, p.texto, p.grupos.map { (n, l) -> listOf(n, l.map { m -> listOf(m.nome, m.valor, m.texto, m.partes.map { x -> listOf(x.nome, x.jogos.map { it.id }) }) }) }) }, "$onde perpétuas")
-        conferir(quero["tabelaDosAnos"], tabela(Historia.anos(t.jogos)), "$onde tabela dos anos")
+        cada(quero["perpetuas"], Historia.perpetuas(t)?.let { p -> listOf(p.titulo, p.texto, p.grupos.map { (n, l) -> listOf(n, l.map { m -> listOf(m.nome, m.valor, m.texto, m.partes.map { x -> listOf(x.nome, x.jogos.map { it.id }) }) }) }) }, "$onde perpétuas")
+        cada(quero["tabelaDosAnos"], tabela(Historia.anos(t.jogos)), "$onde tabela dos anos")
         val fila = Resumos.numerosDaFila(t.jogos, t.hoje)
-        conferir(quero["frases"], (listOf("") + SITUACOES.keys).map { Historia.biblioteca(t.jogos, it, fila, t.hoje) }, "$onde frases da biblioteca")
+        cada(quero["frases"], (listOf("") + SITUACOES.keys).map { Historia.biblioteca(t.jogos, it, fila, t.hoje) }, "$onde frases da biblioteca")
         val este = t.hoje.year.toString()
-        conferir(quero["inicio"], listOf(Historia.metaDoAno(Resumos.ano(t.jogos, t.rejogadas, este).zerados.size, t.metas[t.hoje.year] ?: 0, t.hoje), Historia.ultimoZerado(t.jogos.filter { it.terminou?.take(4) == este }, t.hoje),
+        cada(quero["inicio"], listOf(Historia.metaDoAno(Resumos.ano(t.jogos, t.rejogadas, este).zerados.size, t.metas[t.hoje.year] ?: 0, t.hoje), Historia.ultimoZerado(t.jogos.filter { it.terminou?.take(4) == este }, t.hoje),
             Historia.favoritos(t.favoritos.entries.sortedBy { it.key }.mapNotNull { t.porId[it.value] }, t.jogos)), "$onde início e favoritos")
         for (d in quero["diario"].l().map { it.l() }) {
             val r = Resumos.diario(t, d[0] as String, d[1] as String, t.hoje, esteAno = true)
-            conferir(d, listOf(d[0], d[1], r.ano, r.anos, if (r.anos.isEmpty()) null else Historia.diario(r, t.hoje)?.let { h -> listOf(h.titulo, h.texto, h.meses.map { listOf(it.nome, it.completo, it.lugar, it.marcas) }) }), "$onde diário de ${d[0]} ${d[1]}")
+            cada(d, listOf(d[0], d[1], r.ano, r.anos, if (r.anos.isEmpty()) null else Historia.diario(r, t.hoje)?.let { h -> listOf(h.titulo, h.texto, h.meses.map { listOf(it.nome, it.completo, it.lugar, it.marcas) }) }), "$onde diário de ${d[0]} ${d[1]}")
         }
-        for (j in quero["jogos"].l().map { it.l() }) conferir(j[1], Historia.doJogo(t.porId.getValue(j[0] as Long), t.jogos, t.hoje), "$onde história do jogo ${j[0]}")
+        for (j in quero["jogos"].l().map { it.l() }) cada(j[1], Historia.doJogo(t.porId.getValue(j[0] as Long), t.jogos, t.hoje), "$onde história do jogo ${j[0]}")
     }
 
     private fun relatorio(r: Planilha.Relatorio) = mapOf("new" to r.novos, "updated" to r.mudados, "unchanged" to r.iguais, "top10" to r.favoritos, "achievements" to r.conquistas, "settings" to r.ajustes, "taxonomy" to r.listas,
@@ -196,7 +201,7 @@ class ProvaReal {
                     conferir(x["resultado"], r, "$onde: resultado")
                     x["estado"]?.let { conferir(it, estado(a), "$onde: dados") }
                     x["leituras"]?.let { leituras(a, it.m(), onde) }
-                    x["historias"]?.let { anotando { historias(a, it.m(), onde) } }
+                    x["historias"]?.let { historias(a, it.m(), onde) }
                 }
                 println("${p.name}: ${acoes.size} ações iguais")
                 // e a cópia de segurança: a do computador abre aqui, e a daqui vai ser aberta no computador

@@ -76,9 +76,9 @@ class CopiasECronometro {
         assertEquals(3, a.tudo().jogos.size)
         assertTrue(a.tudo().jogos.all { a.arquivoDaCapa(it.capa)!!.isFile })
         assertFailsWith<Aviso> { a.seguranca.limpar("apagar") }
-        a.mudarOpcao("cara", "futurista")
+        a.mudarOpcao("coverSize", "g")
         val l = a.seguranca.limpar(" limpar ")
-        assertEquals(0, a.tudo().jogos.size); assertEquals("futurista", a.opcao("cara")); assertEquals(0, a.capas.listFiles()!!.size)
+        assertEquals(0, a.tudo().jogos.size); assertEquals("g", a.opcao("coverSize")); assertEquals(0, a.capas.listFiles()!!.size)
         a.seguranca.desfazerRestaurar(l.desfazer)
         assertEquals(3, a.tudo().jogos.size); assertTrue(a.tudo().jogos.all { a.arquivoDaCapa(it.capa)!!.isFile })
         a.close()

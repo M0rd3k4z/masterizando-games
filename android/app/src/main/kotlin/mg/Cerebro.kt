@@ -41,7 +41,7 @@ data class Lugar(val pagina: Pagina, val jogo: Long = 0, val valor: String = "",
 class Recado(val tipo: String, val texto: String, val botao: String = "", val acao: (() -> Unit)? = null) { val nascido = SystemClock.elapsedRealtime() }
 
 /** Os ajustes que as telas leem o tempo todo. */
-data class Gostos(val cara: String, val capas: String, val inicio: String, val vista: String, val escondidas: Set<String>, val meta: Int, val ultimaSituacao: String)
+data class Gostos(val capas: String, val inicio: String, val vista: String, val escondidas: Set<String>, val meta: Int, val ultimaSituacao: String)
 
 /** O que está acontecendo agora: os jogos, a tela aberta, os avisos e o cronômetro. As telas só leem daqui e pedem coisas aqui. */
 class Cerebro(app: Application) : AndroidViewModel(app) {
@@ -51,7 +51,7 @@ class Cerebro(app: Application) : AndroidViewModel(app) {
     private var acervo: Acervo? = null
 
     var tudo by mutableStateOf<Tudo?>(null); private set
-    var gostos by mutableStateOf(Gostos("retro", "m", "home", "grid", emptySet(), 0, "backlog")); private set
+    var gostos by mutableStateOf(Gostos("m", "home", "grid", emptySet(), 0, "backlog")); private set
     var naoAbriu by mutableStateOf<String?>(null); private set
     var ocupado by mutableStateOf<String?>(null); private set
     var hoje by mutableStateOf(Agora.hoje()); private set
@@ -74,7 +74,9 @@ class Cerebro(app: Application) : AndroidViewModel(app) {
     }
     fun trocar(novo: Lugar) { lugar = novo }
     fun abrirJogo(id: Long) = ir(Pagina.JOGO, id)
-    fun abrirBiblioteca(vararg f: Pair<String, String>) { filtros = f.toMap(); ir(Pagina.BIBLIOTECA) }
+    /** O ano da Biblioteca: vazio é o de agora; "todos" não esconde nada. */
+    var anoDaBiblioteca by mutableStateOf("")
+    fun abrirBiblioteca(vararg f: Pair<String, String>, ano: String = "") { filtros = f.toMap(); anoDaBiblioteca = ano; ir(Pagina.BIBLIOTECA) }
     fun voltar() { lugar = caminho.removeLastOrNull() ?: Lugar(primeira); temVolta = caminho.isNotEmpty() }
     private fun esquecerJogo(id: Long) { caminho.removeAll { it.pagina == Pagina.JOGO && it.jogo == id }; temVolta = caminho.isNotEmpty() }
 
@@ -107,7 +109,7 @@ class Cerebro(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun gostos(a: Acervo) = Gostos(a.opcao("cara"), a.opcao("coverSize"), a.opcao("start"), a.opcao("view"), a.secoesEscondidas, a.meta(), a.ajuste("last_status")?.takeIf { it in SITUACOES } ?: "backlog")
+    private fun gostos(a: Acervo) = Gostos(a.opcao("coverSize"), a.opcao("start"), a.opcao("view"), a.secoesEscondidas, a.meta(), a.ajuste("last_status")?.takeIf { it in SITUACOES } ?: "backlog")
     fun mudarGosto(nome: String, valor: String) = fazer<Unit> { it.mudarOpcao(nome, valor) }
 
     // ---------- Cronômetro ----------
@@ -148,7 +150,7 @@ class Cerebro(app: Application) : AndroidViewModel(app) {
             while (true) {
                 delay(1000 - System.currentTimeMillis() % 1000 + 5)
                 if (contagem?.contando == true) { marcarTempo(); if (++gravar >= 10) { gravar = 0; saindo() } }
-                Agora.hoje().let { if (it != hoje) hoje = it }
+                Agora.hoje().let { if (it != hoje) { hoje = it; if (acervo != null) fazer<Unit> { } } }      // virou o dia (ou o ano): as contas são refeitas
             }
         }
     }
