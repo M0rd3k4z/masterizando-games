@@ -13,6 +13,7 @@ Item {
     property var nav: ({})
     property var listas: ({ consoles: [], genres: [], types: {}, completions: [] })
     property var constantes: app.constants()
+    property bool detalhes: false        // histórico, rejogadas e favoritos, quando a pessoa pede
     property bool editando: false        // campos à mostra
     property bool salvo: false
     property bool salvando: false
@@ -24,7 +25,7 @@ Item {
         var r = app.game(jogoId)
         if (r.error) { Nav.toast("error", r.error); Nav.replace(Nav.inicio, {}); return }
         jogo = r
-        nav = app.neighbors(Nav.libraryArgs, jogoId)
+        nav = app.neighbors(Nav.comAno(), jogoId)
         listas = app.taxonomy()
         preencher()
     }
@@ -156,30 +157,6 @@ Item {
             width: rolagem.availableWidth
             implicitHeight: conteudo.implicitHeight + 60
 
-            // Fundo com a capa desfocada
-            Item {
-                width: parent.width
-                height: 460
-                clip: true
-                Capa {
-                    anchors.fill: parent
-                    raio: 0
-                    desfoque: 30
-                    url: pagina.jogo.cover || ""
-                    nome: ""
-                    corBase: pagina.jogo.consoleColor || Tema.surface3
-                    opacity: .42
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Tema.alfa(Tema.bg, .5) }
-                        GradientStop { position: .75; color: Tema.alfa(Tema.bg, .92) }
-                        GradientStop { position: 1; color: Tema.bg }
-                    }
-                }
-            }
-
             ColumnLayout {
                 id: conteudo
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -190,19 +167,18 @@ Item {
                 // Voltar e Anterior/Próximo
                 RowLayout {
                     Layout.fillWidth: true
-                    Botao { text: "Voltar"; icone: "arrow-left"; tipo: "fantasma"; dica: "Esc"; onClicked: Nav.back() }
+                    Botao { text: ""; icone: "arrow-left"; tipo: "fantasma"; dica: "Voltar (Esc)"; onClicked: Nav.back() }
                     Item { Layout.fillWidth: true }
-                    Botao { text: "Anterior"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
-                            dica: pagina.nav.prevName || ""; onClicked: pagina.ir(pagina.nav.prev) }
-                    Rotulo { visible: pagina.nav.total > 0; fraco: true; font.pixelSize: Tema.px(13); text: pagina.nav.position + " de " + pagina.nav.total }
-                    Botao { text: "Próximo"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
-                            dica: pagina.nav.nextName || ""; onClicked: pagina.ir(pagina.nav.next) }
+                    Botao { text: ""; tipo: "fantasma"; icone: "chevron-left"; compacto: true; enabled: !!pagina.nav.prev
+                            dica: pagina.nav.prevName ? "Anterior: " + pagina.nav.prevName : ""; onClicked: pagina.ir(pagina.nav.prev) }
+                    Botao { text: ""; tipo: "fantasma"; icone: "chevron-right"; compacto: true; enabled: !!pagina.nav.next
+                            dica: pagina.nav.nextName ? "Próximo: " + pagina.nav.nextName : ""; onClicked: pagina.ir(pagina.nav.next) }
                 }
 
                 // ---------------- Capa e dados principais ----------------
                 Linha {
                     Layout.fillWidth: true
-                    spacing: 32
+                    spacing: 56; Layout.topMargin: 30
                     ColumnLayout {
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: capaGrande.larga
@@ -210,7 +186,7 @@ Item {
                         spacing: 10
                         Capa {
                             id: capaGrande
-                            readonly property int larga: 240
+                            readonly property int larga: 320
                             Layout.preferredWidth: larga
                             Layout.preferredHeight: larga * 1.5
                             url: pagina.jogo.cover || ""
@@ -259,12 +235,12 @@ Item {
                                 Layout.fillWidth: true
                                 text: pagina.jogo.name || ""
                                 titulo: true
-                                font.pixelSize: Tema.px(34)
-                                font.weight: Tema.peso(Font.ExtraBold)
+                                font.pixelSize: 48
+                                font.weight: Tema.fino
                                 wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
-                            Botao { Layout.alignment: Qt.AlignTop; text: "Editar"; icone: "pencil"; dica: "Mudar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
+                            Botao { Layout.alignment: Qt.AlignTop; text: ""; tipo: "fantasma"; icone: "pencil"; dica: "Editar os dados deste jogo (E)"; onClicked: pagina.editar(null) }
                         }
                         RowLayout {
                             visible: pagina.editando
@@ -330,6 +306,7 @@ Item {
                             }
                         }
                         Flow {
+                            visible: pagina.editando || pagina.jogo.status !== "playing"
                             Layout.fillWidth: true
                             spacing: 10
                             Caixa {
@@ -425,7 +402,7 @@ Item {
                             Rotulo {
                                 visible: botoesTempo.meu
                                 text: app.stopwatchText
-                                color: botoesTempo.contando ? Tema.accent : Tema.text2
+                                color: botoesTempo.contando ? Tema.agora : Tema.text2
                                 font.pixelSize: Tema.px(26)
                                 font.weight: Tema.peso(Font.ExtraBold)
                                 font.features: ({ "tnum": 1 })
@@ -487,6 +464,17 @@ Item {
                                 onConfirmado: function(v) { pagina.salvarSeMudou("hundred_on", v, pagina.jogo.hundredOn) }
                             }
                         }
+                        // o lugar deste jogo na sua história
+                        Rotulo {
+                            objectName: "historiaDoJogo"
+                            visible: !pagina.editando && text !== ""
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: 720
+                            Layout.topMargin: 10
+                            text: pagina.jogo.story || ""
+                            font.pixelSize: 21; lineHeight: 1.25
+                            wrapMode: Text.WordWrap; elide: Text.ElideNone
+                        }
                         // Os dados, para ler
                         Fatos { visible: !pagina.editando && itens.length > 0; Layout.fillWidth: true; Layout.topMargin: 6; jogo: pagina.jogo; constantes: pagina.constantes }
                         RowLayout {
@@ -503,8 +491,8 @@ Item {
                 // ---------------- Campos e lateral ----------------
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: pagina.larga ? 2 : 1
-                    columnSpacing: 22
+                    columns: pagina.larga && (pagina.detalhes || pagina.editando) ? 2 : 1
+                    columnSpacing: 40
                     rowSpacing: 22
 
                     ColumnLayout {
@@ -526,6 +514,7 @@ Item {
                         Painel {
                             visible: !pagina.editando
                             Layout.fillWidth: true
+                            Layout.maximumWidth: 720
                             titulo: pagina.naFila ? "Anotações" : "Sua opinião"
                             icone: "pen-line"
                             TextEdit {
@@ -541,7 +530,7 @@ Item {
                                 selectionColor: Tema.accent
                                 selectedTextColor: Tema.accentInk
                                 font.family: Tema.fonte
-                                font.pixelSize: Tema.px(16)
+                                font.pixelSize: 19
                                 Accessible.name: "Sua opinião"
                             }
                             RowLayout {
@@ -570,7 +559,7 @@ Item {
                             id: vezes
                             property bool todas: false
                             readonly property int poucas: 6
-                            visible: !pagina.naFila || pagina.jogo.sessions.length > 0
+                            visible: (pagina.detalhes || pagina.editando) && (!pagina.naFila || pagina.jogo.sessions.length > 0)
                             Layout.fillWidth: true
                             titulo: "Histórico de jogatinas"
                             icone: "timer"
@@ -611,7 +600,7 @@ Item {
                         }
 
                         Painel {
-                            visible: pagina.jogo.status === "played" || pagina.jogo.status === "dropped" || pagina.jogo.replays.length > 0
+                            visible: (pagina.detalhes || pagina.editando) && (pagina.jogo.status === "played" || pagina.jogo.status === "dropped" || pagina.jogo.replays.length > 0)
                             Layout.fillWidth: true
                             titulo: "Rejogadas"
                             icone: "repeat"
@@ -650,6 +639,7 @@ Item {
 
                     // Lateral
                     ColumnLayout {
+                        visible: (pagina.detalhes || pagina.editando)
                         Layout.preferredWidth: pagina.larga ? 300 : -1
                         Layout.maximumWidth: pagina.larga ? 300 : 100000
                         Layout.fillWidth: !pagina.larga
@@ -732,6 +722,15 @@ Item {
                             }
                         }
                     }
+                }
+                Botao {
+                    objectName: "verDetalhes"
+                    visible: !pagina.editando
+                    Layout.leftMargin: -12
+                    tipo: "fantasma"
+                    icone: pagina.detalhes ? "chevron-up" : "chevron-down"
+                    text: pagina.detalhes ? "Mostrar menos" : "Histórico, rejogadas e favoritos"
+                    onClicked: pagina.detalhes = !pagina.detalhes
                 }
             }
         }

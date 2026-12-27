@@ -7,6 +7,7 @@ import catalog
 import resumos
 import store
 
+from regras import historia
 from regras.comum import QUEUE, _days_since
 
 
@@ -58,12 +59,17 @@ class Inicio:
         }
 
     def home(self) -> dict:
+        self.passar_o_ano()
         today = date.today()
         with self.db() as db:
             rows, replays, activity, queue = self._everything(db)
             sessions = store.list_sessions(db)
             top10 = store.get_top10(db)
             year = self._year_block(rows, replays, db, today)
+            horas = self.horas_do_ano(db, today.year, rows, replays)
+        year["time"] = catalog.fmt_hours(sum(horas.values()))
+        # o que terminou em outro ano fica no ano dele: aqui só entra o de agora
+        deste = lambda dia: (dia or "")[:4] == str(today.year)      # noqa: E731
         by_id = {r["id"]: r for r in rows}
         by_status = defaultdict(list)
         for row in rows:
@@ -83,10 +89,10 @@ class Inicio:
                          key=lambda r: (r["updated_at"] or "", r["id"]), reverse=True)
         next_up = [by_id[g] for g, _pos in sorted(queue.items(), key=lambda item: item[1]) if g in by_id]
         queue_seconds = sum(r["estimate_seconds"] or 0 for r in next_up)
-        recent = sorted((r for r in played if r["finished_on"]), key=lambda r: (r["finished_on"], r["updated_at"] or ""),
+        recent = sorted((r for r in played if deste(r["finished_on"])), key=lambda r: (r["finished_on"], r["updated_at"] or ""),
                         reverse=True)
-        hundred = sorted((r for r in rows if r["hundred"]), key=lambda r: (r["hundred_on"] or "", r["name"]), reverse=True)
-        reviewed = sorted((r for r in rows if r["review"] and r["status"] in ("played", "dropped", "playing")),
+        hundred = sorted((r for r in rows if r["hundred"] and (deste(r["hundred_on"]) or not r["hundred_on"])), key=lambda r: (r["hundred_on"] or "", r["name"]), reverse=True)
+        reviewed = sorted((r for r in rows if r["review"] and (r["status"] == "playing" or (r["status"] in ("played", "dropped") and deste(r["finished_on"])))),
                           key=lambda r: (r["finished_on"] or r["started_on"] or "", r["updated_at"] or ""), reverse=True)
         numbers = resumos.queue_numbers(rows, today)
         return {
@@ -94,7 +100,8 @@ class Inicio:
             "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
             "time": catalog.fmt_hours(resumos.total_seconds(rows, replays)),
             "hundredCount": len(hundred),
-            "year": year,
+            "year": year | {"frase": historia.meta_do_ano(year["finished"], year["goal"], today)},
+            "ultimo": historia.ultimo_zerado([r for r in rows if deste(r["finished_on"])], today),
             "playing": [playing_card(r) for r in playing],
             "queue": [self.card(r, queue) for r in next_up],
             "queueMax": store.QUEUE_MAX,
@@ -156,8 +163,10 @@ class Inicio:
             suggestions = [r for r in db.execute(
                 "SELECT * FROM games WHERE score IS NOT NULL ORDER BY score DESC, hundred DESC, finished_on DESC, "
                 "name COLLATE NOCASE").fetchall() if r["id"] not in taken][:8]
-            total = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
+            rows = db.execute("SELECT * FROM games").fetchall()
+            total = len(rows)
         return {
+            "story": historia.favoritos(list(current.values()), rows),
             "slots": [self.card(current[p]) | {"position": p} if p in current else {"position": p, "id": 0}
                       for p in range(1, 11)],
             "suggestions": [self.card(r) for r in suggestions],

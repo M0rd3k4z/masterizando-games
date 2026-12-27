@@ -60,7 +60,8 @@ def test_icone_e_o_do_desenho():
     assert (RAIZ / "recursos" / "icon.svg").read_text("utf-8") == desenhar_icone.svg()
     imagem = QImage(str(RAIZ / "recursos" / "icon-256.png"))
     assert (imagem.width(), imagem.height()) == (256, 256)
-    assert imagem.pixelColor(28, 90) == QColor("#ffeed6") and imagem.pixelColor(190, 75) == QColor("#fcee0a")      # o M e o G
+    assert imagem.pixelColor(218, 186) == QColor("#ff7a66") and imagem.pixelColor(128, 30) == QColor("#000000")      # hoje e o fundo
+    assert all(imagem.pixelColor(x, 59).lightness() > 200 for x in (85, 168))                                    # os dois picos do M
     assert [imagem.pixelColor(*p).alpha() for p in ((0, 0), (0, 255), (255, 255))] == [0, 0, 0]
 
 
@@ -92,7 +93,7 @@ def test_leia_me_so_cita_o_que_existe():
 
 
 @pytest.mark.telas
-@pytest.mark.parametrize("largura, contando", [(1160, False), (900, False), (1380, True), (1010, True)])
+@pytest.mark.parametrize("largura, contando", [(1160, False), (900, False), (1380, True), (1080, True), (899, False), (1010, True)])
 def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
     j = sem_avisos(janela)
     if contando:
@@ -100,14 +101,13 @@ def test_nome_no_topo_cabe_inteiro(janela, sem_avisos, largura, contando):
     j.pedir("tamanho", {"w": largura, "h": 700})
     j.esperar(200)
     nome = next(i for i in j.itens() if i.objectName() == "nomeDoApp")
-    assert nome.property("text") == "MASTERIZANDO\nGAMES" and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
+    cabe = largura >= (1080 if contando else 900)                      # menor que isso, só as iniciais
+    assert nome.property("text") == ("Masterizando\nGames" if cabe else "MG") and nome.isVisible() and nome.width() >= nome.implicitWidth() - 1
 
 
 @pytest.mark.telas
-@pytest.mark.parametrize("cara", ["retro", "futurista"])
-def test_barra_do_topo_cabe_em_qualquer_largura(janela, sem_avisos, cara):
+def test_barra_do_topo_cabe_em_qualquer_largura(janela, sem_avisos):
     j = sem_avisos(janela)
-    j.pedir("cara", {"cara": cara})
     ruins = []
     for contando in (False, True):
         if contando:
@@ -140,7 +140,6 @@ def anotar(self, ident, size, pedido):
     return original(self, ident, size, pedido)
 ponte.CoverProvider.requestImage = anotar
 j = Janela(conftest.CASA / "app", True)
-j.pedir("cara", {"cara": "futurista"})
 j.pedir("ir", {"page": "library", "params": {}})
 def prontas():
     return [i for i in j.itens() if i.metaObject().className().startswith("Capa_QML") and i.property("temImagem")]
@@ -149,14 +148,14 @@ while len(vistas) < 100 and not (len(vistas) > 4 and vistas[-1] and len(set(vist
     j.esperar(100)                        # até as capas pararem de aparecer: num computador ocupado demora mais
     vistas.append(len(prontas()))
 for i in prontas():
-    print("CAPA", "0", round(i.property("corte") * 1.25), round(round(i.height()) * 1.25), flush=True)
+    print("CAPA", "0", "0", round(round(i.height()) * 1.25), flush=True)
 os._exit(0)
 """
 
 
 @pytest.mark.telas
-def test_canto_da_capa_acompanha_a_ampliacao_da_tela():
-    """Com a tela em 125%, a imagem pedida é 1,25 vez maior que a capa na tela, e o corte do canto também."""
+def test_a_imagem_da_capa_acompanha_a_ampliacao_da_tela():
+    """Com a tela em 125%, a imagem pedida é 1,25 vez maior que a capa na tela."""
     saida = subprocess.run([sys.executable, "-B", "-c", MEDIR], cwd=RAIZ, capture_output=True, text=True, timeout=60,
                            env={**os.environ, "PYTHONPATH": os.pathsep.join([*map(str, (RAIZ, RAIZ / "vendor", RAIZ / "testes")),
                                                                              os.environ.get("PYTHONPATH", "")])})

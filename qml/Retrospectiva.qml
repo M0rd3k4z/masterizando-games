@@ -7,6 +7,7 @@ import QtQuick.Layouts
 // Tudo, menos as opiniões, vira imagem para guardar ou mostrar.
 Item {
     id: pagina
+    property var ritmo: ({})
     property var r: ({ hasData: false, firstYear: false, year: "", prevYear: "", finished: 0, finishedPrev: 0, finishedDelta: 0, started: 0,
                        timeYear: "", timeGames: "", replays: 0, avg: "", avgLabel: "", scored: 0, hundred: 0, months: [],
                        busiestMonth: "", busiestMonthCount: 0, busiestMonthGames: 0, weekday: "", weekdayGames: 0, favConsole: "", favGenre: "",
@@ -21,6 +22,7 @@ Item {
         var x = app.retrospective(anoPedido)
         if (x.error) { Nav.toast("error", x.error); return }
         r = x
+        ritmo = app.rhythm(parseInt(r.year) || 0)
         // sem nada anotado no ano, o app responderia com outro ano
         var y = app.yearSummary(x.year)
         ano = !y.error && y.year === x.year ? y : anoVazio
@@ -36,7 +38,9 @@ Item {
     // cartão comprido passaria dele. As mais simples param na metade: se não der, tenta de novo com ela.
     function gerarImagem(caminho, limite) {
         var escala = Math.min(2, limite / (Math.max(cartao.width, cartao.height) * Screen.devicePixelRatio))
+        cartao.color = Tema.bg
         var ok = cartao.grabToImage(function(foto) {
+            cartao.color = "transparent"
             if (String(foto.url) === "" && limite > 4096) { gerarImagem(caminho, 4096); return }
             if (foto.saveToFile(caminho)) Nav.toast("ok", "Imagem salva em " + caminho)
             else Nav.toast("error", "Não consegui salvar a imagem em " + caminho)
@@ -65,7 +69,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, Tema.larguraMax + Tema.margem * 2)
             height: coluna.implicitHeight + 44
-            color: Tema.bg
+            color: "transparent"
         ColumnLayout {
             id: coluna
             x: Tema.margem
@@ -78,8 +82,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.rightMargin: controles.width
                 Layout.bottomMargin: 0
-                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: Tema.tTitulo; font.weight: Tema.peso(Font.ExtraBold); Layout.fillWidth: true }
-                Rotulo { text: "O seu ano de jogos"; fraco: true; Layout.fillWidth: true }
+                Rotulo { text: "Retrospectiva " + pagina.r.year; titulo: true; font.pixelSize: 38; font.weight: Tema.fino; Layout.fillWidth: true }
             }
 
             // Sem dados no ano
@@ -90,74 +93,69 @@ Item {
                     text: "Ainda não há jogos registrados em " + pagina.r.year + ". Quando você começar, zerar, abandonar ou rejogar um jogo, ele aparece aqui." }
             }
 
-            // Números
+            // A frase do ano, e os números que a completam
+            Rotulo {
+                objectName: "fraseDoAno"
+                visible: pagina.r.hasData
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                text: pagina.r.story ? pagina.r.story.titulo : ""
+                font.pixelSize: pagina.larga ? 42 : 30; font.weight: Tema.fino; lineHeight: 1.08
+                wrapMode: Text.WordWrap; elide: Text.ElideNone
+            }
+            Rotulo {
+                visible: text !== "" && pagina.r.hasData
+                Layout.fillWidth: true
+                Layout.topMargin: -8
+                text: pagina.r.story ? pagina.r.story.texto : ""
+                color: Tema.text2; font.pixelSize: 18
+                wrapMode: Text.WordWrap; elide: Text.ElideNone
+            }
             GridLayout {
                 visible: pagina.r.hasData
                 Layout.fillWidth: true
+                Layout.topMargin: 10
                 columns: pagina.larga ? 4 : 2
                 columnSpacing: 12
-                rowSpacing: 12
+                rowSpacing: 18
                 Repeater {
                     model: [
-                        { k: "zerados", big: String(pagina.r.finished), label: "jogos zerados",
-                          sub: pagina.r.firstYear ? "Primeiro ano com registro"
-                              : (pagina.r.finishedDelta > 0 ? "+" + pagina.r.finishedDelta + " que em " + pagina.r.prevYear
-                              : (pagina.r.finishedDelta < 0 ? pagina.r.finishedDelta + " que em " + pagina.r.prevYear
-                              : "Igual a " + pagina.r.prevYear)) },
-                        { k: "horas", big: pagina.r.timeYear, label: "jogados no ano",
-                          sub: pagina.r.replays > 0 ? "inclui " + pagina.plural(pagina.r.replays, "rejogada", "rejogadas") : "em jogos zerados e abandonados" },
-                        { k: "nota", big: pagina.r.avg || "–", label: "nota média",
-                          sub: pagina.r.avgLabel ? pagina.plural(pagina.r.scored, "jogo avaliado", "jogos avaliados") + " · " + pagina.r.avgLabel : "Ainda sem notas" },
-                        { k: "cem", big: String(pagina.r.hundred), label: "com 100%",
-                          sub: pagina.plural(pagina.r.started, "jogo começado", "jogos começados") + " no ano" }
+                        { k: "nota", big: pagina.r.avg || "–", label: "nota média", sub: pagina.r.avgLabel || "Ainda sem notas" },
+                        { k: "comecados", big: String(pagina.r.started), label: pagina.r.started === 1 ? "jogo começado" : "jogos começados", sub: "" },
+                        { k: "abandonados", big: String(pagina.r.dropped || 0), label: pagina.r.dropped === 1 ? "jogo abandonado" : "jogos abandonados", sub: "" },
+                        { k: "cem", big: String(pagina.r.hundred), label: pagina.r.hundred === 1 ? "jogo com 100%" : "jogos com 100%",
+                          sub: pagina.r.replays > 0 ? "e " + pagina.plural(pagina.r.replays, "rejogada", "rejogadas") : "" }
                     ]
-                    delegate: Painel {
+                    delegate: ColumnLayout {
                         objectName: "numero"
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1      // todos com a mesma largura, seja qual for o texto
-                        Layout.preferredHeight: 128
-                        folga: 16
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: 2
-                            Rotulo { text: modelData.big; font.pixelSize: Tema.px(34); font.weight: Tema.peso(Font.ExtraBold); titulo: true; color: Tema.accent }
-                            Rotulo { text: modelData.label; font.pixelSize: Tema.px(14); font.weight: Tema.peso(Font.Bold) }
-                            Item { Layout.fillHeight: true }
-                            Rotulo { text: modelData.sub; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                        }
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 2
+                        Rotulo { text: modelData.big; font.pixelSize: 30 }
+                        Rotulo { text: modelData.label + (modelData.sub ? ", " + modelData.sub.toLowerCase() : ""); fraco: true; font.pixelSize: 15; Layout.fillWidth: true }
                     }
                 }
             }
 
-            Rotulo {
-                visible: text !== "" && pagina.r.hasData
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                color: Tema.text2
-                font.pixelSize: Tema.px(14)
-                text: {
-                    var a = pagina.ano, partes = []
-                    if (a.dropped) partes.push(pagina.plural(a.dropped, "abandonado", "abandonados"))
-                    if (a.replays) partes.push(pagina.plural(a.replays, "rejogada", "rejogadas"))
-                    var t = partes.length ? "Também: " + partes.join(", ") + "." : ""
-                    if (a.goal > 0) t += (t ? " " : "") + (a.goalMet ? "Meta de " + a.goal + " jogos batida." : "Meta do ano: " + a.finished + " de " + a.goal + ".")
-                    return t
-                }
-            }
-
-            // Zerados por mês
-            Painel {
+            // Zerados por mês, e a roda: um traço por dia do ano, mais comprido quanto mais se jogou
+            GridLayout {
                 visible: pagina.r.hasData
                 Layout.fillWidth: true
-                titulo: "Zerados por mês"
-                icone: "chart-column"
+                Layout.topMargin: 20
+                columns: coluna.width >= 960 ? 2 : 1
+                columnSpacing: 64
+                rowSpacing: 40
+            Painel {
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+                visible: pagina.r.hasData
+                Layout.fillWidth: true
                 Rotulo {
                     Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    fraco: true
-                    font.pixelSize: Tema.px(13)
+                    Layout.bottomMargin: 16
+                    wrapMode: Text.WordWrap; elide: Text.ElideNone
+                    font.pixelSize: 24; lineHeight: 1.12
                     text: pagina.r.busiestMonth
                           ? pagina.r.busiestMonthCount > 1
                           ? "Seus meses mais intensos foram " + pagina.r.busiestMonth + ", com " + pagina.plural(pagina.r.busiestMonthGames, "jogo zerado", "jogos zerados") + " em cada."
@@ -176,23 +174,19 @@ Item {
                             Layout.preferredWidth: 1
                             Layout.fillHeight: true
                             spacing: 4
-                            Rotulo {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: modelData.games > 0 ? modelData.games : ""
-                                font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.Bold)
-                                color: modelData.top ? Tema.accent : Tema.text2
-                            }
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
+                                Rotulo { visible: modelData.games > 0; anchors.bottom: coluninha.top; anchors.bottomMargin: 3; anchors.horizontalCenter: parent.horizontalCenter
+                                         text: modelData.games; font.pixelSize: 15; color: modelData.top ? Tema.text : Tema.muted }
                                 Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
+                                    id: coluninha
+                                    width: Math.min(22, parent.width * .6); anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.bottom: parent.bottom
-                                    height: Math.max(modelData.games > 0 ? 6 : 2, parent.height * modelData.pct / 100)
-                                    radius: 0
-                                    color: modelData.games > 0 ? Tema.accent : Tema.surface3
-                                    opacity: modelData.top ? 1 : (modelData.games > 0 ? 0.5 : 0.6)
+                                    height: Math.max(modelData.games > 0 ? 6 : 2, (parent.height - 24) * modelData.pct / 100)
+                                    topLeftRadius: modelData.games > 0 ? 4 : 0; topRightRadius: topLeftRadius
+                                    color: modelData.games === 0 ? Tema.surface3 : (modelData.top ? Tema.text : Tema.contexto)
+                                    opacity: 1
                                     ToolTip.visible: barra.hovered
                                     ToolTip.text: modelData.games + " zerado(s) · " + (modelData.time || "sem horas")
                                     HoverHandler { id: barra }
@@ -207,6 +201,55 @@ Item {
                         }
                     }
                 }
+            }
+            ColumnLayout {
+                Layout.alignment: Qt.AlignTop
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                spacing: 8
+                Rotulo { visible: !!pagina.ritmo.tituloAno; Layout.fillWidth: true; text: pagina.ritmo.tituloAno || ""; font.pixelSize: 24; lineHeight: 1.12; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                Rotulo { Layout.fillWidth: true; fraco: true; font.pixelSize: 15; wrapMode: Text.WordWrap; elide: Text.ElideNone
+                         text: "Cada traço é um dia de " + pagina.r.year + ": quanto mais comprido, mais horas." + (pagina.ritmo.hoje >= 0 ? " Hoje está em coral." : "") }
+            Item {
+                id: roda
+                readonly property int dia: {      // o dia que o mouse está apontando
+                    if (!sobreRoda.hovered || !pagina.ritmo.dias) return -1
+                    var x = sobreRoda.point.position.x - width / 2, y = sobreRoda.point.position.y - height / 2
+                    if (Math.sqrt(x * x + y * y) < width * .25) return -1
+                    var volta = (Math.atan2(y, x) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2)
+                    return Math.min(pagina.ritmo.dias.length - 1, Math.floor(volta * pagina.ritmo.dias.length + .5) % pagina.ritmo.dias.length)
+                }
+                HoverHandler { id: sobreRoda }
+                Column {
+                    visible: roda.dia >= 0
+                    anchors.centerIn: parent
+                    spacing: 2
+                    readonly property real horas: visible ? pagina.ritmo.dias[roda.dia] / 10 : 0
+                    Rotulo { anchors.horizontalCenter: parent.horizontalCenter; text: roda.dia >= 0 ? pagina.ritmo.nomesDias[roda.dia] : ""; font.pixelSize: 17 }
+                    Rotulo { anchors.horizontalCenter: parent.horizontalCenter; fraco: true; font.pixelSize: 14
+                             text: parent.horas >= 1 ? "cerca de " + Math.round(parent.horas) + "h" : (parent.horas > 0 ? "menos de 1h" : "nada") }
+                }
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 440
+                Layout.preferredHeight: 440
+                Image {
+                    anchors.fill: parent
+                    source: pagina.ritmo.dias ? "image://linhas/roda/" + pagina.ritmo.dias.join("-") + "/" + pagina.ritmo.hoje : ""
+                    sourceSize: Qt.size(width, height)
+                }
+                Repeater {
+                    model: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+                    Rotulo {
+                        required property int index
+                        required property string modelData
+                        readonly property real angulo: Math.PI * 2 * (index + .5) / 12 - Math.PI / 2
+                        x: roda.width / 2 + Math.cos(angulo) * roda.width * .225 - width / 2
+                        y: roda.height / 2 + Math.sin(angulo) * roda.height * .225 - height / 2
+                        text: modelData; fraco: true; font.pixelSize: 12
+                    }
+                }
+            }
+            }
             }
 
             // Destaques
@@ -284,7 +327,7 @@ Item {
                                    corBase: modelData.consoleColor || Tema.surface3 }
                             Rotulo { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight
                                      Clique { nome: "Abrir " + modelData.name; raio: 4; onClicked: Nav.openGame(modelData.id) } }
-                            Nota { jogo: modelData; larguraNome: 84 }
+                            Nota { jogo: modelData; larguraNome: 100 }
                         }
                     }
                     Rotulo { visible: pagina.r.top.length === 0; text: "Nenhuma nota dada neste ano ainda."; fraco: true }

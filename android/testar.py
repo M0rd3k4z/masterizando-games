@@ -2,7 +2,7 @@
 """Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
 
 Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
-Com o ANTIGO (a 1.6, em Qt), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+Com o ANTIGO (a 1.6, em Qt, ou a 1.7), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
 """
 import os
 import re
@@ -176,7 +176,7 @@ for n in range(166):
 with s.db() as db: na_fila = [r[0] for r in db.execute("SELECT id FROM games WHERE status = 'backlog' LIMIT 3")]
 for i in na_fila: s.queue_add(i)
 s.add_favorite(1) if hasattr(s, 'add_favorite') else None
-s.set_goal('12'); s.set_ui('cara', sys.argv[3])
+s.set_goal('12')
 s.make_backup(sys.argv[2] + '/copia-inventada.zip')
 """
 
@@ -191,7 +191,7 @@ for a in ("window_animation_scale", "transition_animation_scale", "animator_dura
 L, A = map(int, re.findall(r"\d+", shell("wm size").splitlines()[-1]))
 API = int(shell("getprop ro.build.version.sdk"))
 print(f"Android de API {API}, tela {L} x {A}")
-subprocess.run([sys.executable, "-c", CRIAR, str(RAIZ), str(TRABALHO), "futurista"], check=True)
+subprocess.run([sys.executable, "-c", CRIAR, str(RAIZ), str(TRABALHO)], check=True)
 shell("mkdir -p /sdcard/Download")
 adb("push", TRABALHO / "copia-inventada.zip", "/sdcard/Download/")
 (TRABALHO / "outra-coisa.zip").write_bytes(b"PK\x05\x06" + b"\0" * 18)
@@ -203,7 +203,7 @@ if ANTIGO:
     passo("Atualizar por cima da versão antiga")
     adb("install", "--no-incremental", ANTIGO)
     time.sleep(15)
-    shell(f"am start -W -n {ID}/org.kivy.android.PythonActivity")
+    shell(f"monkey -p {ID} -c android.intent.category.LAUNCHER 1")      # a tela de abertura mudou de nome entre as versões
     for _ in range(90):
         if shell(f"ls {DADOS}/backlog.db 2>/dev/null"):
             break
@@ -223,7 +223,7 @@ if ANTIGO:
     abrir()
     foto("inicio-atualizado")
     conferir(banco("SELECT id, name, status, score, playtime_seconds, cover, review FROM games ORDER BY id") == antes, f"os {len(antes)} jogos continuam iguais depois de atualizar")
-    conferir(bool(procurar("Jogando agora") or procurar("Zerados em")), "o Início mostra os jogos que já estavam no aparelho")
+    conferir(bool(procurar("Em andamento")), "o Início mostra os jogos que já estavam no aparelho")
     print(f"   espaço no aparelho: {int(peso) // 1024} MB antes, {int(shell(f'du -s /data/data/{ID} | cut -f1')) // 1024} MB depois")
     conferir(ID not in quedas(), "nenhuma queda")
     print("Tudo certo" if not problemas else f"Problemas: {problemas}")
@@ -250,38 +250,62 @@ conferir(bool(achar("Cópia restaurada: 166 jogos", 60)), "a cópia entrou")
 conferir(banco("SELECT COUNT(*) FROM games")[0][0] == 166, "os 166 jogos estão guardados")
 time.sleep(5)
 
-passo("Passear pelas telas, nas duas caras")
-for cara in ("futurista", "retro"):
-    tocar("Início", inteiro=True, ultimo=True)
-    for n in range(4):
-        foto(f"{cara}-inicio-{n + 1}")
+passo("Passear pelas telas")
+
+
+def aba_da_tela(nome):
+    """As abas de Estatísticas não cabem todas: arrasta até a certa aparecer."""
+    for _ in range(4):
+        i = procurar(nome, inteiro=True)
+        if i and L * .04 < i[1] < L * .96:
+            shell(f"input tap {i[1]} {i[2]}")
+            time.sleep(1)
+            return
+        y = (procurar("Gêneros", inteiro=True) or procurar("Consoles", inteiro=True) or procurar("Seu jeito", inteiro=True))[2]
+        shell(f"input swipe {int(L * .8)} {y} {int(L * .25)} {y} 300")
+        time.sleep(.6)
+    achar(nome, 3, inteiro=True)
+
+
+tocar("Início", inteiro=True, ultimo=True)
+for n in range(4):
+    foto(f"inicio-{n + 1}")
+    rolar()
+tocar("Biblioteca", inteiro=True, ultimo=True)
+foto("biblioteca")
+rolar(vezes=2)
+foto("biblioteca-rolada")
+tocar("Diário", inteiro=True, ultimo=True)
+foto("diario")
+tocar("Estatísticas", inteiro=True, ultimo=True)
+for aba, telas in (("Visão geral", 5), ("Seu jeito", 3), ("Gêneros", 2), ("Consoles", 2), ("Fila", 2), ("Perpétuas", 4)):
+    if aba != "Visão geral":
+        aba_da_tela(aba)
+    for n in range(telas):
+        foto(f"estatisticas-{aba.split()[0]}-{n + 1}")
         rolar()
-    tocar("Biblioteca", inteiro=True, ultimo=True)
-    foto(f"{cara}-biblioteca")
-    rolar(vezes=2)
-    foto(f"{cara}-biblioteca-rolada")
-    tocar("Diário", inteiro=True, ultimo=True)
-    foto(f"{cara}-diario")
-    tocar("Estatísticas", inteiro=True, ultimo=True)
-    for aba in ("Visão geral", "Gêneros", "Consoles e anos", "Fila"):
-        if procurar(aba, inteiro=True) is None:
-            shell(f"input swipe {int(L * .8)} {procurar('Gêneros', inteiro=True)[2]} {int(L * .2)} {procurar('Gêneros', inteiro=True)[2]} 300")
-        tocar(aba, inteiro=True)
-        foto(f"{cara}-estatisticas-{aba.split()[0]}")
-    tocar("Ajustes", inteiro=True, ultimo=True)
-    for aba in ("Personalizar", "O aplicativo", "Seus dados"):
-        tocar(aba, inteiro=True)
-        foto(f"{cara}-ajustes-{aba.split()[-1]}")
-    if cara == "futurista":
-        tocar("Mudar para a cara retrô")
-        time.sleep(1)
+    rolar(True, telas + 1)
+ano = str(time.localtime().tm_year)
+aba_da_tela("Consoles")
+tocar(str(int(ano) - 1), inteiro=True)
+foto("estatisticas-ano-passado")
+conferir(procurar("Fila", inteiro=True) is None, "a fila é só do ano de agora")
+tocar(ano, inteiro=True)
+tocar("Ajustes", inteiro=True, ultimo=True)
+for aba in ("Personalizar", "O aplicativo", "Seus dados"):
+    tocar(aba, inteiro=True)
+    foto(f"ajustes-{aba.split()[-1]}")
 conferir(ID not in quedas(), "nenhuma queda nas telas")
 
 passo("Adicionar um jogo escrevendo")
 tocar("Adicionar jogo", inteiro=True)
 tocar("Nome do jogo", inteiro=True, ultimo=True)
-shell("input text Castelo%sNovo")
-time.sleep(1)
+for _ in range(4):
+    shell("input text Castelo%sNovo")
+    time.sleep(1)
+    if procurar("Castelo Novo"):
+        break
+    shell("input keyevent " + "67 " * 24)      # o corretor do teclado às vezes troca a palavra: apaga e escreve de novo
 foto("adicionar")
 shell("input keyevent BACK")
 tocar("Jogando", inteiro=True)
@@ -353,11 +377,11 @@ tocar("Estatísticas", inteiro=True, ultimo=True)
 rolar(True, 3)
 tocar("Visão geral", inteiro=True)
 rolar_e_tocar("Retrospectiva")
-achar("O seu ano de jogos")
-for n in range(4):
+achar("Salvar imagem")
+for n in range(6):
     foto(f"retrospectiva-{n + 1}")
     rolar()
-rolar(True, 8)
+rolar(True, 12)
 tocar("Salvar imagem")
 time.sleep(2)
 tocar("Save", inteiro=True)
@@ -370,7 +394,7 @@ foto("sorteio")
 tocar("Sortear outro")
 tocar("Fechar", inteiro=True)
 tocar("Estatísticas", inteiro=True, ultimo=True)
-rolar_e_tocar("Favoritos", inteiro=True)
+rolar_e_tocar("Os seus favoritos", inteiro=True)
 foto("favoritos")
 tocar("Escolher o 1º favorito" if procurar("Escolher o 1º favorito") else "Escolher", inteiro=True)
 achar("Qual jogo vai no")
@@ -425,7 +449,14 @@ shell("settings put system user_rotation 0")
 time.sleep(2)
 tocar("Biblioteca", inteiro=True, ultimo=True)
 rolar(vezes=8)
+tocar("Todos", inteiro=True)      # a Biblioteca abre no ano de agora; "Todos" junta os outros
 conferir(bool(achar("167 jogos")), "a Biblioteca continua inteira")
+foto("biblioteca-todos-os-anos")
 conferir(ID not in quedas(), "nenhuma queda")
+shell("input keyevent 3")      # o ícone na lista de aplicativos do aparelho
+time.sleep(2)
+shell("input swipe 540 1900 540 500 300")
+time.sleep(3)
+foto("icone-no-aparelho")
 print("Tudo certo" if not problemas else f"Problemas: {problemas}")
 sys.exit(bool(problemas))

@@ -6,6 +6,7 @@ devolve {"error": "mensagem"} em vez de levantar exceção, para a tela mostrar 
 """
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -15,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal, Slot, Property
-from PySide6.QtGui import QBrush, QColor, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QGuiApplication, QImage, QImageReader, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QDialog, QFileDialog
@@ -28,6 +29,7 @@ import library
 import resumos
 import servico
 import store
+from regras import linhas
 from regras.cronometro import clock_parts
 
 log = logging.getLogger("backlog")
@@ -120,52 +122,73 @@ class IconProvider(QQuickImageProvider):
         return image
 
 
-def _outline(shape, cut, x, y, width, height) -> QPainterPath:
-    """Contorno de uma caixa: "r" = cantos em degrau (retrô), "f" = canto de baixo à direita cortado (futurista)."""
-    right, bottom = x + width, y + height
-    cut = max(0, min(cut, width / 2, height / 2))
-    if shape == "r":
-        points = [(x + cut, y), (right - cut, y), (right - cut, y + cut), (right, y + cut), (right, bottom - cut),
-                  (right - cut, bottom - cut), (right - cut, bottom), (x + cut, bottom), (x + cut, bottom - cut),
-                  (x, bottom - cut), (x, y + cut), (x + cut, y + cut)]
-    else:
-        points = [(x, y), (right, y), (right, bottom - cut), (right - cut, bottom), (x, bottom)]
-    path = QPainterPath()
-    path.addPolygon(QPolygonF([QPointF(*p) for p in points]))
-    path.closeSubpath()
-    return path
+class LinesProvider(QQuickImageProvider):
+    """image://linhas/onda/<valores> e image://linhas/roda/<valores>/<hoje> -> as linhas brancas, desenhadas com o que se jogou.
 
-
-class FrameProvider(QQuickImageProvider):
-    """image://moldura/<r|f>/<corte>/<espessura>/<largura>/<fundo>/<borda> -> caixa desenhada no tamanho pedido."""
+    <valores> são números inteiros separados por "-": um por semana na onda, um por dia na roda.
+    """
 
     def __init__(self):
         super().__init__(QQuickImageProvider.ImageType.Image)
 
     def requestImage(self, ident, size, requested):
-        shape, cut, thick, logical, fill, edge = ident.split("/")
-        width, height = max(1, requested.width()), max(1, requested.height())
-        scale = width / max(1, int(logical))          # a tela ampliada pede uma imagem maior
-        cut, thick = float(cut) * scale, float(thick) * scale
-        if shape == "r":
-            cut, thick = round(cut), round(thick)
+        kind, values, *rest = ident.split("/")
+        values = [int(v) for v in values.split("-") if v.isdigit()] or [0]
+        width, height = max(8, requested.width()), max(8, requested.height())
         out = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
         out.fill(Qt.GlobalColor.transparent)
         painter = QPainter(out)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, shape == "f")
-        outer = _outline(shape, cut, 0, 0, width, height)
-        if thick > 0:
-            inner_cut = cut if shape == "r" else max(0, cut - thick * .586)
-            inner = _outline(shape, inner_cut, thick, thick, max(1, width - 2 * thick), max(1, height - 2 * thick))
-            painter.fillPath(outer.subtracted(inner), QColor("#" + edge))
-            painter.fillPath(inner, QColor("#" + fill))
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if kind == "onda":
+            self._wave(painter, values, width, height)
         else:
-            painter.fillPath(outer, QColor("#" + fill))
+            self._wheel(painter, values, width, height, int(rest[0]) if rest else -1)
         painter.end()
         if size is not None:
             size.setWidth(width)
             size.setHeight(height)
         return out
+
+    @staticmethod
+    def _wave(painter, values, width, height, lines=15):
+        # A linha de cima é o que se jogou, medida do zero, e chega à borda na semana de hoje. As de baixo são frações dela.
+        last, step = max(1, len(values) - 1), 2.0
+        peak = max((linhas.suave(values, n, linhas.SUAVE) for n in range(len(values))), default=0) or 1
+        for line in range(lines):
+            t = line / (lines - 1)
+            path = QPainterPath()
+            x = 0.0
+            while x <= width + step:
+                rise = linhas.suave(values, min(x / width, 1) * last, linhas.SUAVE + .8 * t) / peak
+                y = height * (.985 - .94 * rise * (1 - t))
+                path.moveTo(x, y) if x == 0 else path.lineTo(x, y)
+                x += step
+            fade = QLinearGradient(0, 0, width, 0)
+            color = QColor("#f4efe4")
+            for stop, alpha in ((0, .3), (.35, .8), (.7, 1), (1, 1)):
+                color.setAlphaF(alpha * (1 if line == 0 else .62 - .42 * t))
+                fade.setColorAt(stop, color)
+            painter.setPen(QPen(QBrush(fade), 1.8 if line == 0 else 1.1))
+            painter.drawPath(path)
+
+    @staticmethod
+    def _wheel(painter, values, width, height, today):
+        side = min(width, height)
+        inner = side * .27
+        played = [v for n, v in enumerate(values) if v and n != today] or [0]
+        high = max(max(played), 1)
+        for day, value in enumerate(values):
+            angle = math.tau * day / len(values) - math.pi / 2
+            extra = max(0, min(1, value / high))
+            reach = inner + side * (.03 + .19 * extra ** .55 if value else .008)
+            color = QColor("#ff7a66" if day == today else "#f4efe4")
+            color.setAlphaF(1 if day == today else (.9 if value else .28))
+            pen = QPen(color, side * (.006 if day == today else .0019))
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(pen)
+            reach = max(reach, inner + side * .05) if day == today else reach
+            painter.drawLine(QPointF(width / 2 + inner * math.cos(angle), height / 2 + inner * math.sin(angle)),
+                             QPointF(width / 2 + reach * math.cos(angle), height / 2 + reach * math.sin(angle)))
 
 
 class CoverProvider(QQuickImageProvider):
@@ -851,6 +874,12 @@ class Ponte(QObject):
     def home(self):
         return self.svc.home()
 
+    @Slot(int, result="QVariant")
+    @_safe
+    def rhythm(self, year):
+        """Quanto se jogou por semana e por dia: o desenho das linhas."""
+        return self.svc.ritmo(year)
+
     @Slot(result="QVariant")
     @_safe
     def suggestOptions(self):
@@ -885,9 +914,10 @@ class Ponte(QObject):
         return self.svc.retrospective(year or None)
 
     @Slot(result="QVariant")
+    @Slot(str, result="QVariant")
     @_safe
-    def stats(self):
-        return self.svc.stats()
+    def stats(self, ano=""):
+        return self.svc.stats(ano or None)
 
     @Slot(result="QVariant")
     @_safe

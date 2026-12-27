@@ -7,6 +7,7 @@ QtObject {
     property string page: "home"        // home, library, game, add, diary, stats, favorites, settings
     property var params: ({})
     property var history: []
+    property string libraryAno: ""       // "": o ano de agora; "2026"; ou "todos"
     property var libraryArgs: ({})       // filtros e ordem da Biblioteca (também usados no Anterior/Próximo)
     property real libraryScroll: 0       // onde a Biblioteca estava rolada (para voltar no mesmo lugar)
     property int libraryFoco: 0          // o jogo que estava escolhido pelo teclado na Biblioteca
@@ -47,6 +48,8 @@ QtObject {
     }
     // Mostra o erro de uma resposta do app, se houver. Fica aqui porque a ação pode refazer a tela e levar junto o botão.
     function showError(r) { if (r && r.error) toast("error", r.error) }
+    // os filtros com o ano junto, do jeito que o app entende
+    function comAno() { return Object.assign({ ano: libraryAno || "este" }, libraryArgs) }
     function openGame(id) { go("game", { id: id }) }
     function setLibraryArg(name, value) {
         var a = Object.assign({}, libraryArgs)
@@ -58,7 +61,10 @@ QtObject {
     // abre a Biblioteca já filtrada (ex.: "Ver todos" dos zerados)
     function openLibrary(args) {
         libraryScroll = 0
-        libraryArgs = args || {}
+        var a = Object.assign({}, args || {})
+        libraryAno = a.ano || ""
+        delete a.ano
+        libraryArgs = a
         go("library", {})
     }
 }

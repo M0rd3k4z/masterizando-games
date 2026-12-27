@@ -42,7 +42,7 @@ sealed interface Janela {
 fun Cerebro.zerei(jogo: Long) { if (contagem?.jogo == jogo) pausar { janela = Janela.Concluir(jogo) } else janela = Janela.Zerar(jogo) }
 fun Cerebro.concluirCronometro() = pausar { janela = Janela.Concluir() }
 
-/** Uma janela no formato da cara, com rolagem quando não cabe. */
+/** Uma janela por cima da tela, com rolagem quando não cabe. */
 @Composable
 fun Folha(titulo: String, fechar: () -> Unit, subtitulo: String = "", fechaFora: Boolean = true, rola: Boolean = true, rodape: (@Composable ColumnScope.() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     Dialog(fechar, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -395,8 +395,8 @@ private fun Limpar(cb: Cerebro, fechar: () -> Unit) {
         Rodape("Limpar tudo", "trash-2", Tipo.PERIGO, palavra.trim().uppercase() == Copias.PALAVRA, fechar = fechar) { cb.limpar(palavra, fechar) }
     }) {
         frase("trash-2", cara.perigo, "Sai tudo o que você catalogou: ${plural(n, "jogo", "jogos")}, com capas, notas, opiniões, tempos e histórico, além dos favoritos, dos próximos, da meta, dos removidos recentemente e das suas listas de sugestões.")
-        frase("archive", cara.bom, "Antes de limpar, o Masterizando Games guarda uma cópia de tudo neste aparelho. Se mudar de ideia, dá para trazer de volta em Ajustes › Seus dados.")
-        frase("palette", cara.fraco, "A cara do aplicativo e os tamanhos continuam como estão.")
+        frase("archive", cara.texto, "Antes de limpar, o Masterizando Games guarda uma cópia de tudo neste aparelho. Se mudar de ideia, dá para trazer de volta em Ajustes › Seus dados.")
+        frase("palette", cara.fraco, "O tamanho das capas e o que aparece no Início continuam como estão.")
         ComNome("Para confirmar, escreva ${Copias.PALAVRA}") { Campo(palavra, { palavra = it }, Modifier.fillMaxWidth(), nome = "Para confirmar, escreva ${Copias.PALAVRA}", limite = 20) }
     }
 }

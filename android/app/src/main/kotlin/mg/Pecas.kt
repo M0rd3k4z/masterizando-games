@@ -65,7 +65,7 @@ fun Rotulo(texto: String, m: Modifier = Modifier, n: Int = 15, peso: Peso = Peso
 }
 
 @Composable
-fun Paragrafo(texto: String, m: Modifier = Modifier, n: Int = 14, cor: Color = cara.texto2, peso: Peso = Peso.NORMAL) = Rotulo(texto, m, n, peso, cor, linhas = Int.MAX_VALUE, linha = if (cara.retro) .95f else 1.2f)
+fun Paragrafo(texto: String, m: Modifier = Modifier, n: Int = 14, cor: Color = cara.texto2, peso: Peso = Peso.NORMAL) = Rotulo(texto, m, n, peso, cor, linhas = Int.MAX_VALUE, linha = 1.3f)
 
 private val caminhos = HashMap<String, androidx.compose.ui.graphics.Path>()
 
@@ -81,7 +81,7 @@ fun Icone(nome: String, cor: Color = cara.texto, tamanho: Dp = 18.dp, m: Modifie
 }
 
 // ---------- Botões ----------
-enum class Tipo { SECUNDARIO, PRIMARIO, DESTAQUE, FANTASMA, CONTORNO, PERIGO, ATIVO, SOBRE_AMARELO }
+enum class Tipo { SECUNDARIO, PRIMARIO, DESTAQUE, FANTASMA, CONTORNO, PERIGO, ATIVO }
 
 fun Modifier.toque(nome: String? = null, papel: Role = Role.Button, ligado: Boolean = true, fazer: () -> Unit) =
     this.clickable(enabled = ligado, onClickLabel = nome, role = papel, onClick = fazer)
@@ -92,14 +92,13 @@ fun Botao(texto: String = "", icone: String = "", tipo: Tipo = Tipo.SECUNDARIO, 
     val fonte = remember { MutableInteractionSource() }
     val apertado by fonte.collectIsPressedAsState()
     val (fundo, tinta, borda) = when (tipo) {
-        Tipo.PRIMARIO -> Triple(c.principal, c.sobrePrincipal, Color.Transparent)
-        Tipo.DESTAQUE -> Triple(c.acento, c.sobreAcento, Color.Transparent)
+        Tipo.PRIMARIO -> Triple(c.acento, c.sobreAcento, Color.Transparent)
+        Tipo.DESTAQUE -> Triple(c.agora, c.sobreAgora, Color.Transparent)      // só o cronômetro
         Tipo.FANTASMA -> Triple(if (apertado) c.superficie3 else Color.Transparent, c.texto2, Color.Transparent)
-        Tipo.CONTORNO -> Triple(if (apertado) c.acento.copy(alpha = .2f) else Color.Transparent, if (c.retro) c.acento else c.texto, c.acento)
+        Tipo.CONTORNO -> Triple(if (apertado) c.acento.copy(alpha = .2f) else Color.Transparent, c.texto, c.texto)
         Tipo.PERIGO -> Triple(if (apertado) c.perigo.copy(alpha = .2f) else Color.Transparent, c.perigo, c.perigo.copy(alpha = .5f))
         Tipo.ATIVO -> Triple(c.superficie3, c.texto, c.linha2)
-        Tipo.SOBRE_AMARELO -> Triple(c.fundo, c.texto, Color.Transparent)
-        else -> Triple(if (apertado) c.superficie3 else c.superficie2, c.texto, c.linha)
+        else -> Triple(if (apertado) c.superficie3 else Color.Transparent, c.texto, c.linha2)
     }
     val altura = if (compacto) 38.dp else 46.dp
     Row(m.heightIn(min = altura).then(if (texto.isEmpty()) Modifier.widthIn(min = altura) else Modifier).alpha(if (ligado) 1f else .45f).caixa(c, if (apertado && (tipo == Tipo.PRIMARIO || tipo == Tipo.DESTAQUE)) androidx.compose.ui.graphics.lerp(fundo, Color.White, .2f) else fundo, borda, raio = 10.dp)
@@ -121,7 +120,7 @@ fun Segmentos(opcoes: List<Escolha>, atual: String, m: Modifier = Modifier, rola
             val sim = o.chave == atual
             Row(Modifier.heightIn(min = 38.dp).caixa(c, if (sim) c.superficie3 else Color.Transparent, if (sim) c.linha2 else Color.Transparent, raio = 8.dp).toque(papel = Role.RadioButton) { aoEscolher(o.chave) }.semantics { if (o.nome.isEmpty()) contentDescription = o.chave }
                 .padding(horizontal = 11.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                if (o.icone.isNotEmpty()) Icone(o.icone, if (sim) c.acento else c.fraco, 16.dp)
+                if (o.icone.isNotEmpty()) Icone(o.icone, if (sim) c.texto else c.fraco, 16.dp)
                 if (o.nome.isNotEmpty()) Rotulo(o.nome, n = 14, peso = if (sim) Peso.FORTE else Peso.NORMAL, cor = if (sim) c.texto else c.texto2)
             }
         }
@@ -132,12 +131,12 @@ fun Segmentos(opcoes: List<Escolha>, atual: String, m: Modifier = Modifier, rola
 @Composable
 fun Ficha(texto: String, escolhida: Boolean, m: Modifier = Modifier, quantos: Int? = null, icone: String = "", cor: Color? = null, corDoIcone: Color? = null, aoTocar: () -> Unit) {
     val c = cara
-    Row(m.height(40.dp).caixa(c, if (escolhida) (if (cor != null && quantos == null) cor.copy(alpha = .18f) else c.superficie3) else c.superficie, if (escolhida) (if (cor != null && quantos == null) cor else c.linha2) else c.linha, raio = 10.dp).toque(papel = Role.RadioButton, fazer = aoTocar)
+    Row(m.height(40.dp).caixa(c, if (escolhida) (if (quantos != null) Color.Transparent else c.superficie3) else Color.Transparent, if (quantos != null) Color.Transparent else if (escolhida) c.texto2 else c.linha, raio = 10.dp).toque(papel = Role.RadioButton, fazer = aoTocar)
         .padding(horizontal = 12.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-        if (cor != null) Box(Modifier.size(8.dp).background(cor))
+        if (cor != null && quantos == null) Box(Modifier.size(8.dp).background(cor, androidx.compose.foundation.shape.CircleShape))
         if (icone.isNotEmpty()) Icone(icone, corDoIcone ?: c.fraco, 15.dp)
-        Rotulo(texto, n = 14, peso = if (escolhida) Peso.FORTE else Peso.NORMAL)
-        if (quantos != null) Rotulo("$quantos", n = 13, cor = c.fraco)
+        Rotulo(texto, n = 14, peso = if (escolhida) Peso.FORTE else Peso.NORMAL, cor = if (escolhida) c.texto else c.fraco)
+        if (quantos != null && escolhida) Rotulo("$quantos", n = 13, cor = c.fraco)
     }
 }
 
@@ -148,11 +147,11 @@ fun Fileira(m: Modifier = Modifier, borda: Dp = 16.dp, conteudo: @Composable Row
 @Composable
 fun Interruptor(texto: String, ligado: Boolean, m: Modifier = Modifier, dourado: Boolean = false, aoMudar: (Boolean) -> Unit) {
     val c = cara
-    val cor = if (dourado) c.ouro else c.acento
+    val cor = c.acento
     val x by animateDpAsState(if (ligado) 20.dp else 0.dp, label = "chave")
     Row(m.heightIn(min = 44.dp).toque(papel = Role.Switch) { aoMudar(!ligado) }, Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(46.dp, 26.dp).caixa(c, if (ligado) cor else c.superficie3, if (ligado) cor else c.linha2, raio = 8.dp).padding(4.dp)) {
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(18.dp).background(if (ligado) (if (dourado) c.sobreOuro else c.sobreAcento) else c.fraco))
+        Box(Modifier.size(46.dp, 26.dp).background(if (ligado) cor else c.superficie3, androidx.compose.foundation.shape.CircleShape).padding(4.dp)) {
+            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(18.dp).background(if (ligado) c.sobreAcento else c.fraco, androidx.compose.foundation.shape.CircleShape))
         }
         Paragrafo(texto, Modifier.weight(1f, fill = false), 15, c.texto)
     }
@@ -225,22 +224,17 @@ fun Lista(opcoes: List<Escolha>, atual: String?, m: Modifier = Modifier, dica: S
 }
 
 // ---------- Molduras ----------
+/** Um assunto da tela: o nome e o conteúdo, sem caixa em volta. */
 @Composable
-fun Painel(titulo: String = "", icone: String = "", m: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
-    val c = cara
-    Column(m.fillMaxWidth().caixa(c, c.superficie, c.linha, raio = 18.dp).padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        if (titulo.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icone.isNotEmpty()) Icone(icone, c.acento, 18.dp)
-            Rotulo(titulo, n = 17, peso = Peso.FORTE, cor = c.titulo, linhas = 2)
-        }
-        conteudo()
-    }
+fun Painel(titulo: String = "", icone: String = "", m: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(12.dp)) {
+    if (titulo.isNotEmpty()) Rotulo(titulo, n = 19, peso = Peso.MEIO, linhas = 2)
+    conteudo()
 }
 
 @Composable
 fun Secao(titulo: String, detalhe: String = "", acao: String = "", icone: String = "", aoTocar: () -> Unit = {}) = Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Rotulo(titulo, Modifier.weight(1f), 20, titulo = true, cor = cara.titulo)
+        Rotulo(titulo, Modifier.weight(1f), 20, titulo = true)
         if (acao.isNotEmpty()) Botao(acao, icone, Tipo.FANTASMA, compacto = true, aoTocar = aoTocar)
     }
     if (detalhe.isNotEmpty()) Paragrafo(detalhe, n = 13, cor = cara.fraco)
@@ -250,17 +244,7 @@ fun Secao(titulo: String, detalhe: String = "", acao: String = "", icone: String
 fun Risco() = Spacer(Modifier.fillMaxWidth().height(1.dp).background(cara.linha))
 
 @Composable
-fun Barra(nome: String, parte: Float, valor: String, extra: String = "", cor: Color = cara.acento) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Rotulo(nome, Modifier.weight(1f), 14)
-        if (extra.isNotEmpty()) Rotulo(extra, n = 13, cor = cara.fraco)
-        Rotulo(valor, n = 14, peso = Peso.FORTE)
-    }
-    Progresso(parte, cor = cor)
-}
-
-@Composable
-fun Progresso(parte: Float, m: Modifier = Modifier, altura: Dp = 7.dp, cor: Color = cara.acento, vazio: Color = cara.superficie3) =
+fun Progresso(parte: Float, m: Modifier = Modifier, altura: Dp = 2.dp, cor: Color = cara.acento, vazio: Color = cara.superficie3) =
     Spacer(m.fillMaxWidth().height(altura).drawBehind { drawRect(vazio); drawRect(cor, size = size.copy(width = size.width * parte.coerceIn(0f, 1f))) })
 
 @Composable
@@ -269,9 +253,17 @@ fun Abas(lista: List<Escolha>, atual: String, aoEscolher: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
         for (a in lista) Column(Modifier.width(IntrinsicSize.Max).toque(papel = Role.Tab) { aoEscolher(a.chave) }) {
             Rotulo(a.nome, Modifier.padding(horizontal = 10.dp, vertical = 11.dp), 15, if (a.chave == atual) Peso.FORTE else Peso.NORMAL, if (a.chave == atual) c.texto else c.fraco)
-            Spacer(Modifier.fillMaxWidth().height(3.dp).background(if (a.chave == atual) c.acento else Color.Transparent))
+            Spacer(Modifier.fillMaxWidth().height(2.dp).background(if (a.chave == atual) c.acento else Color.Transparent))
         }
     }
+}
+
+/** A escolha do ano. Só aparece quando há o que escolher. */
+@Composable
+fun EscolhaDoAno(anos: List<String>, atual: String, m: Modifier = Modifier, comTodos: Boolean = false, aoEscolher: (String) -> Unit) {
+    if (anos.size < 2) return
+    val o = anos.map { Escolha(it, it) } + if (comTodos) listOf(Escolha("todos", "Todos")) else emptyList()
+    if (o.size <= 5) Segmentos(o, atual, m, aoEscolher = aoEscolher) else Lista(o, atual, m.width(130.dp), "Ano", aoEscolher = aoEscolher)
 }
 
 /** A coluna de uma tela inteira, com rolagem. */
@@ -290,13 +282,13 @@ private fun Color.luminance1(): Double {
 }
 
 @Composable
-fun EtiquetaDoConsole(j: Jogo) { if (j.console != null) Etiqueta(j.console!!, corDe(corDoConsole(j.console))) }
+fun EtiquetaDoConsole(j: Jogo) { if (j.console != null) Etiqueta(j.console!!, cara.superficie2, tinta = cara.texto2) }
 
 @Composable
 fun Nota(nota: Int?, comNome: Boolean = false) {
     if (nota == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Etiqueta("$nota", corDe(corDaNota(nota)), n = if (comNome) 16 else 13)
+        Etiqueta("$nota", cara.superficie2, tinta = cara.texto, n = if (comNome) 17 else 13)
         if (comNome) Rotulo(nomeDaNota(nota), n = 14, cor = cara.texto2)
     }
 }
@@ -309,16 +301,14 @@ fun Capa(j: Jogo?, m: Modifier, largura: Dp, raio: Dp = 12.dp, comNome: Boolean 
     val px = with(LocalDensity.current) { largura.roundToPx() }
     val imagem by produceState(cb.capaPronta(arquivo, px), arquivo, px) { value = if (arquivo == null) null else cb.capaPronta(arquivo, px) ?: cb.capa(arquivo, px) }
     val figura = imagem
-    val base = if (j?.console != null) corDe(corDoConsole(j.console)) else c.superficie3
+    val base = c.superficie3
     Box(m.drawWithCache {
-        val corte = c.corte(raio, minOf(size.width, size.height).toDp()).toPx()
-        val forma = c.contorno(corte, 0f, 0f, size.width, size.height)
+        val forma = c.contorno(c.raio(minOf(raio, 5.dp), minOf(size.width, size.height).toDp()).toPx(), 0f, 0f, size.width, size.height)
         val tinta: Brush = if (figura != null) {
             val e = max(size.width / figura.width, size.height / figura.height)
             ShaderBrush(BitmapShader(figura, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setScale(e, e); postTranslate((size.width - figura.width * e) / 2, (size.height - figura.height * e) * foco) }) })
         } else Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(base, Color.Black, .2f), c.superficie))
-        val moldura = Stroke((if (c.retro) 3.dp else 2.dp).toPx())
-        onDrawBehind { drawPath(forma, tinta, alpha = brilho); drawPath(forma, if (c.retro) c.superficie3 else c.linha2.copy(alpha = .9f), style = moldura) }
+        onDrawBehind { drawPath(forma, tinta, alpha = brilho) }
     }, Alignment.Center) {
         if (comNome && figura == null && (arquivo == null || j?.capa == null)) Column(Modifier.padding(8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
             Rotulo(j?.nome.orEmpty(), n = if (largura > 90.dp) 14 else 11, peso = Peso.FORTE, cor = Color.White, linhas = 4, meio = true)
@@ -328,11 +318,9 @@ fun Capa(j: Jogo?, m: Modifier, largura: Dp, raio: Dp = 12.dp, comNome: Boolean 
     }
 }
 
+/** 100%: um troféu fino sobre a capa. */
 @Composable
-fun Selo(m: Modifier = Modifier) = Row(m.caixa(cara, cara.ouro, raio = 6.dp).padding(horizontal = 6.dp, vertical = 2.dp).semantics { contentDescription = "Fez 100%" }, Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
-    Icone("trophy", cara.sobreOuro, 11.dp)
-    Rotulo("100%", n = 11, peso = Peso.FORTE, cor = cara.sobreOuro)
-}
+fun Selo(m: Modifier = Modifier) = Box(m.size(26.dp).background(Color(0xd9000000), androidx.compose.foundation.shape.CircleShape).semantics { contentDescription = "Fez 100%" }, Alignment.Center) { Icone("trophy", cara.texto, 14.dp) }
 
 /** Capa que se toca para abrir o jogo, com o que mais se quiser embaixo. */
 @Composable
@@ -353,16 +341,11 @@ fun CapaDoJogo(j: Jogo, largura: Dp, legenda: String = "", nota: Boolean = false
 @Composable
 fun Notas(nota: Int?, aoEscolher: (Int?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val c = cara
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) {
-        for (n in 1..11) {
-            val cor = corDe(corDaNota(n))
-            Box(Modifier.weight(1f).height(42.dp).caixa(c, if (nota == n) cor else cor.copy(alpha = if (nota == null) .45f else .22f).compositeOver(c.superficie), raio = 6.dp).toque("Nota $n, ${nomeDaNota(n)}", Role.RadioButton) { aoEscolher(if (nota == n) null else n) }
-                .semantics { contentDescription = "Nota $n" }, Alignment.Center) {
-                Rotulo("$n", n = 15, peso = Peso.FORTE, cor = if (nota == n) corDe(letraSobre(corDaNota(n))) else c.texto)
-            }
-        }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+        for (n in 1..11) Box(Modifier.weight(1f).height(46.dp).caixa(c, if (nota == n) c.acento else Color.Transparent, raio = 8.dp).toque("Nota $n, ${nomeDaNota(n)}", Role.RadioButton) { aoEscolher(if (nota == n) null else n) }
+            .semantics { contentDescription = "Nota $n" }, Alignment.Center) { Rotulo("$n", n = 18, cor = if (nota == n) c.sobreAcento else if (nota != null && n < nota) c.fraco else if (nota != null) c.apagado else c.texto2) }
     }
-    Rotulo(if (nota == null) "Sem nota" else "$nota · ${nomeDaNota(nota)}", n = 14, peso = if (nota == null) Peso.NORMAL else Peso.FORTE, cor = if (nota == null) c.fraco else c.texto)
+    Rotulo(if (nota == null) "Sem nota" else "$nota · ${nomeDaNota(nota)}", n = 15, cor = if (nota == null) c.fraco else c.texto)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -381,7 +364,7 @@ fun BotoesDoCronometro(jogo: Long, destaque: Boolean = false, anotar: Boolean = 
     val cb = cerebro
     val meu = cb.contagem?.jogo == jogo
     val contando = meu && cb.contagem?.contando == true
-    Botao(if (contando) "Pausar" else if (meu) "Continuar" else "Iniciar", if (contando) "pause" else "play", if (meu) Tipo.SECUNDARIO else if (destaque) Tipo.DESTAQUE else Tipo.CONTORNO, compacto = compacto) { if (contando) cb.pausar() else cb.iniciar(jogo) }
-    if (meu) Botao("Concluir", "check", if (destaque) Tipo.DESTAQUE else Tipo.CONTORNO, compacto = compacto) { cb.concluirCronometro() }
+    Botao(if (contando) "Pausar" else if (meu) "Continuar" else "Iniciar", if (contando) "pause" else "play", if (meu) Tipo.SECUNDARIO else if (destaque) Tipo.DESTAQUE else Tipo.SECUNDARIO, compacto = compacto) { if (contando) cb.pausar() else cb.iniciar(jogo) }
+    if (meu) Botao("Concluir", "check", Tipo.DESTAQUE, compacto = compacto) { cb.concluirCronometro() }
     if (!meu && anotar) Botao("Anotar tempo", "clock", compacto = compacto) { cb.janela = Janela.Anotar(jogo) }
 }

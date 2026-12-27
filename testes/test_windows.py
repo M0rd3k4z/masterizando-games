@@ -1,4 +1,5 @@
 """O que muda no Windows. Os testes com `finge` rodam em qualquer sistema; os outros, só no Windows de verdade."""
+import os
 import re
 import subprocess
 import sys
@@ -114,4 +115,26 @@ def test_licencas_que_a_tela_promete_vem_no_aplicativo():
     textos = [p.read_text("utf-8") for p in (RAIZ / "recursos").glob("LICENCA-*.txt")]
     for titulo in ("GNU LESSER GENERAL PUBLIC LICENSE", "GNU GENERAL PUBLIC LICENSE", "ISC License"):
         assert any(titulo in t for t in textos), titulo
-    assert len(list((RAIZ / "fontes").glob("LICENCA-*OFL.txt"))) == 3
+    assert len(list((RAIZ / "fontes").glob("LICENCA-*OFL.txt"))) == 1
+
+
+def test_cada_grossura_da_letra_sai_diferente():
+    """No Windows, a letra que guarda todas as grossuras num arquivo só saía quase toda na mais fina."""
+    codigo = """if True:
+        import sys
+        from pathlib import Path
+        from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QImage, QPainter
+        app = QGuiApplication([])
+        familias = {f for a in Path(sys.argv[1]).glob("*.ttf") for f in QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(str(a)))}
+        assert "Adwaita Sans MG" in familias, familias
+        for peso in (300, 400, 500, 600):
+            letra = QFont("Adwaita Sans MG"); letra.setPixelSize(40); letra.setWeight(QFont.Weight(peso))
+            tela = QImage(600, 60, QImage.Format.Format_Grayscale8); tela.fill(0)
+            pintor = QPainter(tela); pintor.setFont(letra); pintor.setPen(QColor("white")); pintor.drawText(5, 45, "Masterizando Games"); pintor.end()
+            print(sum(bytes(tela.constBits())))
+        """
+    ambiente = os.environ | {"QT_QPA_PLATFORM": "windows" if desktop.WINDOWS else "offscreen"}
+    saida = subprocess.run([sys.executable, "-c", codigo, str(RAIZ / "fontes" / "computador")], env=ambiente, capture_output=True, text=True, timeout=60)
+    assert saida.returncode == 0, saida.stderr
+    tinta = [int(n) for n in saida.stdout.split()]
+    assert len(tinta) == 4 and all(b > a * 1.06 for a, b in zip(tinta, tinta[1:], strict=False)), tinta

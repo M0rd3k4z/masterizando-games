@@ -1,27 +1,14 @@
 import QtQuick
 
-// Selo dourado de 100%.
+// 100%: um troféu fino sobre a capa.
 Caixa {
     id: selo
     property bool grande: false
-    implicitWidth: linha.implicitWidth + (grande ? 20 : 14)
-    implicitHeight: grande ? 28 : 22
-    radius: 8
-    color: Tema.gold
-    border.width: 1
-    border.color: Tema.goldHi
-    Row {
-        id: linha
-        anchors.centerIn: parent
-        spacing: 4
-        Icone { nome: "trophy"; cor: Tema.goldInk; tamanho: selo.grande ? 15 : 12; anchors.verticalCenter: parent.verticalCenter }
-        Text {
-            text: "100%"
-            color: Tema.goldInk
-            font.family: Tema.fonte
-            font.pixelSize: Tema.px(selo.grande ? 13 : 11)
-            font.weight: Tema.peso(Font.ExtraBold)
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
+    implicitWidth: grande ? 38 : 28
+    implicitHeight: implicitWidth
+    radius: implicitWidth / 2
+    color: "#d9000000"
+    Icone { anchors.centerIn: parent; nome: "trophy"; cor: Tema.text; tamanho: selo.grande ? 20 : 15 }
+    HoverHandler { id: sobre }
+    Loader { active: sobre.hovered; sourceComponent: Component { Dica { parent: selo; visible: true; text: "100% concluído" } } }
 }

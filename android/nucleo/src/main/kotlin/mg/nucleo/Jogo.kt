@@ -41,7 +41,10 @@ fun jogatina(l: Linha) = Jogatina(l.id, l.numero("game_id")!!, l.texto("day"), l
 fun registro(l: Linha) = Registro(l.id, l.numero("game_id"), l.texto("game_name"), l.texto("kind"), l.cheio("from_status"), l.cheio("to_status"), l.texto("day"))
 
 /** Tudo o que as telas precisam, lido de uma vez. */
-data class Tudo(val jogos: List<Jogo>, val rejogadas: List<Rejogada>, val jogatinas: List<Jogatina>, val registro: List<Registro>, val listas: Listas, val favoritos: Map<Int, Long>) {
+data class Tudo(val jogos: List<Jogo>, val rejogadas: List<Rejogada>, val jogatinas: List<Jogatina>, val registro: List<Registro>, val listas: Listas, val favoritos: Map<Int, Long>,
+                val viradas: List<Ritmo.Virada> = emptyList(), val metas: Map<Int, Int> = emptyMap(), val jornada: String? = null, val hoje: java.time.LocalDate = Agora.hoje()) {
+    /** Quanto se jogou em cada dia, e de quê. */
+    val porDia by lazy { Ritmo.porDia(jogos, rejogadas, jogatinas, hoje, viradas) }
     val porId: Map<Long, Jogo> by lazy { jogos.associateBy { it.id } }
     val proximos: List<Jogo> by lazy { jogos.filter { it.fila > 0 }.sortedBy { it.fila } }
 }

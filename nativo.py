@@ -68,14 +68,11 @@ def log_qt_messages(log):
     return handler
 
 
-def apply_palette(app, face: str) -> None:
-    """Cores das janelas do próprio Qt (abrir/salvar arquivo, avisos) combinando com a cara do app."""
+def apply_palette(app) -> None:
+    """Cores das janelas do próprio Qt (abrir/salvar arquivo, avisos) combinando com o resto do app."""
     from PySide6.QtGui import QColor, QPalette
-    colors = ({"window": "#160e13", "base": "#0b0a0d", "alt": "#23131b", "text": "#f6f2e4", "button": "#3b1b26",
-               "mid": "#a0324a", "accent": "#fcee0a", "accentText": "#0b0a0d", "off": "#7c4c57"}
-              if face == "futurista" else
-              {"window": "#24172f", "base": "#1a1024", "alt": "#30203f", "text": "#ffeed6", "button": "#45305a",
-               "mid": "#7a5790", "accent": "#6ff0b5", "accentText": "#12301f", "off": "#80658c"})
+    colors = {"window": "#0f0e0d", "base": "#000000", "alt": "#1a1917", "text": "#f4efe4", "button": "#2b2926",
+              "mid": "#5a5650", "accent": "#f4efe4", "accentText": "#000000", "off": "#6e6960"}
     palette = QPalette()
     roles = QPalette.ColorRole
     for role, key in ((roles.Window, "window"), (roles.Base, "base"), (roles.AlternateBase, "alt"),
@@ -98,22 +95,17 @@ def build_ui(app, svc):
     from PySide6.QtQuick import QQuickWindow  # noqa: F401 - registra o tipo da janela para rootObjects()
     import ponte
 
-    for font in sorted((BASE_DIR / "fontes").glob("*.ttf")):
+    for font in sorted((BASE_DIR / "fontes" / "computador").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(font))
     ui_font = app.font()
-    ui_font.setFamily("Rajdhani")     # janelas do próprio Qt: a letra de pixel cansaria numa lista de arquivos
+    ui_font.setFamily("Adwaita Sans MG")
     ui_font.setPixelSize(15)
     app.setFont(ui_font)
     bridge = ponte.Ponte(svc)
-
-    def repaint_widgets():
-        apply_palette(app, bridge.ui.get("cara", "retro"))
-
-    repaint_widgets()
-    bridge.uiChanged.connect(repaint_widgets)
+    apply_palette(app)
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icone", ponte.IconProvider())
-    engine.addImageProvider("moldura", ponte.FrameProvider())
+    engine.addImageProvider("linhas", ponte.LinesProvider())
     engine.addImageProvider("capa", ponte.CoverProvider(svc.covers_dir))
     engine.rootContext().setContextProperty("app", bridge)
     engine.addImportPath(str(BASE_DIR / "qml"))

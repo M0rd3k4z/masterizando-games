@@ -1,3 +1,19 @@
+# Novidades do Masterizando Games 2.0
+
+- **Um visual novo, e um só.** Fundo preto, letra fina e uma cor reservada para o que está acontecendo agora. Ele entra no lugar
+  das caras Retrô e Futurista, que saíram, no computador e no celular.
+- **As telas contam a história:** cada gráfico vem com uma frase que diz o que ele mostra. No Início, uma linha mostra as horas
+  que você jogou em cada semana do ano.
+- **Virada do ano:** cada ano guarda os seus números. Em 1º de janeiro, os jogos em andamento seguem com você, e o ano novo começa
+  do zero. Os anos anteriores continuam lá, é só escolher.
+- **Estatísticas Perpétuas:** os recordes de todos os anos, como o maior e o menor tempo para zerar e a maior e a menor nota. Quando
+  há empate, todos aparecem.
+- **Seu jeito,** uma parte nova das Estatísticas: quanto tempo você leva para zerar, em que dia da semana e se o tamanho do jogo
+  muda a sua nota.
+- **Também jogando:** os outros jogos em andamento ganharam uma seção própria no Início.
+- **Ícone novo:** a linha do Início, com dois picos que formam um M.
+- **Instale por cima:** jogos, capas e ajustes continuam lá, e as cópias de segurança (.zip) antigas seguem abrindo.
+
 # Novidades do Masterizando Games 1.7
 
 - **O aplicativo de Android foi refeito do zero** em Kotlin, a linguagem própria do Android. A Biblioteca cheia de capas,

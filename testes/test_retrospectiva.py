@@ -112,10 +112,8 @@ def botoes(j):
 
 
 @pytest.mark.telas
-@pytest.mark.parametrize("cara", ["retro", "futurista"])
-def test_botoes_aparecem_e_somem_com_o_app_aberto(janela, sem_avisos, monkeypatch, cara):
+def test_botoes_aparecem_e_somem_com_o_app_aberto(janela, sem_avisos, monkeypatch):
     j = sem_avisos(janela)
-    j.pedir("cara", {"cara": cara})
     j.pedir("tamanho", {"w": 1320, "h": 880})
     for pagina in ("home", "stats"):
         j.pedir("ir", {"page": pagina, "params": {}})

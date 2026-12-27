@@ -34,7 +34,6 @@ Item {
         cem: !!c.jogo.hundred
         Caixa {
             anchors.fill: parent
-            corte: Tema.retro ? 3 : capa.corte
             color: "transparent"
             border.width: c.activeFocus ? 3 : 2
             border.color: Tema.accent

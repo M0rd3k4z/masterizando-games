@@ -86,12 +86,8 @@ banco.close()
 for nome, soma in esperado["capas"].items():
     assert hashlib.sha256((pessoa / "capas" / nome).read_bytes()).hexdigest() == soma, nome
 print("   tabelas e capas iguais às do Linux:", len(esperado["tabelas"]), len(esperado["capas"]))
-for cara in ("retro", "futurista"):
-    banco = sqlite3.connect(pessoa / "backlog.db")
-    banco.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('ui_cara', ?)", (cara,))
-    banco.commit()
-    banco.close()
-    assert not usar(cara, pessoa)[1]
+for pagina in ("home", "library", "diary", "stats", "retro"):
+    assert not usar(pagina, pessoa, BACKLOG_IR=json.dumps({"page": pagina, "params": {}}))[1]
 
 passo("tamanho de letra que não cabe na tela: o aplicativo se reabre")
 banco = sqlite3.connect(pessoa / "backlog.db")

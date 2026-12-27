@@ -13,27 +13,26 @@ Caixa {
     property color corIcone: Tema.accent
     implicitWidth: 200
     implicitHeight: 114
+    HoverHandler { id: sobreNumero }
     radius: Tema.raioG
-    color: dourado ? Tema.alfa(Tema.gold, .10) : Tema.surface
-    border.width: 1
-    border.color: dourado ? Tema.alfa(Tema.gold, .5) : Tema.line
+    color: "transparent"
+    border.width: 0
+    border.color: Tema.line
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
+        anchors.margins: 0
         spacing: 2
         RowLayout {
             spacing: 8
-            Icone { visible: n.icone !== ""; nome: n.icone; cor: n.dourado ? Tema.goldText : n.corIcone; tamanho: 16 }
             Rotulo { text: n.legenda; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
         }
         Rotulo {
             text: n.valor
-            titulo: true
-            font.pixelSize: Tema.px(30)
-            font.weight: Tema.peso(Font.ExtraBold)
+            font.weight: Tema.fino
+            font.pixelSize: 48; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 26
             color: n.dourado ? Tema.goldText : Tema.text
             Layout.fillWidth: true
         }
-        Rotulo { text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
+        Rotulo { opacity: sobreNumero.hovered ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } text: n.detalhe || " "; fraco: true; font.pixelSize: Tema.px(12); Layout.fillWidth: true }
     }
 }

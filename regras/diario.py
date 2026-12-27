@@ -5,6 +5,8 @@ import catalog
 import resumos
 import store
 
+from regras import historia
+
 
 class Diario:
     # ------------------------------------------------------------------
@@ -15,7 +17,9 @@ class Diario:
         with self.db() as db:
             rows, replays, _activity, queue = self._everything(db)
             sessions = store.list_sessions(db)
-        data = resumos.diary(rows, replays, args.get("year"), args.get("kind") or "", sessions=sessions)
+        este = str(date.today().year)
+        # a tela começa sempre no ano de agora, mesmo que ele ainda esteja em branco
+        data = resumos.diary(rows, replays, args.get("year"), args.get("kind") or "", sessions=sessions, este=este if args.get("esteAno") else "")
         entries = []
         for e in data["entries"]:
             row = e["game"]
@@ -36,6 +40,7 @@ class Diario:
             "kinds": [{"key": k, "label": label, "count": sum(data["counts"].values()) if not k else data["counts"].get(k, 0)}
                       for k, label in resumos.KIND_FILTERS.items()],
             "hasAny": bool(data["years"]),
+            "story": historia.diario(data["entries"], data["months"], data["year"], date.today(), resumos.month_summary) if data["years"] else {},
         }
 
     def year_summary(self, year=None) -> dict:

@@ -1,9 +1,12 @@
 """A biblioteca: listas, cartões, página do jogo, filtros e busca."""
+from datetime import date
+
 import catalog
 import library
 import resumos
 import store
 
+from regras import historia
 from regras.comum import QUEUE
 
 
@@ -110,6 +113,7 @@ class Biblioteca:
             replays = store.list_replays(db, game_id)
             log = store.list_activity(db, game_id)
             sessions = store.list_sessions(db, game_id)
+            rows = db.execute("SELECT * FROM games").fetchall()
         out = self.card(row, queue)
         diff = row["difficulty"]
         idle = next((days for r, days in resumos.stalled([row])), 0)
@@ -129,6 +133,7 @@ class Biblioteca:
             "sessions": [self._session(r) for r in sessions],
             "sessionsTime": catalog.fmt_hms(sum(r["seconds"] for r in sessions)),
             "history": self._history(row, replays, log),
+            "story": historia.do_jogo(row, rows, date.today()),
             "idle": f"parado {catalog.fmt_ago(idle)}" if idle else "",
         })
         return out
@@ -136,20 +141,48 @@ class Biblioteca:
     # ------------------------------------------------------------------
     # Biblioteca
     # ------------------------------------------------------------------
+    @staticmethod
+    def _do_ano(rows, args):
+        """`ano` nos pedidos: "2026" mostra o que terminou naquele ano. No ano de agora entram também os que você está jogando,
+        a fila e os desejos. Procurar um nome, ou filtrar pelo ano de término, vale para a biblioteca inteira."""
+        ano = args.pop("ano", "")
+        ano = str(date.today().year) if ano == "este" else ano
+        if not (ano.isdigit() and len(ano) == 4) or args.get("q") or args.get("year"):
+            return rows
+        este = ano == str(date.today().year)
+
+        def cabe(r):
+            if r["status"] in ("played", "dropped"):
+                # sem a data do fim, vale a do começo ou o dia em que entrou no app
+                return (r["finished_on"] or r["started_on"] or catalog.local_day(r["created_at"]) or "")[:4] == ano
+            return este
+        return [r for r in rows if cabe(r)]
+
     def _library(self, db, args):
         args = {k: str(v) for k, v in (args or {}).items() if v not in (None, "")}
         taxonomy = store.load_taxonomy(db)
         queue = store.queue_map(db)
-        lib = library.run(db.execute("SELECT * FROM games").fetchall(), args, catalog.STATUSES,
+        todos = db.execute("SELECT * FROM games").fetchall()
+        lib = library.run(self._do_ano(todos, args), args, catalog.STATUSES,
                           genre_order=taxonomy["genres"], subgenre_order=taxonomy["types"], queue=queue)
         return lib, queue
 
     def library(self, args: dict) -> dict:
         with self.db() as db:
             lib, queue = self._library(db, args)
+            rows = db.execute("SELECT * FROM games").fetchall()
+            anos = sorted({(r["finished_on"] or r["started_on"] or catalog.local_day(r["created_at"]) or str(date.today().year))[:4]
+                           for r in rows if r["status"] in ("played", "dropped")}
+                          | ({str(date.today().year)} if rows else set()), reverse=True)
+            ano = str((args or {}).get("ano") or "")
+            ano = str(date.today().year) if ano == "este" else ano
+            rows = self._do_ano(rows, {k: str(v) for k, v in (args or {}).items() if v})
         options = {name: [{"value": o.value, "label": o.label, "count": o.count, "selected": o.selected}
                           for o in opts] for name, opts in lib.options.items()}
+        today = date.today()
         return {
+            "story": "" if lib.filtered else historia.biblioteca(rows, lib.filters.get("status") or "", resumos.queue_numbers(rows, today), today),
+            "anos": anos, "ano": ano,
             "games": [self.card(g, queue) for g in lib.games],
             "filters": lib.filters, "sort": lib.sort, "desc": lib.desc,
             "counts": {s: lib.counts.get(s, 0) for s in catalog.STATUSES},

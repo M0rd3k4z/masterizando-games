@@ -9,13 +9,13 @@ Caixa {
     implicitWidth: rot.implicitWidth + (pequena ? 12 : 16)
     implicitHeight: pequena ? 20 : 24
     radius: pequena ? 6 : 7
-    color: fundo
+    color: "transparent"; border.width: 1; border.color: "#45423d"
     visible: texto !== ""
     Text {
         id: rot
         anchors.centerIn: parent
         text: parent.texto
-        color: parent.tinta
+        color: Tema.text2
         font.family: Tema.fonte
         font.pixelSize: Tema.px(parent.pequena ? 12 : 13)
         font.weight: Tema.peso(Font.Bold)

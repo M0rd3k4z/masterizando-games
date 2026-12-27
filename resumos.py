@@ -59,11 +59,12 @@ def events(rows, replays=(), sessions=()) -> list:
     return out
 
 
-def diary(rows, replays=(), year=None, kind="", today=None, sessions=()) -> dict:
+def diary(rows, replays=(), year=None, kind="", today=None, sessions=(), este="") -> dict:
     """Entradas do diário de um ano, da mais nova para a mais velha, com o resumo de cada mês."""
     today = today or date.today()
     everything = events(rows, replays, sessions)
-    years = sorted({_year(e["date"]) for e in everything}, reverse=True)
+    years = sorted({_year(e["date"]) for e in everything} | ({este} if este and everything else set()), reverse=True)
+    year = year or (este if este in years else None)
     chosen = str(year) if year and str(year) in years else (years[0] if years else str(today.year))
     in_year = [e for e in everything if _year(e["date"]) == chosen]
     kind = kind if kind in KIND_LABELS else ""

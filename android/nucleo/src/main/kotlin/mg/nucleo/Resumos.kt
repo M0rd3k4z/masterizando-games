@@ -37,10 +37,12 @@ object Resumos {
         return e
     }
 
-    fun diario(t: Tudo, ano: String? = null, tipo: String = "", hoje: LocalDate = Agora.hoje()): Diario {
+    fun diario(t: Tudo, ano: String? = null, tipo: String = "", hoje: LocalDate = Agora.hoje(), esteAno: Boolean = false): Diario {
         val todos = eventos(t.jogos, t.rejogadas, t.jogatinas)
-        val anos = todos.map { it.dia.take(4) }.distinct().sortedDescending()
-        val escolhido = ano?.takeIf { it in anos } ?: anos.firstOrNull() ?: hoje.year.toString()
+        val este = hoje.year.toString()
+        // a tela começa sempre no ano de agora, mesmo que ele ainda esteja em branco
+        val anos = (todos.map { it.dia.take(4) } + if (esteAno && todos.isNotEmpty()) listOf(este) else emptyList()).distinct().sortedDescending()
+        val escolhido = ano?.takeIf { it in anos } ?: este.takeIf { esteAno && it in anos } ?: anos.firstOrNull() ?: hoje.year.toString()
         val doAno = todos.filter { it.dia.take(4) == escolhido }
         val certo = tipo.takeIf { it in NOMES }.orEmpty()
         val entradas = doAno.filter { certo.isEmpty() || it.tipo == certo }

@@ -11,22 +11,27 @@ Item {
         playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
         hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
-    readonly property bool larga: coluna.width >= 1040
+    readonly property bool larga: false      // uma coisa embaixo da outra
+    property int escolhido: 0                  // o último jogo iniciado por aqui: fica no alto mesmo depois de concluir
+    property var ritmo: ({})
     // no topo vai o jogo do cronômetro; sem ele, o último em que se mexeu
     readonly property var principalJogo: {
         var lista = h.playing
+        for (var e = 0; e < lista.length; ++e) if (lista[e].id === escolhido) return lista[e]
         for (var i = 0; i < lista.length; ++i) if (app.stopwatch.active && lista[i].id === app.stopwatch.gameId) return lista[i]
         return lista.length ? lista[0] : null
     }
     readonly property var outros: h.playing.filter(function(j) { return !principalJogo || j.id !== principalJogo.id })
-    readonly property bool anoAoLado: !Tema.retro && larga && mostra("playing")
     readonly property var ocultas: app.ui.hidden || []
 
     function carregar() {
         var r = app.home()
         if (r.error) { Nav.toast("error", r.error); return }
         h = r
+        ritmo = app.rhythm(0)
     }
+    // aqui, e não no cartão: trocar o jogo do alto refaz a lista, e o botão tocado deixa de existir no meio do caminho
+    function ligar(id) { escolhido = id; Nav.showError(app.startStopwatch(id)) }
     function mostra(secao) { return ocultas.indexOf(secao) < 0 }
     function feito(r) { if (r && r.error) Nav.toast("error", r.error) }
     function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios) }
@@ -50,7 +55,7 @@ Item {
             RowLayout {
                 visible: pagina.h.hasData && (pagina.mostra("playing") || pagina.mostra("year"))
                 Layout.fillWidth: true
-                Layout.topMargin: Tema.retro && pagina.mostra("playing") ? 0 : 26
+                Layout.topMargin: pagina.mostra("playing") ? 0 : 26
                 spacing: 26
                 Destaque {
                     visible: pagina.mostra("playing")
@@ -58,18 +63,30 @@ Item {
                     jogo: pagina.principalJogo
                     acoes: rapido
                     sobra: coluna.x
+                    ritmo: pagina.ritmo
                 }
                 MetaAno {
-                    visible: pagina.mostra("year") && (pagina.anoAoLado || !pagina.mostra("playing"))
-                    painel: pagina.anoAoLado
-                    Layout.fillWidth: !painel
-                    Layout.preferredWidth: painel ? 320 : -1
+                    visible: pagina.mostra("year") && !pagina.mostra("playing")
+                    Layout.fillWidth: true
                     ano: pagina.h.year
                     onMudarMeta: meta.abrir(pagina.h.year.goal)
                 }
             }
+            TambemJogando {
+                visible: pagina.h.hasData && pagina.mostra("playing") && pagina.outros.length > 0
+                Layout.fillWidth: true
+                jogos: pagina.outros
+                acoes: rapido
+                onLigar: function(id) { pagina.ligar(id) }
+            }
+            Onda {
+                visible: temDados && coluna.width < 1000 && pagina.h.hasData && pagina.mostra("playing")
+                Layout.fillWidth: true
+                implicitHeight: 280
+                ritmo: pagina.ritmo
+            }
             MetaAno {
-                visible: pagina.h.hasData && pagina.mostra("year") && pagina.mostra("playing") && !pagina.anoAoLado
+                visible: pagina.h.hasData && pagina.mostra("year") && pagina.mostra("playing")
                 Layout.fillWidth: true
                 ano: pagina.h.year
                 onMudarMeta: meta.abrir(pagina.h.year.goal)
@@ -124,92 +141,6 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     spacing: 34
 
-                    // ---- Jogando agora ----
-                    ColumnLayout {
-                        visible: pagina.mostra("playing") && pagina.outros.length > 0
-                        Layout.fillWidth: true
-                        spacing: 14
-                        Secao {
-                            Layout.fillWidth: true
-                            titulo: "Também jogando"
-                            detalhe: pagina.outros.length > 1 ? pagina.outros.length + " jogos" : ""
-                        }
-                        Flow {
-                            id: jogando
-                            Layout.fillWidth: true
-                            spacing: 14
-                            readonly property int porLinha: width >= 2 * 388 + spacing ? 2 : 1       // 388: a capa e os botões, sem passar da moldura
-                            Repeater {
-                                model: pagina.outros
-                                Caixa {
-                                    id: cj
-                                    required property var modelData
-                                    width: Math.floor((jogando.width - (jogando.porLinha - 1) * 14) / jogando.porLinha)
-                                    height: 152
-                                    radius: Tema.raioG
-                                    color: sobreJogando.hovered ? Tema.surface2 : Tema.surface
-                                    border.width: 1
-                                    border.color: Tema.line
-                                    HoverHandler { id: sobreJogando }
-                                    Clique { nome: "Abrir " + cj.modelData.name; raio: Tema.raioG; onClicked: Nav.openGame(cj.modelData.id) }
-                                    Capa {
-                                        id: capaJogando
-                                        x: 14; y: 14; width: 83; height: 124; raio: 8
-                                        url: cj.modelData.cover; nome: cj.modelData.name; corBase: cj.modelData.consoleColor || Tema.surface3
-                                    }
-                                    ColumnLayout {
-                                        anchors.left: capaJogando.right
-                                        anchors.leftMargin: 16
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 16
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 5
-                                        Rotulo { text: cj.modelData.name; font.pixelSize: Tema.px(16); font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true }
-                                        RowLayout {
-                                            spacing: 8
-                                            Etiqueta2 { pequena: true; texto: cj.modelData.console; fundo: cj.modelData.consoleColor || Tema.surface3
-                                                        tinta: app.inkOn(cj.modelData.consoleColor) }
-                                            Rotulo { text: cj.modelData.sinceAgo; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
-                                        }
-                                        Rotulo {
-                                            visible: botoesTempo.meu
-                                            text: app.stopwatchText
-                                            color: botoesTempo.contando ? Tema.accent : Tema.text2
-                                            font.pixelSize: Tema.px(22)
-                                            font.weight: Tema.peso(Font.ExtraBold)
-                                            font.features: ({ "tnum": 1 })
-                                        }
-                                        Rectangle {
-                                            visible: cj.modelData.progress >= 0 && !botoesTempo.meu
-                                            Layout.fillWidth: true
-                                            Layout.topMargin: 4
-                                            height: 6
-                                            radius: 0
-                                            color: Tema.surface3
-                                            Rectangle { width: parent.width * Math.min(100, cj.modelData.progress) / 100; height: parent.height; radius: 0; color: Tema.accent }
-                                        }
-                                        Rotulo {
-                                            visible: !botoesTempo.meu
-                                            Layout.fillWidth: true
-                                            fraco: true
-                                            font.pixelSize: Tema.px(13)
-                                            text: cj.modelData.progress >= 0
-                                                  ? cj.modelData.playtime + " de " + cj.modelData.estimate.replace("≈ ", "") + ", " + cj.modelData.remaining
-                                                  : (cj.modelData.playtime ? cj.modelData.playtime + " de jogo" : (cj.modelData.remaining || "Sem tempo anotado"))
-                                        }
-                                        RowLayout {
-                                            Layout.topMargin: 4
-                                            spacing: 8
-                                            Cronometro { id: botoesTempo; jogoId: cj.modelData.id; semAnotar: false }
-                                            Botao { visible: !botoesTempo.meu; compacto: true; icone: "flag"; text: "Zerei"; dica: ""; onClicked: Nav.askFinish(cj.modelData.id) }
-                                            Botao { compacto: true; icone: "ellipsis"; dica: "Ações rápidas"; onClicked: rapido.abrir(cj.modelData, this) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     // ---- Próximos ----
                     ColumnLayout {
                         visible: pagina.mostra("queue")
@@ -230,10 +161,10 @@ Item {
                             spacing: 12
                             readonly property int porLinha: Math.max(1, pagina.h.queueMax)
                             readonly property int larguraVaga: Math.floor((principal.width - (porLinha - 1) * spacing) / porLinha)
-                            readonly property int larguraCapa: Math.max(84, Math.min(126, larguraVaga - 38))
+                            readonly property int larguraCapa: Math.max(84, Math.min(132, larguraVaga - 38))
                             readonly property int alturaCapa: Math.round(larguraCapa * 1.5)
                             Repeater {
-                                model: pagina.h.queueMax
+                                model: Math.min(pagina.h.queueMax, pagina.h.queue.length + 1)
                                 Item {
                                     id: vaga
                                     required property int index
@@ -247,18 +178,18 @@ Item {
                                         x: -3
                                         anchors.bottom: moldura.bottom
                                         anchors.bottomMargin: -Math.round(font.pixelSize * .17)
-                                        text: vaga.index + 1
+                                        text: ""
                                         font.family: Tema.fonteTitulo
                                         font.variableAxes: Tema.eixosTitulo
                                         font.pixelSize: Math.round(fila.alturaCapa * .66)
                                         font.weight: Tema.peso(Font.ExtraBold)
-                                        color: vaga.jogo ? Qt.tint(Tema.bg, Tema.alfa(Tema.accent, .3)) : Qt.tint(Tema.bg, Tema.alfa(Tema.muted, .16))
+                                        color: "#000000"
                                         style: Text.Outline
-                                        styleColor: vaga.jogo ? Qt.tint(Tema.bg, Tema.alfa(Tema.accent, .78)) : Qt.tint(Tema.bg, Tema.alfa(Tema.muted, .4))
+                                        styleColor: vaga.jogo ? "#6e6960" : "#2b2926"
                                     }
                                     Item {
                                         id: moldura
-                                        x: parent.width - width
+                                        x: 0
                                         width: fila.larguraCapa
                                         height: fila.alturaCapa
                                         Capa {
@@ -294,7 +225,7 @@ Item {
                                             spacing: 6
                                             Icone { nome: "plus"; cor: sobreVaga.hovered ? Tema.accent : Tema.muted; tamanho: 22; anchors.horizontalCenter: parent.horizontalCenter }
                                             Text {
-                                                visible: vaga.primeiraVazia
+                                                visible: pagina.h.queue.length === 0
                                                 text: "Escolher"
                                                 color: sobreVaga.hovered ? Tema.accent : Tema.muted
                                                 font.family: Tema.fonte; font.pixelSize: Tema.px(12); font.weight: Tema.peso(Font.DemiBold)
@@ -557,6 +488,7 @@ Item {
                         Secao {
                             Layout.fillWidth: true
                             titulo: "Últimos zerados"
+                            detalhe: pagina.h.ultimo || ""
                             acao: "Ver todos"
                             onAcionado: Nav.openLibrary({ status: "played", sort: "finished" })
                         }
@@ -619,50 +551,6 @@ Item {
                 }
             }
 
-            // ---------------- Totais ----------------
-            RowLayout {
-                visible: pagina.h.hasData
-                Layout.fillWidth: true
-                Layout.bottomMargin: 34
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: pagina.larga ? 30 : 20
-                    Layout.alignment: Qt.AlignVCenter
-                    Repeater {
-                        model: [
-                            { valor: String(pagina.h.counts.played || 0), legenda: "zerados", args: { status: "played", sort: "finished" } },
-                            { valor: String(pagina.h.counts.playing || 0), legenda: "jogando", args: { status: "playing" } },
-                            { valor: String(pagina.h.backlog.count), legenda: "na fila", args: { status: "backlog" } },
-                            { valor: pagina.h.time || "0h", legenda: "jogadas", args: null },
-                            { valor: String(pagina.h.hundredCount), legenda: "com 100%", args: { hundred: "sim" }, ouro: true }
-                        ]
-                        Item {
-                            id: numero
-                            required property var modelData
-                            width: textosNumero.implicitWidth
-                            height: textosNumero.implicitHeight
-                            Column {
-                                id: textosNumero
-                                spacing: -2
-                                Text {
-                                    text: numero.modelData.valor
-                                    color: numero.modelData.ouro ? Tema.goldText : Tema.dado
-                                    font.family: Tema.fonteTitulo
-                                    font.variableAxes: Tema.eixosTitulo
-                                    font.pixelSize: Tema.px(28)
-                                    font.weight: Tema.peso(Font.ExtraBold)
-                                }
-                                Text { text: numero.modelData.legenda; color: Tema.muted; font.family: Tema.fonte; font.pixelSize: Tema.px(13) }
-                            }
-                            Clique {
-                                nome: numero.modelData.valor + " " + numero.modelData.legenda + ", ver na Biblioteca"
-                                enabled: numero.modelData.args !== null
-                                onClicked: Nav.openLibrary(numero.modelData.args)
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 

@@ -3,7 +3,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/icone"
-        android:label="Masterizando Games"
+        android:label="${nome}"
         android:theme="@style/Tema">
         <activity
             android:name="mg.Tela"

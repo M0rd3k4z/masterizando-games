@@ -7,19 +7,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -36,10 +32,9 @@ class Tela : ComponentActivity() {
         super.onCreate(estado)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val fontes = Fontes(assets)
-        val retro = Cara(true, fontes)
-        val futurista = Cara(false, fontes)
+        val cara = Cara(fontes)
         setContent {
-            CompositionLocalProvider(LocalCara provides if (cb.gostos.cara == "futurista") futurista else retro, LocalCerebro provides cb) { Aplicativo(cb) }
+            CompositionLocalProvider(LocalCara provides cara, LocalCerebro provides cb) { Aplicativo(cb) }
         }
     }
     override fun onStop() { super.onStop(); cb.saindo() }
@@ -59,7 +54,6 @@ private fun Aplicativo(cb: Cerebro) {
     val grade = rememberLazyGridState()
     LaunchedEffect(lugar.pagina) { if (lugar.pagina != Pagina.BIBLIOTECA) buscando = false }
     Box(Modifier.fillMaxSize().background(c.fundo)) {
-        if (!c.retro) Image(figura("futurista-cidade"), null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(330.dp).alpha(.38f), contentScale = ContentScale.Crop)
         Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))) {
             if (t == null) return@Column Box(Modifier.fillMaxSize(), Alignment.Center) {
                 val problema = cb.naoAbriu
@@ -89,14 +83,9 @@ private fun Aplicativo(cb: Cerebro) {
     MostrarJanela(cb)
 }
 
-/** O nome, com a letra e a sombra de cada cara. */
+/** O nome do aplicativo. */
 @Composable
-private fun Nome(m: Modifier = Modifier) = Box(m.padding(end = 6.dp)) {
-    val c = cara
-    val sombras = if (c.retro) listOf(Triple(2, 2, Color(0xff8a2d50))) else listOf(Triple(1, 0, Color(0xffff2a4d)), Triple(-1, 0, Color(0xff3df2e4)))
-    for ((x, y, cor) in sombras) BasicText("MG", Modifier.offset(x.dp, y.dp), c.letra(if (c.retro) 25 else 20, cor = cor, titulo = true))
-    Rotulo("MG", n = if (c.retro) 25 else 20, titulo = true, cor = if (c.retro) c.titulo else c.acento)
-}
+private fun Nome(m: Modifier = Modifier) = Rotulo("Masterizando\nGames", m, 16, Peso.FORTE, linhas = 2, linha = 1f)
 
 @Composable
 private fun Topo(cb: Cerebro, lugar: Lugar, buscando: Boolean, buscar: (Boolean) -> Unit) = Column {
@@ -108,12 +97,11 @@ private fun Topo(cb: Cerebro, lugar: Lugar, buscando: Boolean, buscar: (Boolean)
         Spacer(Modifier.weight(1f))
         Botao(icone = "search", tipo = Tipo.FANTASMA, dica = "Procurar jogo") { cb.ir(Pagina.BIBLIOTECA); buscar(true) }
         Botao(icone = "dices", tipo = Tipo.FANTASMA, dica = "O que jogar agora") { cb.janela = Janela.Sugerir }
-        Botao(icone = if (c.retro) "zap" else "gamepad-2", tipo = Tipo.FANTASMA, dica = if (c.retro) "Mudar para a cara futurista" else "Mudar para a cara retrô") { cb.mudarGosto("cara", if (c.retro) "futurista" else "retro") }
-        Botao(icone = "plus", tipo = Tipo.PRIMARIO, dica = "Adicionar jogo") { cb.ir(Pagina.ADICIONAR, valor = if (lugar.pagina == Pagina.BIBLIOTECA) cb.filtros["status"].orEmpty() else "") }
+        Botao(icone = "plus", tipo = Tipo.FANTASMA, dica = "Adicionar jogo") { cb.ir(Pagina.ADICIONAR, valor = if (lugar.pagina == Pagina.BIBLIOTECA) cb.filtros["status"].orEmpty() else "") }
     }
     val k = cb.contagem
-    if (k != null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).caixa(c, c.acentoSuave, c.acento, raio = 10.dp).toque("Abrir o jogo do cronômetro") { cb.abrirJogo(k.jogo) }.padding(start = 12.dp, end = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        Icone("timer", if (k.contando) c.acento else c.fraco, 16.dp)
+    if (k != null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).caixa(c, Color.Transparent, if (k.contando) c.agora else c.linha2, raio = 10.dp).toque("Abrir o jogo do cronômetro") { cb.abrirJogo(k.jogo) }.padding(start = 12.dp, end = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Icone("timer", if (k.contando) c.agora else c.fraco, 16.dp)
         Rotulo(horaExata(cb.segundos), n = 16, peso = Peso.FORTE, cor = if (k.contando) c.texto else c.texto2)
         Botao(icone = if (k.contando) "pause" else "play", tipo = Tipo.FANTASMA, dica = if (k.contando) "Pausar o cronômetro" else "Continuar o cronômetro", compacto = true) { if (k.contando) cb.pausar() else cb.iniciar(k.jogo) }
         Botao(icone = "check", tipo = Tipo.FANTASMA, dica = "Concluir a jogatina", compacto = true) { cb.concluirCronometro() }
@@ -139,13 +127,13 @@ private fun RowScope.Busca(cb: Cerebro, fechar: () -> Unit) {
 }
 
 @Composable
-private fun Rodape(cb: Cerebro, lugar: Lugar) = Column(Modifier.background(cara.fundoEscuro).navigationBarsPadding()) {
+private fun Rodape(cb: Cerebro, lugar: Lugar) = Column(Modifier.background(cara.fundo).navigationBarsPadding()) {
     val c = cara
     val aqui = DONOS[lugar.pagina] ?: lugar.pagina
     Risco()
     Row(Modifier.fillMaxWidth().height(60.dp)) {
         for (a in MENU) Column(Modifier.weight(1f).fillMaxHeight().toque(papel = androidx.compose.ui.semantics.Role.Tab) { cb.ir(a.pagina) }.semantics { selected = a.pagina == aqui }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
-            Spacer(Modifier.width(38.dp).height(3.dp).background(if (a.pagina == aqui) c.acento else Color.Transparent))
+            Spacer(Modifier.width(38.dp).height(2.dp).background(if (a.pagina == aqui) c.acento else Color.Transparent))
             Spacer(Modifier.height(5.dp))
             Icone(a.icone, if (a.pagina == aqui) c.acento else c.fraco, 21.dp)
             Rotulo(a.nome, n = 11, cor = if (a.pagina == aqui) c.texto else c.fraco)
@@ -157,7 +145,7 @@ private fun Rodape(cb: Cerebro, lugar: Lugar) = Column(Modifier.background(cara.
 private fun Avisos(cb: Cerebro, m: Modifier) = Column(m.padding(12.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     val c = cara
     for (r in cb.recados) key(r) {
-        val cor = when (r.tipo) { "erro" -> c.perigo; "ok" -> c.bom; else -> c.acento }
+        val cor = when (r.tipo) { "erro" -> c.perigo; else -> c.texto }
         Row(Modifier.fillMaxWidth().caixa(c, c.superficie, if (r.tipo == "info" || r.tipo == "desfazer") c.linha2 else cor).padding(start = 13.dp, top = 6.dp, bottom = 6.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
             Icone(when (r.tipo) { "erro" -> "triangle-alert"; "ok" -> "circle-check"; "desfazer" -> "undo-2"; else -> "info" }, cor)
             Paragrafo(r.texto, Modifier.weight(1f).padding(vertical = 6.dp), cor = c.texto)

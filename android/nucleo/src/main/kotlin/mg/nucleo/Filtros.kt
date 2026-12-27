@@ -24,6 +24,16 @@ object Filtros {
     val VONTADE = linkedMapOf<String, Faixa<String?>>(
         "high" to Faixa("Quero muito") { it == "high" }, "normal" to Faixa("Quero jogar") { it.isNullOrEmpty() }, "someday" to Faixa("Talvez um dia") { it == "someday" })
 
+    /** O ano em que um jogo que acabou entra: o do fim; sem ele, o do começo ou o do dia em que entrou no aplicativo. */
+    private fun anoDoFim(j: Jogo) = (j.terminou ?: j.comecou ?: diaLocal(j.criado).orEmpty()).take(4)
+    fun anos(jogos: List<Jogo>, hoje: java.time.LocalDate = Agora.hoje()): List<String> =
+        if (jogos.isEmpty()) emptyList() else (jogos.filter { it.situacao == "played" || it.situacao == "dropped" }.map(::anoDoFim).filter { it.isNotEmpty() } + hoje.year.toString()).distinct().sortedDescending()
+
+    /** "2026" mostra o que terminou naquele ano; no ano de agora entram também os que estão andando, a fila e os desejos. Procurar um nome vale para a biblioteca inteira. */
+    fun doAno(jogos: List<Jogo>, ano: String, filtros: Map<String, String?>, hoje: java.time.LocalDate = Agora.hoje()): List<Jogo> =
+        if (ano.length != 4 || !filtros["q"].isNullOrEmpty() || !filtros["year"].isNullOrEmpty()) jogos
+        else jogos.filter { if (it.situacao == "played" || it.situacao == "dropped") anoDoFim(it) == ano else ano == hoje.year.toString() }
+
     fun faixaDeDuracao(segundos: Long?) = DURACAO.entries.first { it.value.serve(segundos) }.key
 
     val PESO_DA_VONTADE = mapOf("high" to 0, "" to 1, "someday" to 2)
