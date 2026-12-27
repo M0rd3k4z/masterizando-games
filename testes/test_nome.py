@@ -60,7 +60,8 @@ def test_icone_e_o_do_desenho():
     assert (RAIZ / "recursos" / "icon.svg").read_text("utf-8") == desenhar_icone.svg()
     imagem = QImage(str(RAIZ / "recursos" / "icon-256.png"))
     assert (imagem.width(), imagem.height()) == (256, 256)
-    assert imagem.pixelColor(28, 90) == QColor("#ffeed6") and imagem.pixelColor(190, 75) == QColor("#fcee0a")      # o M e o G
+    assert imagem.pixelColor(218, 186) == QColor("#ff7a66") and imagem.pixelColor(128, 30) == QColor("#000000")      # hoje e o fundo
+    assert all(imagem.pixelColor(x, 59).lightness() > 200 for x in (85, 168))                                    # os dois picos do M
     assert [imagem.pixelColor(*p).alpha() for p in ((0, 0), (0, 255), (255, 255))] == [0, 0, 0]
 
 

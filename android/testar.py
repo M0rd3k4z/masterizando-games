@@ -449,5 +449,10 @@ tocar("Todos", inteiro=True)      # a Biblioteca abre no ano de agora; "Todos" j
 conferir(bool(achar("167 jogos")), "a Biblioteca continua inteira")
 foto("biblioteca-todos-os-anos")
 conferir(ID not in quedas(), "nenhuma queda")
+shell("input keyevent 3")      # o ícone na lista de aplicativos do aparelho
+time.sleep(2)
+shell("input swipe 540 1900 540 500 300")
+time.sleep(3)
+foto("icone-no-aparelho")
 print("Tudo certo" if not problemas else f"Problemas: {problemas}")
 sys.exit(bool(problemas))
