@@ -1,3 +1,13 @@
+# Novidades do Masterizando Games 2.0.1
+
+- **Dropar:** um botão novo na página do jogo, para quando você desiste dele. Pergunta o motivo, a data, o tempo e a nota, e dá
+  para desfazer.
+- **Condição de zeramento na hora de zerar:** o que valeu como zerar, como "Terminar a história" ou "Todas as fases", agora se
+  anota na própria tela. As condições que você já usou aparecem como sugestão.
+- **O botão "Zerei este jogo" da página do jogo** agora se chama só "Zerado".
+- **Conserto:** no computador, as linhas da tela de zerar não passam mais por trás dos botões quando a nota é alta.
+- **Instale por cima:** jogos, capas e ajustes continuam lá.
+
 # Novidades do Masterizando Games 2.0
 
 - **Um visual novo, e um só.** Fundo preto, letra fina e uma cor reservada para o que está acontecendo agora. Ele entra no lugar
