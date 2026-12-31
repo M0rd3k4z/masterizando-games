@@ -3,7 +3,9 @@ import json
 import time
 
 import pytest
+from PySide6.QtCore import QPointF
 
+import store
 from apoio import consulta, png
 
 pytestmark = pytest.mark.telas
@@ -124,3 +126,53 @@ def test_copia_com_imagem_sumida_avisa_na_tela(janela, tmp_path):
     assert "Cópia salva com 20 jogo(s)" in avisos[0]
     assert avisos[1] == ("Atenção: 1 imagem não foi encontrada na pasta das capas e ficou fora da cópia. "
                          "Os jogos foram todos.")
+
+
+def test_abandonei_pergunta_o_motivo_e_da_para_desfazer(janela, sem_avisos):
+    j = sem_avisos(janela)
+    alvo = j.jogos["playing"]
+    antes = consulta(j.svc, "SELECT status, score, drop_reason, finished_on, playtime_seconds FROM games WHERE id = ?", alvo)
+    j.pedir("ir", {"page": "game", "params": {"id": alvo}})
+    j.esperar(300)
+    j.clicar("Dropar")
+    visiveis = {str(i.property("text")) for i in j.itens() if i.isVisible()}
+    assert {"Você abandonou", "Por que abandonou", "Abandonou em"} <= visiveis
+    assert not {"Você zerou", "Condição de zeramento", "Fiz 100%"} & visiveis
+    next(i for i in j.itens() if i.isVisible() and i.property("placeholderText") == "O que fez você largar o jogo? (opcional)").setProperty("text", "Repetitivo")
+    j.clicar("Marcar como abandonado")
+    assert consulta(j.svc, "SELECT status, drop_reason, finished_on FROM games WHERE id = ?", alvo) == [
+        ("dropped", "Repetitivo", store.today_iso())]
+    j.clicar("Desfazer")
+    assert consulta(j.svc, "SELECT status, score, drop_reason, finished_on, playtime_seconds FROM games WHERE id = ?", alvo) == antes
+
+
+def test_zerei_guarda_a_condicao_e_sugere_as_ja_usadas(janela, sem_avisos):
+    j = sem_avisos(janela)
+    alvo = j.jogos["playing"]
+    j.ponte.updateGame(j.jogos["played"], {"completion": "Terminar a história"})
+    j.pedir("zerar", {"id": alvo})
+    j.esperar(300)
+    campo = next(i for i in j.itens() if i.isVisible() and i.property("nomeLeitor") == "Condição de zeramento")
+    assert list(campo.property("opcoes")) == ["Terminar a história"]
+    campo.setProperty("text", " Todas as fases ")
+    j.clicar("Marcar como zerado")
+    assert consulta(j.svc, "SELECT status, completion FROM games WHERE id = ?", alvo) == [("played", "Todas as fases")]
+
+
+def test_a_lista_de_condicoes_nao_passa_da_janela_baixa(janela, sem_avisos):
+    j = sem_avisos(janela)
+    for n, alvo in enumerate(r[0] for r in consulta(j.svc, "SELECT id FROM games")):
+        j.ponte.updateGame(alvo, {"completion": f"Condição inventada {n}"})
+    j.ponte.updateGame(j.jogos["playing"], {"completion": ""})
+    j.pedir("tamanho", {"w": 980, "h": 620})
+    j.pedir("zerar", {"id": j.jogos["playing"]})
+    j.esperar(400)
+    campo = next(i for i in j.itens() if i.isVisible() and i.property("nomeLeitor") == "Condição de zeramento")
+    campo.setProperty("aberta", True)
+    j.esperar(300)
+    linhas = [i for i in j.itens() if i.isVisible() and str(i.property("text")).startswith("Condição inventada")]
+    lista = linhas[0]
+    while not lista.metaObject().className().startswith("QQuickListView"):
+        lista = lista.parentItem()
+    topo = lista.mapToScene(QPointF(0, 0)).y()
+    assert 0 <= topo and topo + lista.height() <= j.janela.height()

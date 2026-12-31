@@ -69,5 +69,5 @@ def test_app_inteiro_abre_tira_foto_e_fecha(tmp_path):
     registro = (dados / "backlog.log").read_text()
     assert fim.returncode == 0, fim.stderr + registro
     assert (tmp_path / "foto.png").stat().st_size > 10_000
-    assert "Masterizando Games 2.0 aberto" in registro
+    assert "Masterizando Games 2.0.1 aberto" in registro
     assert " WARNING " not in registro and " ERROR " not in registro, registro

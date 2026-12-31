@@ -17,7 +17,7 @@ App pessoal de Linux, Windows e Android para acervo de jogos. No computador: Pyt
 6. O app é 100% sem internet.
 7. App nativo, sem navegador embutido, distribuído como AppImage no Linux, como instalador no Windows e como APK no Android.
 8. Interface toda em pt-BR.
-9. Não trocar `servico.VERSION` ("2.0") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
+9. Não trocar `servico.VERSION` ("2.0.1") nem `store.SCHEMA_VERSION` (7) sem falar com ela.
 10. Não apagar arquivos nem reescrever o histórico do Git sem autorização.
 
 ## Onde fica cada coisa

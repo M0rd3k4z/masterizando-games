@@ -96,7 +96,10 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
                 if (meu) Rotulo(horaExata(cb.segundos), n = 38, titulo = true, cor = if (cb.contagem?.contando == true) c.agora else c.fraco)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BotoesDoCronometro(j.id, anotar = true) }
                 if (j.progresso >= 0) { Progresso(j.progresso / 100f); Rotulo("${j.progresso}% da estimativa, ${j.falta}", n = 13, cor = c.fraco) } else if (j.falta.isNotEmpty()) Rotulo(j.falta, n = 13, cor = c.fraco)
-                if (j.situacao == "playing") Botao("Zerei este jogo", "flag", Tipo.CONTORNO, Modifier.fillMaxWidth()) { terminar { cb.zerei(j.id) } }
+                if (j.situacao == "playing") {
+                    Botao("Zerado", "flag", Tipo.CONTORNO, Modifier.fillMaxWidth()) { terminar { cb.zerei(j.id) } }
+                    Botao("Dropar", "circle-x", m = Modifier.fillMaxWidth()) { terminar { cb.abandonei(j.id) } }
+                }
             }
             if (j.naFila) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Botao("Começar a jogar", "play", Tipo.PRIMARIO, Modifier.fillMaxWidth()) { cb.mudarSituacao(j.id, "playing") }

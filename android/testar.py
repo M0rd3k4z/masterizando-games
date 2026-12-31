@@ -2,7 +2,7 @@
 """Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
 
 Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
-Com o ANTIGO (a 1.6, em Qt, ou a 1.7), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+Com o ANTIGO (a 1.6, em Qt, a 1.7 ou a 2.0), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
 """
 import os
 import re
@@ -344,12 +344,28 @@ conferir(bool(achar("1 de 167 jogos")), "a busca acha o jogo")
 foto("busca")
 shell("input keyevent BACK")
 tocar("Castelo Novo", inteiro=True)
-rolar_e_tocar("Zerei este jogo")
+rolar_e_tocar("Dropar", inteiro=True)
+achar("Por que abandonou")
+foto("abandonei")
+tocar("Marcar como abandonado")
+achar("passou para Abandonado")
+conferir(banco("SELECT status, finished_on IS NOT NULL FROM games WHERE name = 'Castelo Novo'") == [("dropped", 1)], "ficou abandonado, com a data")
+tocar("Desfazer", inteiro=True)
+time.sleep(1)
+conferir(banco("SELECT status, finished_on FROM games WHERE name = 'Castelo Novo'") == [("playing", None)], "“Desfazer” devolveu o jogo para Jogando")
+rolar_e_tocar("Zerado", inteiro=True)
 foto("zerar")
 tocar("Nota 9", inteiro=True)
+rolar_e_tocar("Ex.: Terminar a hist")
+shell("input text Tudo")
+time.sleep(1)
+shell("input keyevent BACK")
+time.sleep(1)
+foto("condicao")
 tocar("Marcar como zerado")
 conferir(bool(achar("zerado. É o seu")), "o aviso de zerado aparece")
 conferir(banco("SELECT status, score, finished_on IS NOT NULL FROM games WHERE name = 'Castelo Novo'") == [("played", 9, 1)], "ficou zerado, com nota e data")
+conferir(bool(banco("SELECT completion FROM games WHERE name = 'Castelo Novo'")[0][0]), "guardou a condição de zeramento")
 rolar(True, 3)
 tocar("Editar", inteiro=True)
 foto("editar")

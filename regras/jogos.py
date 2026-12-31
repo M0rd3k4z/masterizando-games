@@ -288,10 +288,13 @@ class Jogos:
             db.execute("UPDATE games SET updated_at = ? WHERE id = ?", (store.now_iso(), game_id))
             db.commit()
 
-    def quick_status(self, game_id, status) -> tuple:
-        """Muda a situação com um clique. Devolve (resultado, ficha para desfazer só o que esta ação mudou)."""
+    def quick_status(self, game_id, status, fields=None) -> tuple:
+        """Muda a situação, e o que mais vier em `fields`, de uma vez.
+
+        Devolve (resultado, ficha para desfazer só o que esta ação mudou).
+        """
         before = self._undo_state(game_id)
-        result = self.update_game(game_id, {"status": status})
+        result = self.update_game(game_id, {**(fields or {}), "status": status})
         return result, self._undo_note(game_id, before, self._undo_state(game_id))
 
     @staticmethod

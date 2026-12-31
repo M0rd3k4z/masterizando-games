@@ -16,6 +16,7 @@ QtObject {
     signal toast(string kind, string text)
     signal focusSearch()
     signal askFinish(int id)             // abrir a janela "Zerei"
+    signal askDrop(int id)               // abrir a janela "Abandonei"
     signal askTime(int id)               // abrir "Quanto você jogou?" para anotar um tempo
     signal askStop()                     // parar o cronômetro e conferir o tempo
     signal askSuggest()                  // abrir "O que jogar agora"
