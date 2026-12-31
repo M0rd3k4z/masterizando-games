@@ -608,6 +608,16 @@ class Ponte(QObject):
         self.dataChanged.emit()
         return result
 
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def dropGame(self, game_id, data):
+        """"Abandonei": passa o jogo para Abandonado já com data, tempo, nota e motivo, e oferece Desfazer."""
+        result, undo = self.svc.quick_status(game_id, "dropped", _plain(data) or {})
+        token = self._remember_undo(undo)
+        self.dataChanged.emit()
+        self.notice.emit("undo", f"“{result['game']['name']}” agora está em Abandonado.", "Desfazer", f"undo:{token}")
+        return result
+
     @Slot(int, result="QVariant")
     @_safe
     def touchGame(self, game_id):

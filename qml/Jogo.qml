@@ -371,7 +371,8 @@ Item {
                             Layout.fillWidth: true
                             Layout.topMargin: 4
                             spacing: 18
-                            Botao { text: "Zerei este jogo"; icone: "flag"; tipo: "contorno"; onClicked: { pagina.descarregar(); Nav.askFinish(pagina.jogoId) } }
+                            Botao { text: "Zerado"; icone: "flag"; tipo: "contorno"; dica: "Marcar como zerado, com nota e data"; onClicked: { pagina.descarregar(); Nav.askFinish(pagina.jogoId) } }
+                            Botao { text: "Dropar"; icone: "circle-x"; dica: "Parar de jogar e anotar o motivo"; onClicked: { pagina.descarregar(); Nav.askDrop(pagina.jogoId) } }
                             ColumnLayout {
                                 visible: pagina.jogo.progress >= 0 || !!pagina.jogo.remaining
                                 Layout.fillWidth: true

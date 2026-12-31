@@ -60,11 +60,17 @@ fun CamposDoJogo(f: Formulario, situacao: String, t: Tudo, vontade: String, muda
             if (vontade.isNotEmpty()) Paragrafo(if (vontade == "someday") "Fica guardado, fora dos sorteios e dos totais da fila." else "Tem mais chance em “O que jogar agora”.", n = 13, cor = cara.fraco)
         }
         if (aparece("completion", situacao, f["completion"])) ComNome("Condição de zeramento") {
-            val usadas = remember(t) { Resumos.maisComuns(t.jogos.mapNotNull { it.conclusao }, 60).map { it.first } }
-            CampoLista(f["completion"], usadas, { f["completion"] = it }, dica = "Ex.: Terminar a história, todas as fases…", nome = "Condição de zeramento") { f["completion"] = it; confirmar("completion") }
+            CampoCondicao(t, f["completion"], { f["completion"] = it }) { f["completion"] = it; confirmar("completion") }
         }
         if (aparece("drop_reason", situacao, f["drop_reason"])) ComNome("Por que abandonou") { CampoComprido(f["drop_reason"], { f["drop_reason"] = it }, "O que fez você largar o jogo?", "Por que abandonou", 2000) { confirmar("drop_reason") } }
     }
+}
+
+/** O que valeu como zerar, com as condições já usadas como sugestão. */
+@Composable
+fun CampoCondicao(t: Tudo, valor: String, aoMudar: (String) -> Unit, aoConfirmar: (String) -> Unit = {}) {
+    val usadas = remember(t) { Resumos.maisComuns(t.jogos.mapNotNull { it.conclusao }, 60).map { it.first } }
+    CampoLista(valor, usadas, aoMudar, dica = "Ex.: Terminar a história, todas as fases…", nome = "Condição de zeramento", aoConfirmar = aoConfirmar)
 }
 
 @Composable

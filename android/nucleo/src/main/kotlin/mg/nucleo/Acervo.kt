@@ -293,9 +293,10 @@ class Acervo(val pasta: File, val abre: AbreBanco) : AutoCloseable {
     /** "Ainda estou jogando": só marca que o jogo foi mexido hoje. */
     fun marcarHoje(jogo: Long) { linha(jogo); banco.fazer("UPDATE games SET updated_at = ? WHERE id = ?", Agora.iso(), jogo) }
 
-    fun mudarSituacao(jogo: Long, situacao: String): Pair<Salvo, Ficha> = banco.junto {
+    /** Muda a situação, e o que mais vier em `campos`, de uma vez: a ficha desfaz tudo junto. */
+    fun mudarSituacao(jogo: Long, situacao: String, campos: Map<String, String?> = emptyMap()): Pair<Salvo, Ficha> = banco.junto {
         val antes = estado(jogo)
-        val salvo = salvar(jogo, mapOf("status" to situacao))
+        val salvo = salvar(jogo, campos + ("status" to situacao))
         salvo to ficha(jogo, antes, estado(jogo))
     }
 

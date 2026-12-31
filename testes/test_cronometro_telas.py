@@ -127,12 +127,27 @@ def test_zerei_com_o_cronometro_ligado_guarda_o_tempo_antes(janela, sem_avisos):
     r.andar(65)
     j.pedir("ir", {"page": "game", "params": {"id": alvo}})
     j.esperar(400)
-    j.clicar("Zerei este jogo")
+    j.clicar("Zerado")
     assert janela_aberta(j, "Concluir a jogatina") and not janela_aberta(j, "Você zerou")
     j.clicar("Guardar")
     assert janela_aberta(j, "Você zerou")
     j.clicar("Marcar como zerado")
     assert consulta(j.svc, "SELECT status, playtime_seconds FROM games WHERE id = ?", alvo) == [("played", 36065)]
+
+
+def test_abandonei_com_o_cronometro_ligado_guarda_o_tempo_antes(janela, sem_avisos):
+    j = sem_avisos(janela)
+    alvo, r = j.jogos["playing"], Relogio(j)
+    j.ponte.startStopwatch(alvo)
+    r.andar(65)
+    j.pedir("ir", {"page": "game", "params": {"id": alvo}})
+    j.esperar(400)
+    j.clicar("Dropar")
+    assert janela_aberta(j, "Concluir a jogatina") and not janela_aberta(j, "Você abandonou")
+    j.clicar("Guardar")
+    assert janela_aberta(j, "Você abandonou")
+    j.clicar("Marcar como abandonado")
+    assert consulta(j.svc, "SELECT status, playtime_seconds FROM games WHERE id = ?", alvo) == [("dropped", 36065)]
 
 
 def test_tempo_na_pagina_do_jogo_se_salva_ao_sair(janela, sem_avisos):

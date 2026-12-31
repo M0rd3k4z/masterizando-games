@@ -176,7 +176,7 @@ class ProvaReal {
                         when (x["acao"]) {
                             "adicionar" -> a.adicionar(campos(0), mesmoRepetido = g[1] as Boolean).let { listOf(it.jogo, it.repetido?.id ?: 0, criados(it.criados)) }
                             "salvar" -> a.salvar(id(), campos(1)).let { listOf(it.datas, criados(it.criados), it.mudouSituacao) }
-                            "situacao" -> a.mudarSituacao(id(), g[1] as String).let { fichas += it.second; it.first.datas }
+                            "situacao" -> a.mudarSituacao(id(), g[1] as String, if (g.size > 2) campos(2) else emptyMap()).let { fichas += it.second; it.first.datas }
                             "desfazer" -> { a.desfazer(fichas[id().toInt()]); null }
                             "varios" -> a.mudarVarios(g[0].l().map { it as Long }, campos(1), g[2] as Boolean).let { m -> listOf(m.quantos, criados(m.criados)) + if (g[3] as Boolean) listOf(a.desfazerVarios(m.fichas)) else emptyList() }
                             "remover" -> a.remover(id()).let { listOf(it.lixo, it.nome) }

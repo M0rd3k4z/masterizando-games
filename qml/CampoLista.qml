@@ -54,7 +54,13 @@ Campo {
     }
     Popup {
         id: pop
-        y: c.height + 4
+        // sem espaço embaixo do campo, a lista abre para cima
+        property bool acima: false
+        y: acima ? -height - 4 : c.height + 4
+        onAboutToShow: {
+            var topo = c.mapToItem(null, 0, 0).y, embaixo = (c.Window.height || 9999) - topo - c.height
+            acima = embaixo < implicitHeight + 12 && topo > embaixo
+        }
         width: c.width
         visible: c.aberta && c.filtradas.length > 0
         closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape

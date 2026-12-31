@@ -148,7 +148,7 @@ ApplicationWindow {
         else if (acao === "prop") { carregador.item[v.p] = v.v }
         else if (acao === "busca") { busca.text = v.q; atrasoBusca.triggered() }
         else if (acao === "atalhos") atalhos.open()
-        else if (acao === "zerar") zerar.abrir(v.id)
+        else if (acao === "zerar") zerar.abrir(v.id, !!v.largou)
         else if (acao === "sugerir") sugerir.abrir()
         else if (acao === "anotarTempo") tempo.anotar(v.id)
         else if (acao === "pararCronometro") Nav.askStop()
@@ -168,6 +168,10 @@ ApplicationWindow {
         function onAskFinish(id) {
             if (app.stopwatch.active && app.stopwatch.gameId === id) tempo.guardarCronometro(function() { zerar.abrir(id) })
             else zerar.abrir(id)
+        }
+        function onAskDrop(id) {
+            if (app.stopwatch.active && app.stopwatch.gameId === id) tempo.guardarCronometro(function() { zerar.abrir(id, true) })
+            else zerar.abrir(id, true)
         }
         function onAskTime(id) { tempo.anotar(id) }
         function onAskStop() { tempo.guardarCronometro() }

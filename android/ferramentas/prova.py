@@ -277,6 +277,9 @@ def sortear():
         f["hundred_on"] = R.choice(["", dia()])
         return a, um, {k: f[k] for k in R.sample([*f], R.choice([1, 1, 2, 3]))}
     if a == "situacao":
+        if R.random() < .4:      # "Abandonei": a situação vem junto com data, tempo, nota e motivo
+            f = campos()
+            return a, um, "dropped", {k: f[k] for k in ("finished_on", "playtime", "score", "drop_reason")}
         return a, um, R.choice([*c.STATUSES])
     if a == "desfazer":
         return (a, R.randrange(len(desfazer))) if desfazer else ("sair", um)
