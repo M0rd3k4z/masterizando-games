@@ -95,7 +95,7 @@ def leituras(s):
                               "counts": [[k["key"], k["count"]] for k in d["kinds"] if k["key"]]})
     with s.db() as db:
         rows, replays, activity, queue = s._everything(db)
-        sessions = store.list_sessions(db)
+        sessions, todos = s._jogatinas(db, rows), db.execute("SELECT * FROM games").fetchall()
     for ano in ("2024", "2025", str(HOJE.year)):
         y = resumos.year_summary(rows, replays, ano)
         out["anos"].append({"year": ano, "finished": [r["id"] for r in y["finished"]], "dropped": len(y["dropped"]), "started": len(y["started"]), "hundred": len(y["hundred"]), "replays": len(y["replays"]),
@@ -107,7 +107,7 @@ def leituras(s):
     out["mapa"] = {"levels": [[d["level"] for d in w] for w in h["weeks"]], "labels": [[x["week"], x["text"]] for x in h["labels"]], "active": h["activeDays"]}
     out["parados"] = [[r["id"], d] for r, d in resumos.stalled(rows)]
     out["cartoes"] = [[k["id"], k["statusLabel"], k["consoleColor"], k["scoreColor"], k["scoreInk"], k["playtime"], k["estimate"], p["progress"], p["remaining"]]
-                      for r in rows for k, p in [(s.card(r, queue), s._progress(r))]]
+                      for r in todos for k, p in [(s.card(r, queue), s._progress(r))]]
     out["achar"] = [[q_, [[f["id"], f["exact"]] for f in s.find_games(q_)]] for q_ in ("guitar hero 2", "ceu", "d", "Straße", "é", "vii")]
     out["escolher"] = [[q_, o, [g["id"] for g in s.pick_games(q_, o)]] for q_ in ("", "e", "ll") for o in ("all", "queue", "favorites")]
     return out
@@ -116,6 +116,14 @@ def leituras(s):
 def num(x):
     """As cartas de jogo viram só o número dele."""
     return x["id"] if isinstance(x, dict) and "cover" in x else x
+
+
+def sem_fim(x):
+    if not x:
+        return None
+    return [x["titulo"], x["texto"], x["tempo"]["titulo"], x["tempo"]["texto"], [[l["jogo"]["id"], l["tempo"], l["total"], l["destaque"]] for l in x["tempo"]["linhas"]],
+            [x["meses"]["titulo"], [[l["nome"], l["jogos"], l["destaque"]] for l in x["meses"]["linhas"]]] if x["meses"] else None,
+            [x["jogatinas"]["titulo"], [[f["nome"], f["valor"], f["extra"]] for f in x["jogatinas"]["fatos"]]] if x["jogatinas"] else None]
 
 
 def historias(s):
@@ -146,8 +154,10 @@ def historias(s):
     p = h["perpetuas"]
     out["perpetuas"] = [*tt(p), [[g["nome"], [[m["nome"], m["valor"], m["texto"], [[x["nome"], [j["id"] for j in x["jogos"]]] for x in m["partes"]]] for m in g["recordes"]]] for g in p["grupos"]]] if p else None
     out["tabelaDosAnos"] = tabela("anos")
+    out["infinitos"] = [sem_fim(s.stats(ano)["story"]["infinitos"]) for ano in ("2024", "2025", str(HOJE.year), "")]
     out["frases"] = [s.library({"status": x})["story"] for x in ("", *c.STATUSES)]
     c_ = s.home()
+    out["infinitosDoInicio"] = [[x["id"], x["esteAno"], x["quando"]] for x in c_["infinitos"]]
     f = s.favorites()["story"]
     out["inicio"] = [c_["year"]["frase"], c_["ultimo"], [f.get("titulo", ""), f.get("fatos", [])] if f else None]
     for ano, tipo in (("", ""), ("2025", ""), ("2025", "finished")):
@@ -220,6 +230,10 @@ def fazer(nome_, *args):
             r, ficha = s.quick_status(*args)
             desfazer.append(ficha)
             resultado = r["auto"]
+        elif nome_ == "finalizar":
+            r, ficha = s.finalizar(*args)
+            desfazer.append(ficha)
+            resultado = r["auto"]
         elif nome_ == "desfazer":
             s.undo_quick_status(desfazer[args[0]])
         elif nome_ == "varios":
@@ -267,7 +281,7 @@ def fazer(nome_, *args):
 
 def sortear():
     a = R.choices(["adicionar", "salvar", "situacao", "desfazer", "varios", "remover", "trazer", "entrar", "sair", "mover", "rejogada", "tirar_rejogada", "anotar", "tirar_jogatina", "mudar_jogatina",
-                   "renomear", "meta", "favoritos", "em_uso"], [8, 22, 12, 5, 6, 5, 4, 9, 2, 4, 7, 2, 9, 2, 3, 3, 1, 1, 1])[0]
+                   "renomear", "meta", "favoritos", "em_uso", "finalizar"], [8, 22, 12, 5, 6, 5, 4, 9, 2, 4, 7, 2, 9, 2, 3, 3, 1, 1, 1, 4])[0]
     um = R.choice([*ids(), *ids(), 99999]) if R.random() < .1 else ids()[0]
     relogio_campos = {"h": R.choice(["", "1", "2", "0", "x"]), "m": R.choice(["", "30", "59", "60"]), "s": R.choice(["", "5", "0"]), "day": R.choice(["", "hoje", "05/01/2024", "01/01/2090", "x"])}
     if a == "adicionar":
@@ -281,6 +295,11 @@ def sortear():
             f = campos()
             return a, um, "dropped", {k: f[k] for k in ("finished_on", "playtime", "score", "drop_reason")}
         return a, um, R.choice([*c.STATUSES])
+    if a == "finalizar":
+        with s.db() as db:
+            deles = [r[0] for r in db.execute("SELECT id FROM games WHERE status = 'endless'")]
+        f = campos()
+        return a, R.choice(deles) if deles and R.random() < .9 else um, {k: f[k] for k in ("finished_on", "playtime", "score", "review")}
     if a == "desfazer":
         return (a, R.randrange(len(desfazer))) if desfazer else ("sair", um)
     if a == "varios":

@@ -618,6 +618,16 @@ class Ponte(QObject):
         self.notice.emit("undo", f"“{result['game']['name']}” agora está em Abandonado.", "Desfazer", f"undo:{token}")
         return result
 
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def endGame(self, game_id, data):
+        """"Finalizar" um jogo infinito: ele fica guardado no ano em que terminou, e dá para desfazer."""
+        result, undo = self.svc.finalizar(game_id, _plain(data) or {})
+        token = self._remember_undo(undo)
+        self.dataChanged.emit()
+        self.notice.emit("undo", f"“{result['game']['name']}” finalizado. Ele fica em {result['game']['finishedOn'][-4:]}.", "Desfazer", f"undo:{token}")
+        return result
+
     @Slot(int, result="QVariant")
     @_safe
     def touchGame(self, game_id):

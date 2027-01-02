@@ -58,7 +58,7 @@ def _priority(game):
         return None
     return (game.get("queue_pos") or 99, catalog.INTEREST_RANK.get(game["interest"], 1))
 NONE = "none"
-STATUS_ORDER = {"playing": 0, "played": 1, "dropped": 2, "backlog": 3, "wishlist": 4}
+STATUS_ORDER = {"playing": 0, "played": 1, "dropped": 2, "backlog": 3, "wishlist": 4, "endless": 5}
 
 # chave -> (rótulo, função que dá o valor para ordenar ou None, decrescente por padrão?)
 SORTS = {
@@ -241,9 +241,13 @@ def run(rows, args, statuses, genre_order=(), subgenre_order=None, queue=None) -
     direction = args.get("dir")
     desc = SORTS[sort][2] if direction not in ("asc", "desc") else direction == "desc"
     testers = {name: _tester(name, value) for name, value in filters.items()}
+    # os infinitos só aparecem na aba deles e quando se procura um nome: a lista "Todos" é a dos jogos que têm fim
+    everyone = games
+    if not filters.get("q") and filters.get("status") != catalog.ENDLESS:
+        games = [g for g in games if g["status"] != catalog.ENDLESS]
 
     shown = sort_games(_apply(games, testers), sort, desc)
-    in_scope = _apply(games, testers, skip="status")
+    in_scope = _apply(everyone, testers, skip="status")
     counts = Counter(g["status"] for g in in_scope)
     status = filters.get("status")
     tab_total = sum(1 for g in games if not status or g["status"] == status)

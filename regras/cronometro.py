@@ -157,8 +157,10 @@ class Cronometro:
             raise ValueError(f"O cronômetro está em “{self.stopwatch()['name']}”. "
                              "Conclua essa jogatina antes de começar outra.")
         if self._watch is None:
-            if row["status"] != "playing":
-                raise ValueError("O cronômetro é para os jogos que estão em Jogando.")
+            if row["status"] not in ("playing", catalog.ENDLESS):
+                raise ValueError("O cronômetro é para os jogos que estão em Jogando e para os infinitos.")
+            if row["status"] == catalog.ENDLESS and row["finished_on"]:
+                raise ValueError("Este jogo foi finalizado. Toque em “Voltar a jogar” na página dele para usar o cronômetro.")
             self._watch = {"game_id": game_id, "seconds": 0, "since": None, "day": store.today_iso(), "recovered": False}
         if self._watch["since"] is None:
             self._watch["since"] = self._clock()

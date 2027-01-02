@@ -170,6 +170,8 @@ class Cerebro(app: Application) : AndroidViewModel(app) {
         val nome = tudo?.porId?.get(jogo)?.nome.orEmpty()
         fazer(depois = { (_, f) -> aviso("desfazer", "“$nome” passou para ${SITUACOES[situacao]}.", "Desfazer") { desfazer(f) }; depois() }) { it.mudarSituacao(jogo, situacao, campos) }
     }
+    fun finalizar(jogo: Long, campos: Map<String, String?>, depois: () -> Unit = {}) =
+        fazer(depois = { (_, f) -> val j = tudo?.porId?.get(jogo); aviso("desfazer", "“${j?.nome.orEmpty()}” finalizado. Ele fica em ${j?.terminou.orEmpty().take(4)}.", "Desfazer") { desfazer(f) }; depois() }) { it.finalizar(jogo, campos) }
     private fun desfazer(f: Ficha) = fazer<Unit> { it.desfazer(f) }
 
     fun remover(jogo: Long, depois: () -> Unit = {}) = fazer(depois = { r ->

@@ -27,18 +27,18 @@ object Filtros {
     /** O ano em que um jogo que acabou entra: o do fim; sem ele, o do começo ou o do dia em que entrou no aplicativo. */
     private fun anoDoFim(j: Jogo) = (j.terminou ?: j.comecou ?: diaLocal(j.criado).orEmpty()).take(4)
     fun anos(jogos: List<Jogo>, hoje: java.time.LocalDate = Agora.hoje()): List<String> =
-        if (jogos.isEmpty()) emptyList() else (jogos.filter { it.situacao == "played" || it.situacao == "dropped" }.map(::anoDoFim).filter { it.isNotEmpty() } + hoje.year.toString()).distinct().sortedDescending()
+        if (jogos.isEmpty()) emptyList() else (jogos.filter { it.situacao == "played" || it.situacao == "dropped" || it.finalizado }.map(::anoDoFim).filter { it.isNotEmpty() } + hoje.year.toString()).distinct().sortedDescending()
 
     /** "2026" mostra o que terminou naquele ano; no ano de agora entram também os que estão andando, a fila e os desejos. Procurar um nome vale para a biblioteca inteira. */
     fun doAno(jogos: List<Jogo>, ano: String, filtros: Map<String, String?>, hoje: java.time.LocalDate = Agora.hoje()): List<Jogo> =
         if (ano.length != 4 || !filtros["q"].isNullOrEmpty() || !filtros["year"].isNullOrEmpty()) jogos
-        else jogos.filter { if (it.situacao == "played" || it.situacao == "dropped") anoDoFim(it) == ano else ano == hoje.year.toString() }
+        else jogos.filter { if (it.situacao == "played" || it.situacao == "dropped" || it.finalizado) anoDoFim(it) == ano else ano == hoje.year.toString() }
 
     fun faixaDeDuracao(segundos: Long?) = DURACAO.entries.first { it.value.serve(segundos) }.key
 
     val PESO_DA_VONTADE = mapOf("high" to 0, "" to 1, "someday" to 2)
     fun pesoDaVontade(j: Jogo) = PESO_DA_VONTADE[j.vontade.orEmpty()] ?: 1
-    private val ORDEM_DA_SITUACAO = mapOf("playing" to 0, "played" to 1, "dropped" to 2, "backlog" to 3, "wishlist" to 4)
+    private val ORDEM_DA_SITUACAO = mapOf("playing" to 0, "played" to 1, "dropped" to 2, "backlog" to 3, "wishlist" to 4, INFINITO to 5)
 
     /** Os valores vêm em listas para comparar primeiro um, depois o outro. */
     class Ordem(val nome: String, val decrescente: Boolean, val valor: (Jogo) -> List<Comparable<*>>?)
@@ -68,7 +68,7 @@ object Filtros {
                          val total: Int, val totalDaAba: Int, val opcoes: Map<String, List<Opcao>>) {
         val filtrado get() = NOMES.any { it in filtros }
         val noPainel get() = DO_PAINEL.count { it in filtros }
-        val todos get() = porSituacao.values.sum()
+        val todos get() = porSituacao.filterKeys { it != INFINITO || "q" in filtros }.values.sum()
         val etiquetas: List<Etiqueta> by lazy {
             NOMES.mapNotNull { nome ->
                 val v = filtros[nome] ?: return@mapNotNull null
@@ -144,7 +144,10 @@ object Filtros {
         val testes = filtros.mapValues { teste(it.key, it.value) }
         // cada jogo guarda em quais filtros falhou: assim as contagens de cada lista não refazem os testes
         val falhas = jogos.map { j -> j to testes.entries.filterNot { it.value(j) }.map { it.key } }
-        fun sem(vararg nomes: String) = falhas.filter { (_, f) -> f.all { it in nomes } }.map { it.first }
+        // os infinitos só aparecem na aba deles e quando se procura um nome: a lista "Todos" é a dos jogos que têm fim
+        val comEles = "q" in filtros || filtros["status"] == INFINITO
+        val contam = if (comEles) falhas else falhas.filterNot { it.first.infinito }
+        fun sem(vararg nomes: String) = contam.filter { (_, f) -> f.all { it in nomes } }.map { it.first }
 
         val opcoes = LinkedHashMap<String, List<Opcao>>()
         fun lista(nome: String, itens: List<Triple<String, String, Int>>) {
@@ -173,9 +176,9 @@ object Filtros {
         faixas("est", DURACAO, sem("est").filter { it.situacao in SO_NESTAS_ABAS.getValue("est") }) { it.estimados }
         faixas("interest", VONTADE, sem("interest").filter { it.naFila }) { it.vontade }
 
-        val porSituacao = contar(sem("status").map { it.situacao })
+        val porSituacao = contar(falhas.filter { (_, f) -> f.all { it == "status" } }.map { it.first.situacao })
         val aba = filtros["status"]
         return Resultado(ordenar(sem(), ordem, decrescente), filtros, ordem, decrescente, SITUACOES.keys.associateWith { porSituacao[it] ?: 0 },
-            jogos.size, jogos.count { aba == null || it.situacao == aba }, opcoes)
+            contam.size, contam.count { aba == null || it.first.situacao == aba }, opcoes)
     }
 }

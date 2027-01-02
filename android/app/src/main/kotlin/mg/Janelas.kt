@@ -26,6 +26,7 @@ sealed interface Janela {
     data class Zerar(val jogo: Long) : Janela
     data class Anotar(val jogo: Long) : Janela
     data class Abandonar(val jogo: Long) : Janela
+    data class Finalizar(val jogo: Long) : Janela
     data class Concluir(val depois: Janela? = null) : Janela
     data class Corrigir(val jogatina: Jogatina) : Janela
     data class Rejogar(val jogo: Long, val rejogada: Rejogada? = null) : Janela
@@ -42,6 +43,7 @@ sealed interface Janela {
 /** Zerar ou abandonar com o cronômetro ligado neste jogo: primeiro o tempo é guardado, para entrar no total. */
 fun Cerebro.zerei(jogo: Long) = terminou(jogo, Janela.Zerar(jogo))
 fun Cerebro.abandonei(jogo: Long) = terminou(jogo, Janela.Abandonar(jogo))
+fun Cerebro.finalizei(jogo: Long) = terminou(jogo, Janela.Finalizar(jogo))
 private fun Cerebro.terminou(jogo: Long, seguinte: Janela) { if (contagem?.jogo == jogo) pausar { janela = Janela.Concluir(seguinte) } else janela = seguinte }
 fun Cerebro.concluirCronometro() = pausar { janela = Janela.Concluir() }
 
@@ -81,6 +83,7 @@ fun MostrarJanela(cb: Cerebro) {
     when (j) {
         is Janela.Acoes -> jogo(j.jogo)?.let { Acoes(cb, it, fechar) }
         is Janela.Zerar -> jogo(j.jogo)?.let { Zerar(cb, t, it, fechar) }
+        is Janela.Finalizar -> jogo(j.jogo)?.let { Finalizar(cb, t, it, fechar) }
         is Janela.Abandonar -> jogo(j.jogo)?.let { Abandonar(cb, it, fechar) }
         is Janela.Anotar -> jogo(j.jogo)?.let { Anotar(cb, it, fechar) }
         is Janela.Concluir -> Concluir(cb, j.depois, fechar)
@@ -100,7 +103,7 @@ fun MostrarJanela(cb: Cerebro) {
 @Composable
 private fun Acoes(cb: Cerebro, j: Jogo, fechar: () -> Unit) = Folha(j.nome, fechar) {
     ComNome("Situação") { Situacoes(j.situacao) { if (it != j.situacao) cb.salvar(j.id, "status" to it) } }
-    if (j.situacao == "played" || j.situacao == "dropped" || j.nota != null) ComNome("Nota") { Notas(j.nota) { cb.salvar(j.id, "score" to it?.toString()) } }
+    if (j.situacao == "played" || j.situacao == "dropped" || j.infinito || j.nota != null) ComNome("Nota") { Notas(j.nota) { cb.salvar(j.id, "score" to it?.toString()) } }
     if (j.situacao == "played" || j.cem) Interruptor("Fiz 100%", j.cem, dourado = true) { cb.salvar(j.id, "hundred" to if (it) "1" else "0") }
     if (j.naFila) {
         ComNome("Vontade de jogar") { Segmentos(VONTADES_COM_ICONE, j.vontade.orEmpty()) { cb.salvar(j.id, "interest" to it) } }
@@ -111,8 +114,9 @@ private fun Acoes(cb: Cerebro, j: Jogo, fechar: () -> Unit) = Folha(j.nome, fech
         Botao(if (j.fila > 0) "Tirar dos próximos (${j.fila}º)" else "Colocar nos próximos", if (j.fila > 0) "list-x" else "list-plus", m = Modifier.fillMaxWidth()) { if (j.fila > 0) cb.sairDaFila(j.id) else cb.entrarNaFila(j.id) }
         Botao("Começar a jogar", "play", Tipo.PRIMARIO, Modifier.fillMaxWidth()) { fechar(); cb.mudarSituacao(j.id, "playing") }
     }
+    if (j.infinito && !j.finalizado) Botao("Finalizar", "circle-check", m = Modifier.fillMaxWidth()) { cb.finalizei(j.id) }
+    if (j.situacao == "playing" || (j.infinito && !j.finalizado)) Botao("Anotar tempo", "clock", m = Modifier.fillMaxWidth()) { cb.janela = Janela.Anotar(j.id) }
     if (j.situacao == "playing") {
-        Botao("Anotar tempo", "clock", m = Modifier.fillMaxWidth()) { cb.janela = Janela.Anotar(j.id) }
         Botao("Zerei este jogo", "circle-check", Tipo.PRIMARIO, Modifier.fillMaxWidth()) { cb.zerei(j.id) }
     }
     Botao("Abrir a página do jogo", "external-link", m = Modifier.fillMaxWidth()) { fechar(); cb.abrirJogo(j.id) }
@@ -216,6 +220,26 @@ private fun Abandonar(cb: Cerebro, j: Jogo, fechar: () -> Unit) {
         ComNome("Abandonado em") { CampoData(fim, { fim = it }, "Abandonado em") }
         ComNome("Tempo jogado (horas : minutos : segundos)") { CampoTempo(tempo, "Tempo jogado") }
         ComNome("Nota") { Notas(nota) { nota = it } }
+    }
+}
+
+/** Um infinito que se parou de jogar. A data sugerida é a da última jogatina, para ele ficar no ano certo. */
+@Composable
+private fun Finalizar(cb: Cerebro, t: Tudo, j: Jogo, fechar: () -> Unit) {
+    val ultima = remember { t.jogatinas.filter { it.jogo == j.id }.maxOfOrNull { it.dia } }
+    var fim by remember { mutableStateOf(dataParaLer(j.terminou ?: ultima ?: cb.hoje.toString())) }
+    val tempo = remember { PartesDoTempo(j.segundos) }
+    var nota by remember { mutableStateOf(j.nota) }
+    var opiniao by remember { mutableStateOf(j.opiniao.orEmpty()) }
+    val passado = cb.hoje.year - 1
+    Folha("Você finalizou ${j.nome}?", fechar, "Ele sai do Início e fica guardado no ano em que você parou de jogar. Não conta como zerado.", fechaFora = false, rodape = {
+        Rodape("Marcar como finalizado", "circle-check", fechar = fechar) { cb.finalizar(j.id, mapOf("finished_on" to fim, "playtime" to tempo.texto, "score" to nota?.toString(), "review" to opiniao)) { fechar() } }
+    }) {
+        ComNome("Parou de jogar em") { CampoData(fim, { fim = it }, "Parou de jogar em") }
+        Botao("Foi no fim de $passado", "calendar", Tipo.FANTASMA, compacto = true) { fim = "31/12/$passado" }
+        ComNome("Tempo jogado (horas : minutos : segundos)") { CampoTempo(tempo, "Tempo jogado") }
+        ComNome("Nota") { Notas(nota) { nota = it } }
+        Campo(opiniao, { opiniao = it }, Modifier.fillMaxWidth(), "O que você achou? (opcional)", "Sua opinião", linhas = 3, limite = 10000)
     }
 }
 

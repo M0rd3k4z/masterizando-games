@@ -464,7 +464,9 @@ def ultimo_zerado(jogos, hoje) -> str:
 
 
 def biblioteca(jogos, situacao, numeros, hoje) -> str:
-    """Uma frase para cada aba da Biblioteca."""
+    """Uma frase para cada aba da Biblioteca. Os infinitos só contam na deles."""
+    if situacao != catalog.ENDLESS:
+        jogos = [r for r in jogos if r["status"] != catalog.ENDLESS]
     grupo = [r for r in jogos if r["status"] == situacao] if situacao else jogos
     if not grupo:
         return ""
@@ -479,6 +481,10 @@ def biblioteca(jogos, situacao, numeros, hoje) -> str:
         return f"{len(grupo)} abandonado{'s' if len(grupo) > 1 else ''}" + (f", {cedo} antes de completar 1 hora." if cedo else ".")
     if situacao == "backlog":
         return _espera(numeros)
+    if situacao == catalog.ENDLESS:
+        fechados = sum(1 for r in grupo if r["finished_on"])
+        return (f"{len(grupo)} infinito{'s' if len(grupo) > 1 else ''}" + (f", {fechados} finalizado{'s' if fechados > 1 else ''}" if fechados else "")
+                + (f", {_horas(segundos)} até agora." if segundos else "."))
     if situacao == "wishlist":
         muito = sum(1 for r in grupo if r["interest"] == "high")
         return f"{_jogos(len(grupo))} na lista de desejos" + (f", {muito} que você quer muito." if muito else ".")

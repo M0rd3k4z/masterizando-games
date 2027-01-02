@@ -11,10 +11,11 @@ Flow {
         var j = jogo || {}, l = []
         function por(rotulo, valor) { if (valor) l.push({ rotulo: rotulo, valor: valor }) }
         var fim = j.status === "dropped" ? "Abandonado em" : "Finalizado em"
-        if (j.startedOn && j.finishedOn) por("Jogou de", j.startedOn === j.finishedOn ? j.startedOn : j.startedOn + " a " + j.finishedOn)
+        if (j.status === "endless" && !j.finishedOn) por("Jogando desde", j.startedOn)
+        else if (j.startedOn && j.finishedOn) por("Jogou de", j.startedOn === j.finishedOn ? j.startedOn : j.startedOn + " a " + j.finishedOn)
         else { por("Iniciado em", j.startedOn); por(fim, j.finishedOn) }
         por("Tempo jogado", j.playtime ? (j.playtimeEdit || j.playtime) + (j.replayTime ? " + " + j.replayTime + " rejogando" : "") : "")
-        if (j.status !== "played" && j.status !== "dropped") por("Duração estimada", j.estimate)
+        if (j.status !== "played" && j.status !== "dropped" && j.status !== "endless") por("Duração estimada", j.estimate)
         por("Dificuldade", j.difficultyLabel)
         if (j.status === "backlog" || j.status === "wishlist")
             por("Vontade de jogar", j.interest === "high" ? "Quero muito" : (j.interest === "someday" ? "Talvez um dia" : "Quero jogar"))

@@ -15,7 +15,12 @@ STATUSES = {
     "dropped": "Abandonado",
     "backlog": "Na fila",
     "wishlist": "Lista de desejos",
+    "endless": "Infinito",
 }
+# Jogo sem fim (futebol, basquete...): tem tempo e jogatinas, mas não se zera. Fica à parte: nenhuma conta dos outros
+# jogos o inclui, e ele tem os seus próprios números. Com data de término, está finalizado: a pessoa parou de jogar, e ele
+# fica guardado naquele ano, como um FIFA que dá lugar ao seguinte.
+ENDLESS = "endless"
 # Uma frase curta para cada status (aparece ao escolher o status).
 STATUS_HINTS = {
     "played": "Você terminou o jogo.",
@@ -23,22 +28,23 @@ STATUS_HINTS = {
     "dropped": "Você largou o jogo no meio.",
     "backlog": "Você tem ou vai jogar, mas ainda não começou.",
     "wishlist": "Você quer, mas ainda não tem.",
+    "endless": "Não tem fim, como futebol e basquete. Fica à parte, fora das contas dos zerados.",
 }
 # Ordem de "avanço" usada na importação: nunca volta um jogo para trás.
-STATUS_RANK = {"wishlist": 0, "backlog": 0, "playing": 1, "played": 2, "dropped": 2}
+STATUS_RANK = {"wishlist": 0, "backlog": 0, "playing": 1, "played": 2, "dropped": 2, "endless": 3}
 
 # Campos da jogatina que fazem sentido em cada status. Os outros ficam escondidos no
 # formulário (na página do jogo, um campo que já tem valor continua aparecendo).
 FIELD_STATUSES = {
-    "started_on": ("playing", "played", "dropped"),
-    "finished_on": ("played", "dropped"),
-    "playtime": ("playing", "played", "dropped"),
+    "started_on": ("playing", "played", "dropped", "endless"),
+    "finished_on": ("played", "dropped", "endless"),
+    "playtime": ("playing", "played", "dropped", "endless"),
     "difficulty": ("playing", "played", "dropped"),
     "completion": ("played",),
     "drop_reason": ("dropped",),
-    "score": ("played", "dropped"),
+    "score": ("played", "dropped", "endless"),
     "hundred": ("played",),
-    "review": ("playing", "played", "dropped"),
+    "review": ("playing", "played", "dropped", "endless"),
     "estimate": ("backlog", "wishlist", "playing"),
     "interest": ("backlog", "wishlist"),
 }

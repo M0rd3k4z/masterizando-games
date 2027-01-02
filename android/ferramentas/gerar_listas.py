@@ -45,7 +45,7 @@ def gerar():
     p.append(mapa("DICAS_DAS_SITUACOES", "Map<String, String>", c.STATUS_HINTS, t))
     p.append(mapa("AVANCO_DA_SITUACAO", "Map<String, Int>", c.STATUS_RANK, t))
     p.append(mapa("CAMPOS_POR_SITUACAO", "Map<String, List<String>>", c.FIELD_STATUSES, lista))
-    p.append(f"val SITUACOES_DA_FILA = {lista(c.QUEUE_STATUSES)}\n")
+    p.append(f"val SITUACOES_DA_FILA = {lista(c.QUEUE_STATUSES)}\nconst val INFINITO = {t(c.ENDLESS)}\n")
     p.append(mapa("VONTADES", "Map<String, String>", c.INTERESTS, t))
     p.append(mapa("DATA_AUTOMATICA", "Map<String, String>", c.STATUS_AUTO_DATE, t))
     p.append(mapa("NOTAS", "Map<Int, Pair<String, String>>", c.SCORES, par))

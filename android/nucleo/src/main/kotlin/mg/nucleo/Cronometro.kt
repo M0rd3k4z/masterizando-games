@@ -52,7 +52,8 @@ class Cronometro(private val a: Acervo) {
         val l = a.linha(jogo)
         val c = agora
         if (c != null && c.jogo != jogo) throw Aviso("O cronômetro está em “${nome()}”. Conclua essa jogatina antes de começar outra.")
-        if (c == null && l["status"] != "playing") throw Aviso("O cronômetro é para os jogos que estão em Jogando.")
+        if (c == null && l["status"] != "playing" && l["status"] != INFINITO) throw Aviso("O cronômetro é para os jogos que estão em Jogando e para os infinitos.")
+        if (c == null && l["status"] == INFINITO && l.cheio("finished_on") != null) throw Aviso("Este jogo foi finalizado. Toque em “Voltar a jogar” na página dele para usar o cronômetro.")
         val novo = c ?: Contagem(jogo, 0.0, null, Agora.hoje().toString(), false)
         agora = novo.copy(desde = novo.desde ?: relogio(), voltou = false)
         guardar()

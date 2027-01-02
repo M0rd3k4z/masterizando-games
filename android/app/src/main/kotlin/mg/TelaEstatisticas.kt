@@ -63,17 +63,14 @@ fun TelaEstatisticas(cb: Cerebro, t: Tudo) {
         Rotulo("Estatísticas", n = 32, titulo = true)
         if (t.jogos.isEmpty()) return@Rolagem Paragrafo("As suas estatísticas aparecem quando você adicionar o primeiro jogo.", n = 15)
         if (aba != "perpetuas") EscolhaDoAno(l.anos, ano) { pedido = if (it == este) "" else it; if (it != este && aba == "fila") aba = "geral" }      // os recordes não dependem do ano
-        Abas(listOf(Escolha("geral", "Visão geral"), Escolha("jeito", "Seu jeito"), Escolha("generos", "Gêneros"), Escolha("consoles", "Consoles")) + (if (l.este) listOf(Escolha("fila", "Fila")) else emptyList()) + Escolha("perpetuas", "Perpétuas"), aba) { aba = it }
+        Abas(listOf(Escolha("geral", "Visão geral"), Escolha("jeito", "Seu jeito"), Escolha("generos", "Gêneros"), Escolha("consoles", "Consoles")) + (if (l.este) listOf(Escolha("fila", "Fila")) else emptyList()) + Escolha("infinitos", "Infinitos") + Escolha("perpetuas", "Perpétuas"), aba) { aba = it }
         when (aba) {
             "geral" -> {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Abertura(l.abertura?.titulo ?: "Nada anotado em $ano."); l.abertura?.texto?.let { if (it.isNotEmpty()) Paragrafo(it, n = 16) } }
                 if (t.hoje.monthValue == 12 || !l.este) Botao("Retrospectiva $ano", "sparkles", Tipo.CONTORNO) { cb.ir(Pagina.RETROSPECTIVA, valor = ano) }
                 l.passagem?.let { p -> TrechoDaTela(p.titulo, p.texto) { Fileira(borda = 0.dp) { for ((j, antes) in p.jogos) CapaDoJogo(j, 96.dp, antes, nome = false) } } }
                 l.meses?.let { m -> TrechoDaTela(m.titulo, m.texto) { MesesComCapas(cb, m.meses) } }
-                l.tempo?.let { x -> TrechoDaTela(x.titulo, x.texto) { for (f in x.linhas) Row(if (f.jogo != null) Modifier.toque("Abrir ${f.nome}") { cb.abrirJogo(f.jogo!!.id) } else Modifier, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    if (f.jogo != null) Capa(f.jogo, Modifier.size(36.dp, 54.dp), 36.dp, 4.dp) else Spacer(Modifier.width(36.dp))
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Rotulo(f.nome, n = 15, cor = if (f.destaque) cara.texto else cara.fraco); BarraFina(f.parte, f.valor, f.destaque) }
-                } } }
+                l.tempo?.let { x -> TrechoDaTela(x.titulo, x.texto) { TempoDosJogos(cb, x.linhas) } }
                 l.notas?.let { n -> TrechoDaTela(n.titulo, n.texto) {
                     Colunas(colunasDasNotas(l.jogos, n.comuns))
                     Rotulo("As suas maiores notas", Modifier.padding(top = 6.dp), 15, cor = cara.fraco)
@@ -99,10 +96,39 @@ fun TelaEstatisticas(cb: Cerebro, t: Tudo) {
                 l.consoles?.let { x -> TrechoDaTela(x.titulo, x.texto) { TabelaDeBarras(x.linhas) { ver("status" to "played", "console" to it) } } } ?: Paragrafo("Nenhum jogo zerado com console em $ano.", n = 15)
                 l.dificuldade?.let { x -> TrechoDaTela(x.titulo, x.texto) { BarrasDosFatos(x.linhas) } }
             }
-            "fila" -> Fila(cb, t, l)
-            else -> AbaPerpetuas(cb, t)
+            "fila" -> Fila(cb, t.comFim, l)
+            "infinitos" -> AbaInfinitos(cb, l)
+            else -> AbaPerpetuas(cb, t.comFim)
         }
     }
+}
+
+/** Quanto tempo cada jogo tomou, com a capa. */
+@Composable
+private fun TempoDosJogos(cb: Cerebro, linhas: List<Fato>) {
+    for (f in linhas) Row(if (f.jogo != null) Modifier.toque("Abrir ${f.nome}") { cb.abrirJogo(f.jogo!!.id) } else Modifier, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        if (f.jogo != null) Capa(f.jogo!!, Modifier.size(36.dp, 54.dp), 36.dp, 4.dp) else Spacer(Modifier.width(36.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Rotulo(f.nome, n = 15, cor = if (f.destaque) cara.texto else cara.fraco)
+            BarraFina(f.parte, f.valor, f.destaque)
+            if (f.extra.isNotEmpty()) Rotulo(f.extra, n = 12, cor = cara.fraco)
+        }
+    }
+}
+
+/** Futebol, basquete e outros que não se zeram: os números são só deles. */
+@Composable
+private fun AbaInfinitos(cb: Cerebro, l: Livro) {
+    val x = l.infinitos
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Abertura(x?.titulo ?: "Um lugar só para os jogos sem fim.", 30)
+        Paragrafo(x?.texto ?: "Futebol, basquete e outros que não dá para zerar. Abra a página do jogo, toque em Editar e escolha a situação Infinito: ele sai das contas dos zerados e ganha os números dele aqui.", n = 15)
+        if (x == null) Botao("Escolher na Biblioteca", "library-big", Tipo.CONTORNO) { cb.abrirBiblioteca() }
+    }
+    if (x == null) return
+    TrechoDaTela(x.tempo.titulo, x.tempo.texto) { TempoDosJogos(cb, x.tempo.linhas) }
+    x.meses?.let { m -> TrechoDaTela(m.titulo, m.texto) { Colunas(m.linhas.map { it.copy(valor = it.valor.ifEmpty { "0" }) }) } }
+    x.jogatinas?.let { j -> TrechoDaTela(j.titulo, j.texto) { for (f in j.linhas) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { Rotulo(f.nome, n = 13, cor = cara.fraco); Rotulo(f.valor, n = 24, titulo = true); Rotulo(f.extra, n = 13, cor = cara.fraco, linhas = 2) } } }
 }
 
 @Composable
@@ -172,7 +198,8 @@ private val DIAS_DA_SEMANA = listOf("numa segunda-feira", "numa terça-feira", "
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TelaRetrospectiva(cb: Cerebro, t: Tudo, lugar: Lugar) {
+fun TelaRetrospectiva(cb: Cerebro, todos: Tudo, lugar: Lugar) {
+    val t = todos.comFim
     val c = cara
     val ano = lugar.valor.ifEmpty { cb.hoje.year.toString() }
     val anterior = (ano.toInt() - 1).toString()

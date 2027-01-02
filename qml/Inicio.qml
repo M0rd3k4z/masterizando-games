@@ -8,7 +8,7 @@ Item {
     property var h: ({ hasData: true, total: 0,
         counts: {}, time: "", hundredCount: 0,
         year: { year: "", finished: 0, goal: 0, goalPct: 0, goalLeft: 0, hundred: 0, dropped: 0, started: 0, replays: 0, time: "" },
-        playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
+        infinitos: [], playing: [], queue: [], queueMax: 5, queueTime: "", queueCandidates: 0, stalled: [], favorites: [], recent: [],
         hundred: [], reviews: [], scores: [], scored: 0, radar: [],
         heat: { weeks: [], labels: [], activeDays: 0 }, backlog: { count: 0, wishlist: 0, time: "" } })
     readonly property bool larga: false      // uma coisa embaixo da outra
@@ -78,6 +78,16 @@ Item {
                 jogos: pagina.outros
                 acoes: rapido
                 onLigar: function(id) { pagina.ligar(id) }
+            }
+            TambemJogando {
+                objectName: "infinitos"
+                visible: pagina.mostra("endless") && jogos.length > 0
+                Layout.fillWidth: true
+                infinitos: true
+                ano: pagina.h.year.year
+                jogos: pagina.h.infinitos
+                acoes: rapido
+                onLigar: function(id) { Nav.showError(app.startStopwatch(id)) }
             }
             Onda {
                 visible: temDados && coluna.width < 1000 && pagina.h.hasData && pagina.mostra("playing")

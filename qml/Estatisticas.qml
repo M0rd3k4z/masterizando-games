@@ -72,7 +72,7 @@ Item {
                 atual: pagina.aba
                 lista: [{ key: "geral", label: "Visão geral" }, { key: "jeito", label: "Seu jeito" }, { key: "generos", label: "Gêneros" },
                         { key: "consoles", label: "Consoles" }].concat(pagina.deAgora ? [{ key: "fila", label: "Fila" }] : [])
-                       .concat([{ key: "perpetuas", label: "Perpétuas" }])
+                       .concat([{ key: "infinitos", label: "Infinitos" }, { key: "perpetuas", label: "Perpétuas" }])
                 onEscolhida: function(k) { pagina.aba = k }
             }
 
@@ -134,28 +134,7 @@ Item {
                     readonly property var d: pagina.trecho("tempo")
                     visible: d.linhas.length > 0
                     titulo: d.titulo; texto: d.texto
-                    Repeater {
-                        model: trechoTempo.d.linhas
-                        Item {
-                            id: gasto
-                            required property var modelData
-                            readonly property bool temJogo: !!modelData.jogo
-                            Layout.fillWidth: true
-                            implicitHeight: 52
-                            RowLayout {
-                                anchors.fill: parent
-                                spacing: 16
-                                Item {
-                                    Layout.preferredWidth: 36; Layout.preferredHeight: 50
-                                    Capa { anchors.fill: parent; visible: gasto.temJogo; raio: 3; nome: ""; url: gasto.temJogo ? gasto.modelData.jogo.cover : ""; corBase: Tema.surface3 }
-                                }
-                                Rotulo { Layout.preferredWidth: trechoTempo.width < 700 ? 150 : 250; wrapMode: Text.WordWrap; maximumLineCount: 2; text: gasto.modelData.nome; font.pixelSize: 16
-                                         color: gasto.modelData.destaque || areaGasto.containsMouse ? Tema.text : Tema.muted }
-                                BarraFina { Layout.fillWidth: true; pct: gasto.modelData.pct; valor: gasto.modelData.tempo; destaque: gasto.modelData.destaque; folga: 104 }
-                            }
-                            Clique { id: areaGasto; enabled: gasto.temJogo; raio: 4; folga: 0; nome: "Abrir " + gasto.modelData.nome; onClicked: Nav.openGame(gasto.modelData.jogo.id) }
-                        }
-                    }
+                    TempoDosJogos { Layout.fillWidth: true; linhas: trechoTempo.d.linhas; estreito: trechoTempo.width < 700 }
                 }
                 Trecho {
                     id: trechoNotas
@@ -454,6 +433,67 @@ Item {
                     texto: "Contam os da fila e os desejados que têm console anotado."
                     BarrasSimples { Layout.fillWidth: true
                         linhas: pagina.s.queue.consoles.map(function(c) { return { nome: c.label, jogos: c.games, pct: c.pct, destaque: c.pct === 100 } }) }
+                }
+            }
+
+            // ---------------- Infinitos: futebol, basquete e outros que não se zeram ----------------
+            ColumnLayout {
+                id: abaInfinitos
+                objectName: "abaInfinitos"
+                readonly property var d: pagina.trecho("infinitos")
+                readonly property var meses: d.meses && d.meses.titulo ? d.meses : pagina.vazio
+                readonly property var vezes: d.jogatinas && d.jogatinas.titulo ? d.jogatinas : pagina.vazio
+                visible: pagina.aba === "infinitos"
+                Layout.fillWidth: true
+                Layout.topMargin: 20
+                spacing: 52
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 14
+                    Text {
+                        Layout.fillWidth: true
+                        text: pagina.acender(abaInfinitos.d.titulo || "Um lugar só para os jogos sem fim.")
+                        textFormat: Text.StyledText
+                        color: Tema.muted
+                        font.family: Tema.fonte; font.weight: Tema.fino
+                        font.pixelSize: pagina.larga ? 44 : 32
+                        lineHeight: 1.08
+                        wrapMode: Text.WordWrap
+                    }
+                    Rotulo { Layout.fillWidth: true; Layout.maximumWidth: 760; color: Tema.text2; font.pixelSize: 18; lineHeight: 1.2; wrapMode: Text.WordWrap; elide: Text.ElideNone
+                             text: abaInfinitos.d.texto || "Futebol, basquete e outros que não dá para zerar. Abra a página do jogo, toque no lápis e escolha a situação Infinito: ele sai das contas dos zerados e ganha os números dele aqui." }
+                    Botao { Layout.topMargin: 6; visible: !abaInfinitos.d.titulo && pagina.s.hasData; tipo: "contorno"; icone: "library-big"; text: "Escolher na Biblioteca"; onClicked: Nav.openLibrary({}) }
+                }
+                Trecho {
+                    id: tempoInfinitos
+                    readonly property var d: abaInfinitos.d.tempo || pagina.vazio
+                    visible: d.linhas.length > 0
+                    titulo: d.titulo; texto: d.texto
+                    TempoDosJogos { Layout.fillWidth: true; linhas: tempoInfinitos.d.linhas; estreito: tempoInfinitos.width < 700 }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: abaInfinitos.meses.titulo; texto: abaInfinitos.meses.texto
+                    BarrasSimples { Layout.fillWidth: true; larguraNome: 48; linhas: abaInfinitos.meses.linhas }
+                }
+                Trecho {
+                    visible: titulo !== ""
+                    titulo: abaInfinitos.vezes.titulo; texto: abaInfinitos.vezes.texto
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 48
+                        Repeater {
+                            model: abaInfinitos.vezes.fatos || []
+                            Column {
+                                id: fatoInfinito
+                                required property var modelData
+                                spacing: 4
+                                Rotulo { text: fatoInfinito.modelData.nome; fraco: true; font.pixelSize: 14 }
+                                Rotulo { text: fatoInfinito.modelData.valor; font.pixelSize: 26; font.weight: Tema.fino }
+                                Rotulo { width: Math.min(implicitWidth, 260); text: fatoInfinito.modelData.extra; fraco: true; font.pixelSize: 14; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                            }
+                        }
+                    }
                 }
             }
 

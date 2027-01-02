@@ -66,6 +66,7 @@ QtObject {
         case "dropped": return "#6e6960"
         case "backlog": return "#a8a296"
         case "wishlist": return "#a8a296"
+        case "endless": return "#cfc8b8"
         }
         return muted
     }

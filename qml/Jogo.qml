@@ -17,6 +17,7 @@ Item {
     property bool editando: false        // campos à mostra
     property bool salvo: false
     property bool salvando: false
+    readonly property bool encerrado: jogo.status === "endless" && !!jogo.finishedOn
     readonly property bool naFila: jogo.status === "backlog" || jogo.status === "wishlist"
     readonly property bool larga: conteudo.width >= 980
     focus: true
@@ -395,9 +396,20 @@ Item {
                             }
                         }
 
+                        // ---- Infinito: finalizar, ou voltar a jogar ----
+                        Botao {
+                            visible: pagina.jogo.status === "endless"
+                            Layout.topMargin: 4
+                            text: pagina.encerrado ? "Voltar a jogar" : "Finalizar"
+                            icone: pagina.encerrado ? "rotate-ccw" : "circle-check"
+                            tipo: pagina.encerrado ? "secundario" : "contorno"
+                            dica: pagina.encerrado ? "Tirar a data do fim: ele volta para o Início" : "Parei de jogar: guardar no ano em que terminou"
+                            onClicked: { if (pagina.encerrado) pagina.salvar({ finished_on: "" }); else { pagina.descarregar(); Nav.askEnd(pagina.jogoId) } }
+                        }
+
                         // ---- Jogando: cronômetro ----
                         RowLayout {
-                            visible: pagina.jogo.status === "playing" || botoesTempo.meu
+                            visible: pagina.jogo.status === "playing" || (pagina.jogo.status === "endless" && !pagina.encerrado) || botoesTempo.meu
                             Layout.topMargin: 4
                             spacing: 14
                             Rotulo {

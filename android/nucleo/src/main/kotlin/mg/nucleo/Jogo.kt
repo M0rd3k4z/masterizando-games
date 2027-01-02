@@ -7,7 +7,11 @@ data class Jogo(
     val opiniao: String?, val cem: Boolean, val cemEm: String?, val estimados: Long?, val vontade: String?, val criado: String, val mudado: String, val fila: Int = 0,
 ) {
     val naFila get() = situacao in SITUACOES_DA_FILA
-    val nomeDaSituacao get() = SITUACOES[situacao].orEmpty()
+    /** Sem fim, como futebol e basquete: fica à parte, fora das contas dos outros. */
+    val infinito get() = situacao == INFINITO
+    /** Um infinito que a pessoa parou de jogar, como o FIFA do ano que passou: fica no ano em que acabou. */
+    val finalizado get() = infinito && terminou != null
+    val nomeDaSituacao get() = SITUACOES[situacao].orEmpty() + if (finalizado) " (finalizado)" else ""
     val tempo get() = duracao(segundos)
     val duracaoEstimada get() = estimativa(estimados)
 
@@ -15,12 +19,12 @@ data class Jogo(
     val progresso: Int get() {
         val e = estimados ?: 0
         val s = segundos ?: 0
-        return if (e == 0L || s == 0L) -1 else if (s >= e) 100 else arredondar(s.toDouble() / e * 100).toInt()
+        return if (e == 0L || s == 0L || infinito) -1 else if (s >= e) 100 else arredondar(s.toDouble() / e * 100).toInt()
     }
     val falta: String get() {
         val e = estimados ?: 0
         val s = segundos ?: 0
-        return if (e == 0L) "" else if (s == 0L) estimativa(e) + " no total" else if (s >= e) "passou da estimativa" else "faltam " + estimativa(e - s)
+        return if (e == 0L || infinito) "" else if (s == 0L) estimativa(e) + " no total" else if (s >= e) "passou da estimativa" else "faltam " + estimativa(e - s)
     }
 }
 
@@ -45,6 +49,14 @@ data class Tudo(val jogos: List<Jogo>, val rejogadas: List<Rejogada>, val jogati
                 val viradas: List<Ritmo.Virada> = emptyList(), val metas: Map<Int, Int> = emptyMap(), val jornada: String? = null, val hoje: java.time.LocalDate = Agora.hoje()) {
     /** Quanto se jogou em cada dia, e de quê. */
     val porDia by lazy { Ritmo.porDia(jogos, rejogadas, jogatinas, hoje, viradas) }
+    /** A biblioteca sem os jogos infinitos: é com ela que se contam zerados, horas, médias e recordes. */
+    val comFim: Tudo by lazy { separar { !it.infinito } }
+    /** Só os jogos infinitos, para a conta deles. */
+    val soInfinitos: Tudo by lazy { separar { it.infinito } }
+    private fun separar(fica: (Jogo) -> Boolean): Tudo {
+        val fora = jogos.filterNot(fica).mapTo(HashSet()) { it.id }
+        return if (fora.isEmpty()) this else copy(jogos = jogos.filter(fica), rejogadas = rejogadas.filter { it.jogo !in fora }, jogatinas = jogatinas.filter { it.jogo !in fora }, registro = registro.filter { it.jogo !in fora })
+    }
     val porId: Map<Long, Jogo> by lazy { jogos.associateBy { it.id } }
     val proximos: List<Jogo> by lazy { jogos.filter { it.fila > 0 }.sortedBy { it.fila } }
 }

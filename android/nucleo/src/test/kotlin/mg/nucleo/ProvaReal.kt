@@ -74,15 +74,15 @@ class ProvaReal {
                 "counts" to Resumos.TIPOS.keys.filter { it.isNotEmpty() }.map { listOf(it, r.contagem[it] ?: 0) }), "$onde diário ${d["year"]} ${d["kind"]}")
         }
         for (y in quero["anos"].l().map { it.m() }) {
-            val r = Resumos.ano(t.jogos, t.rejogadas, y["year"] as String)
+            val r = Resumos.ano(t.comFim.jogos, t.comFim.rejogadas, y["year"] as String)
             conferir(y - "year", mapOf("finished" to r.zerados.map { it.id }, "dropped" to r.abandonados.size, "started" to r.comecados.size, "hundred" to r.cem.size, "replays" to r.rejogadas.size, "seconds" to r.segundos,
                 "avg" to r.media, "months" to r.meses, "busiest" to r.melhorMes, "genres" to r.generos, "consoles" to r.consoles, "best" to r.melhores.map { it.id }, "longest" to r.maisLongo?.id, "shortest" to r.maisCurto?.id), "$onde ano ${y["year"]}")
         }
         val q = Resumos.numerosDaFila(t.jogos)
         conferir(quero["fila"], mapOf("backlog" to q.fila, "wishlist" to q.desejos, "someday" to q.talvez, "high" to q.quero, "seconds" to q.segundos, "estimated" to q.comEstimativa, "bands" to q.faixas,
             "consoles" to q.consoles, "pace" to q.ritmo, "paceMonths" to q.mesesNoRitmo, "oldest" to q.maisAntigos.map { it.id }), "$onde fila")
-        conferir(quero["saldo"], Resumos.saldo(t).meses.map { listOf(it.mes, it.nome, it.entrou, it.saiu) }, "$onde saldo")
-        val m = Resumos.mapa(t)
+        conferir(quero["saldo"], Resumos.saldo(t.comFim).meses.map { listOf(it.mes, it.nome, it.entrou, it.saiu) }, "$onde saldo")
+        val m = Resumos.mapa(t.comFim)
         conferir(quero["mapa"], mapOf("levels" to m.semanas.map { s -> s.map { it.nivel } }, "labels" to m.meses, "active" to m.diasAtivos), "$onde mapa")
         conferir(quero["parados"], Resumos.parados(t.jogos).map { (j, d) -> listOf(j.id, d) }, "$onde parados")
         conferir(quero["cartoes"], t.jogos.map { j -> listOf(j.id, j.nomeDaSituacao, j.console?.let(::corDoConsole).orEmpty(), if (j.nota != null) corDaNota(j.nota) else "", if (j.nota != null) letraSobre(corDaNota(j.nota)) else "",
@@ -114,15 +114,18 @@ class ProvaReal {
                 "fila" to tt(l.fila), "saldo" to tt(l.saldo), "duracao" to barras(l.duracao)), "$onde história de $ano")
         }
         for ((n, ano) in listOf("2024", "2025", "${t.hoje.year}").withIndex()) {
-            val r = Ritmo.ano(t, ano.toInt())
+            val r = Ritmo.ano(t.comFim, ano.toInt())
             cada(quero["ritmo"].l()[n].m(), mapOf("titulo" to r.titulo, "texto" to r.texto, "semanas" to r.semanas.map { it.decimos }, "faixas" to r.semanas.map { it.faixa }, "quem" to r.semanas.map { it.quem },
                 "todas" to r.todas, "dias" to r.dias, "hoje" to r.hoje, "estimado" to r.estimado), "$onde onda de $ano")
-            val feitos = Resumos.ano(t.jogos, t.rejogadas, ano).zerados.size
-            cada(quero["retro"].l()[n], tt(Historia.retrospectiva(ano, feitos, Ritmo.horasDoAno(t, ano).values.sum(), t.metas[ano.toInt()] ?: 0, Resumos.ano(t.jogos, t.rejogadas, "${ano.toInt() - 1}").zerados.size)), "$onde retrospectiva de $ano")
+            val feitos = Resumos.ano(t.comFim.jogos, t.comFim.rejogadas, ano).zerados.size
+            cada(quero["retro"].l()[n], tt(Historia.retrospectiva(ano, feitos, Ritmo.horasDoAno(t.comFim, ano).values.sum(), t.metas[ano.toInt()] ?: 0, Resumos.ano(t.jogos, t.rejogadas, "${ano.toInt() - 1}").zerados.size)), "$onde retrospectiva de $ano")
             cada(quero["biblioteca"].l()[n], listOf(ano, listOf("", "played", "dropped", "playing").map { s -> val f = mapOf("status" to s); Filtros.aplicar(Filtros.doAno(t.jogos, ano, f, t.hoje), f, Dados.listas(a.banco)).jogos.map { it.id } }, Filtros.anos(t.jogos, t.hoje)), "$onde biblioteca de $ano")
         }
-        cada(quero["perpetuas"], Historia.perpetuas(t)?.let { p -> listOf(p.titulo, p.texto, p.grupos.map { (n, l) -> listOf(n, l.map { m -> listOf(m.nome, m.valor, m.texto, m.partes.map { x -> listOf(x.nome, x.jogos.map { it.id }) }) }) }) }, "$onde perpétuas")
+        cada(quero["perpetuas"], Historia.perpetuas(t.comFim)?.let { p -> listOf(p.titulo, p.texto, p.grupos.map { (n, l) -> listOf(n, l.map { m -> listOf(m.nome, m.valor, m.texto, m.partes.map { x -> listOf(x.nome, x.jogos.map { it.id }) }) }) }) }, "$onde perpétuas")
         cada(quero["tabelaDosAnos"], tabela(Historia.anos(t.jogos)), "$onde tabela dos anos")
+        cada(quero["infinitos"], listOf("2024", "2025", "${t.hoje.year}", "").map { Infinitos.resumo(t, it)?.let { x -> listOf(x.titulo, x.texto, x.tempo.titulo, x.tempo.texto, x.tempo.linhas.map { f -> listOf(f.jogo!!.id, f.valor, f.extra, f.destaque) },
+            x.meses?.let { m -> listOf(m.titulo, m.linhas.map { f -> listOf(f.nome, f.valor, f.destaque) }) }, x.jogatinas?.let { m -> listOf(m.titulo, m.linhas.map { f -> listOf(f.nome, f.valor, f.extra) }) }) } }, "$onde infinitos")
+        cada(quero["infinitosDoInicio"], Infinitos.doInicio(t).map { listOf(it.jogo.id, it.esteAno, it.quando) }, "$onde infinitos do início")
         val fila = Resumos.numerosDaFila(t.jogos, t.hoje)
         cada(quero["frases"], (listOf("") + SITUACOES.keys).map { Historia.biblioteca(t.jogos, it, fila, t.hoje) }, "$onde frases da biblioteca")
         val este = t.hoje.year.toString()
@@ -132,7 +135,7 @@ class ProvaReal {
             val r = Resumos.diario(t, d[0] as String, d[1] as String, t.hoje, esteAno = true)
             cada(d, listOf(d[0], d[1], r.ano, r.anos, if (r.anos.isEmpty()) null else Historia.diario(r, t.hoje)?.let { h -> listOf(h.titulo, h.texto, h.meses.map { listOf(it.nome, it.completo, it.lugar, it.marcas) }) }), "$onde diário de ${d[0]} ${d[1]}")
         }
-        for (j in quero["jogos"].l().map { it.l() }) cada(j[1], Historia.doJogo(t.porId.getValue(j[0] as Long), t.jogos, t.hoje), "$onde história do jogo ${j[0]}")
+        for (j in quero["jogos"].l().map { it.l() }) cada(j[1], Historia.doJogo(t.porId.getValue(j[0] as Long), t), "$onde história do jogo ${j[0]}")
     }
 
     private fun relatorio(r: Planilha.Relatorio) = mapOf("new" to r.novos, "updated" to r.mudados, "unchanged" to r.iguais, "top10" to r.favoritos, "achievements" to r.conquistas, "settings" to r.ajustes, "taxonomy" to r.listas,
@@ -177,6 +180,7 @@ class ProvaReal {
                             "adicionar" -> a.adicionar(campos(0), mesmoRepetido = g[1] as Boolean).let { listOf(it.jogo, it.repetido?.id ?: 0, criados(it.criados)) }
                             "salvar" -> a.salvar(id(), campos(1)).let { listOf(it.datas, criados(it.criados), it.mudouSituacao) }
                             "situacao" -> a.mudarSituacao(id(), g[1] as String, if (g.size > 2) campos(2) else emptyMap()).let { fichas += it.second; it.first.datas }
+                            "finalizar" -> a.finalizar(id(), campos(1)).let { fichas += it.second; it.first.datas }
                             "desfazer" -> { a.desfazer(fichas[id().toInt()]); null }
                             "varios" -> a.mudarVarios(g[0].l().map { it as Long }, campos(1), g[2] as Boolean).let { m -> listOf(m.quantos, criados(m.criados)) + if (g[3] as Boolean) listOf(a.desfazerVarios(m.fichas)) else emptyList() }
                             "remover" -> a.remover(id()).let { listOf(it.lixo, it.nome) }

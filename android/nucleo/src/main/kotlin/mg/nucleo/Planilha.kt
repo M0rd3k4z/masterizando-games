@@ -17,7 +17,7 @@ class Planilha(private val a: Acervo) {
             "hundred" to listOf("100%", "100", "platina", "platinado", "fiz 100"), "estimate" to listOf("duracao estimada", "estimativa"),
             "interest" to listOf("vontade de jogar", "interesse", "vontade"), "queue" to listOf("proximos", "ordem na fila"))
         val SITUACAO = mapOf("zerado" to "played", "jogado" to "played", "played" to "played", "jogando" to "playing", "em andamento" to "playing", "playing" to "playing",
-            "dropado" to "dropped", "dropped" to "dropped", "abandonado" to "dropped", "backlog" to "backlog", "na fila" to "backlog", "fila" to "backlog", "wishlist" to "wishlist",
+            "dropado" to "dropped", "dropped" to "dropped", "abandonado" to "dropped", "infinito" to INFINITO, "sem fim" to INFINITO, "endless" to INFINITO, "backlog" to "backlog", "na fila" to "backlog", "fila" to "backlog", "wishlist" to "wishlist",
             "desejado" to "wishlist", "desejo" to "wishlist", "lista de desejos" to "wishlist")
         val VONTADE = mapOf("quero muito" to "high", "muito" to "high", "alta" to "high", "talvez um dia" to "someday", "talvez" to "someday", "um dia" to "someday", "baixa" to "someday")
         val COMPARADOS = listOf("console", "genre", "subgenre", "started_on", "finished_on", "playtime_seconds", "score", "difficulty", "completion", "drop_reason", "review", "hundred", "hundred_on",
@@ -380,6 +380,9 @@ class Planilha(private val a: Acervo) {
         val espera = folha("Na fila e desejos", listOf("Jogo", "Situação", "Console", "Gênero", "Subgênero", "Duração estimada", "Vontade de jogar", "Próximos", "Iniciado", "Tempo", "Nota", "Dif.", "Anotações"),
             jogos.filter(::filaDe).sortedWith(compareBy({ lugar[it.id] ?: 99 }, { Filtros.PESO_DA_VONTADE[it.texto("interest")] ?: 1 })).map { j -> listOf(c(j["name"]), c(SITUACOES[j["status"]]), console(j), c(j["genre"]),
                 c(j["subgenre"]), durar(j), c(j.cheio("interest")?.let { VONTADES[it] }), c(lugar[j.id]), c(d(j["started_on"])), tempo(j), nota(j), dificuldade(j), c(j["review"])) }, listOf(44, 16, 14, 16, 20, 18, 17, 10, 12, 11, 7, 7, 50))
+        val semFim = jogos.filter { it["status"] == INFINITO }
+        val infinitos = folha("Infinitos", listOf("Jogo", "Situação", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.", "Opinião"),
+            semFim.map { j -> listOf(c(j["name"]), c(SITUACOES[j["status"]]), console(j), c(j["genre"]), c(j["subgenre"]), c(d(j["started_on"])), c(d(j["finished_on"])), tempo(j), nota(j), dificuldade(j), c(j["review"])) }, listOf(44, 12, 14, 16, 20, 12, 12, 11, 7, 7, 50))
         val porId = jogos.associateBy { it.id }
         val rejogadas = folha("Rejogadas", listOf("Rejogada de", "Onde joguei", "Começo", "Fim", "Duração", "Anotação", "Console do jogo"),
             Dados.rejogadas(b).mapNotNull { x -> porId[x.numero("game_id")]?.let { j -> listOf(c(j["name"]), console(x), c(d(x["started_on"])), c(d(x["finished_on"])), tempo(x), c(x["note"]), c(j["console"])) } },
@@ -400,6 +403,6 @@ class Planilha(private val a: Acervo) {
         val altura = maxOf(l.consoles.size, l.generos.size, l.generos.maxOfOrNull { l.tipos[it].orEmpty().size } ?: 0)
         val listas = Xlsx.Folha("Listas", listOf((listOf("Console", "Gênero") + l.generos).map { Xlsx.Celula(it, forte = true) }) +
             (0 until altura).map { i -> listOf(c(l.consoles.getOrNull(i)), c(l.generos.getOrNull(i))) + l.generos.map { g -> c(l.tipos[g].orEmpty().getOrNull(i)) } })
-        Xlsx.escrever(saida, listOf(zerados, abandonados, espera, rejogadas, painel, listas))
+        Xlsx.escrever(saida, listOf(zerados, abandonados, espera) + (if (semFim.isEmpty()) emptyList() else listOf(infinitos)) + listOf(rejogadas, painel, listas))
     }
 }

@@ -16,8 +16,10 @@ import androidx.compose.ui.unit.dp
 import mg.nucleo.*
 
 @Composable
-fun TelaInicio(cb: Cerebro, t: Tudo) {
-    if (t.jogos.isEmpty()) return Vazio(cb)
+fun TelaInicio(cb: Cerebro, todos: Tudo) {
+    if (todos.jogos.isEmpty()) return Vazio(cb)
+    val t = todos.comFim      // os infinitos têm a seção deles, e não entram em mais nada daqui
+    val infinitos = remember(todos) { Infinitos.doInicio(todos) }
     val g = cb.gostos
     fun mostra(s: String) = s !in g.escondidas
     val parados = remember(t, cb.hoje) { Resumos.parados(t.jogos, cb.hoje) }
@@ -34,6 +36,10 @@ fun TelaInicio(cb: Cerebro, t: Tudo) {
                 Secao("Também jogando", if (outros.size > 1) "${outros.size} jogos" else "")
                 for (j in outros) key(j.id) { OutroJogo(cb, j) }
             }
+            if (mostra("endless") && infinitos.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Secao("Infinitos", if (infinitos.size > 1) "${infinitos.size} jogos" else "", if (infinitos.size > 4) "Ver todos" else "", "list") { cb.abrirBiblioteca("status" to INFINITO) }
+                for (x in infinitos.take(4)) key(x.jogo.id) { UmInfinito(cb, x, este) }
+            }
             if (mostra("year")) { Onda(onda); MetaAno(cb, ano) }
             if (mostra("queue")) Proximos(cb, t)
             if (mostra("stalled") && parados.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -41,7 +47,7 @@ fun TelaInicio(cb: Cerebro, t: Tudo) {
                 for ((j, dias) in parados) Parado(cb, j, dias)
             }
             if (mostra("favorites")) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val f = t.favoritos.entries.sortedBy { it.key }.mapNotNull { (p, id) -> t.porId[id]?.let { p to it } }
+                val f = t.favoritos.entries.sortedBy { it.key }.mapNotNull { (p, id) -> todos.porId[id]?.let { p to it } }
                 Secao("Favoritos", if (f.isEmpty()) "Os jogos da sua vida, em ordem" else "", if (f.isEmpty()) "Escolher favoritos" else "Organizar", "heart") { cb.ir(Pagina.FAVORITOS) }
                 if (f.isNotEmpty()) Fileira(borda = 0.dp) { for ((p, j) in f) CapaDoJogo(j, if (p == 1) 118.dp else 96.dp, nome = false) { LugarNoTop(p) } }
             }
@@ -66,7 +72,7 @@ fun TelaInicio(cb: Cerebro, t: Tudo) {
                     }
                 }
             }
-            val doAno = remember(t) { Historia.livro(t, este) }
+            val doAno = remember(todos) { Historia.livro(todos, este) }
             if (mostra("scores")) doAno.notas?.let { n -> TrechoDaTela(n.titulo, n.texto) { Colunas(colunasDasNotas(doAno.jogos, n.comuns)) } }
             if (mostra("genres")) doAno.generos?.let { g -> TrechoDaTela(g.titulo, g.texto) { TabelaDeBarras(g.linhas.take(6)) { cb.abrirBiblioteca("status" to "played", "genre" to it) } } }
             if (mostra("activity")) Painel("Atividade", "activity") { MapaDeAtividade(t, cb) }
@@ -153,6 +159,26 @@ private fun OutroJogo(cb: Cerebro, j: Jogo) = Row(Modifier.fillMaxWidth().toque(
             Rotulo(j.tempo.ifEmpty { "0h" }, Modifier.alignByBaseline(), 24, titulo = true)
             val desde = diasDesde(j.comecou, cb.hoje)
             Rotulo(if (j.progresso >= 0) "${j.progresso}% de ${j.duracaoEstimada.removePrefix("≈ ")}" else if (desde != null && desde >= 0) "começou ${haQuantoTempo(desde)}" else "", Modifier.alignByBaseline(), 13, cor = cara.fraco)
+        }
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            BotoesDoCronometro(j.id)
+            Botao(icone = "ellipsis", tipo = Tipo.FANTASMA, dica = "Ações rápidas de ${j.nome}", compacto = true) { cb.janela = Janela.Acoes(j.id) }
+        }
+    }
+}
+
+/** Um jogo sem fim: o tempo deste ano e quando foi a última vez. Com o cronômetro ligado nele, a contagem. */
+@Composable
+private fun UmInfinito(cb: Cerebro, x: Infinitos.NoInicio, ano: String) = Row(Modifier.fillMaxWidth().toque("Abrir ${x.jogo.nome}") { cb.abrirJogo(x.jogo.id) }, Arrangement.spacedBy(16.dp)) {
+    val j = x.jogo
+    val meu = cb.contagem?.jogo == j.id
+    Capa(j, Modifier.size(70.dp, 105.dp), 70.dp, comNome = true)
+    Column(Modifier.weight(1f).heightIn(min = 105.dp), Arrangement.spacedBy(3.dp)) {
+        Rotulo(j.nome, n = 16, cor = cara.texto2)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Rotulo(if (meu) horaExata(cb.segundos) else x.esteAno, Modifier.alignByBaseline(), 24, titulo = true, cor = if (meu && cb.contagem?.contando == true) cara.agora else cara.texto)
+            Rotulo(if (meu) "nesta jogatina" else "em $ano" + if (x.quando.isNotEmpty()) ", ${x.quando}" else "", Modifier.alignByBaseline(), 13, cor = cara.fraco)
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

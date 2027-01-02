@@ -39,7 +39,7 @@ def abrir_o_ano(db, hoje) -> bool:
             if (dia := _dia(vez["day"])) and dia >= limite:
                 depois[vez["game_id"]] += vez["seconds"]
         foto = {str(r["id"]): max(0, (r["playtime_seconds"] or 0) - depois[r["id"]])
-                for r in db.execute("SELECT id, status, playtime_seconds FROM games") if r["playtime_seconds"] or r["status"] == "playing"}
+                for r in db.execute("SELECT id, status, playtime_seconds FROM games") if r["playtime_seconds"] or r["status"] in ("playing", catalog.ENDLESS)}
         store.set_setting(db, f"virada_{limite.year}", json.dumps(foto))
     store.set_setting(db, "ano_aberto", str(hoje.year))
     return True
@@ -57,8 +57,10 @@ def viradas(db) -> list:
 
 
 def jogos_por_dia(jogos, rejogadas, jogatinas, hoje, passagens=()) -> dict:
-    """{dia: {id do jogo: segundos}}, até hoje."""
+    """{dia: {id do jogo: segundos}}, até hoje. Só entram as jogatinas e as rejogadas dos jogos da lista."""
     dias, vezes = defaultdict(lambda: defaultdict(float)), defaultdict(list)
+    ids = {jogo["id"] for jogo in jogos}
+    jogatinas = [vez for vez in jogatinas if vez["game_id"] in ids]
     for vez in jogatinas:
         dia = _dia(vez["day"])
         vezes[vez["game_id"]].append((dia, vez["seconds"]))
@@ -79,7 +81,9 @@ def jogos_por_dia(jogos, rejogadas, jogatinas, hoje, passagens=()) -> dict:
     for jogo in jogos:
         total, quem = jogo["playtime_seconds"] or 0, jogo["id"]
         comeco = _dia(jogo["started_on"])
-        fim = _dia(jogo["finished_on"]) or (hoje if jogo["status"] == "playing" else None)
+        # num infinito sem a data do começo, o tempo não medido não é de dia nenhum: fica só no total dele
+        andando = jogo["status"] == "playing" or (jogo["status"] == catalog.ENDLESS and comeco)
+        fim = _dia(jogo["finished_on"]) or (hoje if andando else None)
         antes = 0
         for limite, foto in passagens:
             if quem not in foto or limite > hoje or (comeco and comeco >= limite) or (fim and fim < limite):
@@ -91,6 +95,8 @@ def jogos_por_dia(jogos, rejogadas, jogatinas, hoje, passagens=()) -> dict:
         anotado = sum(s for dia, s in vezes[quem] if not antes or not dia or dia >= comeco)
         repartir(quem, total - antes - anotado, comeco, fim)
     for vez in rejogadas:
+        if "game_id" in vez.keys() and vez["game_id"] not in ids:
+            continue
         repartir(vez["game_id"] if "game_id" in vez.keys() else 0, vez["playtime_seconds"] or 0, _dia(vez["started_on"]), _dia(vez["finished_on"]))
     return dias
 
@@ -170,8 +176,9 @@ class Linhas:
         hoje = date.today()
         ano = int(ano or hoje.year)
         with self.db() as db:
-            jogos = db.execute("SELECT id, name, status, started_on, finished_on, playtime_seconds FROM games").fetchall()
-            sessoes = store.list_sessions(db)
+            jogos = db.execute("SELECT id, name, status, started_on, finished_on, playtime_seconds FROM games WHERE status != ?",
+                               (catalog.ENDLESS,)).fetchall()
+            sessoes = self._jogatinas(db, jogos)
             por_jogo = jogos_por_dia(jogos, store.list_replays(db), sessoes, hoje, viradas(db))
         nomes = {j["id"]: j["name"] for j in jogos}
         primeiro, ultimo = date(ano, 1, 1), date(ano, 12, 31)

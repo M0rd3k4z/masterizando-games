@@ -36,7 +36,7 @@ object Ritmo {
                 val foto = LinkedHashMap<String, Long>()
                 for (l in b.ler("SELECT id, status, playtime_seconds FROM games")) {
                     val s = l.numero("playtime_seconds") ?: 0
-                    if (s != 0L || l["status"] == "playing") foto["${l.id}"] = maxOf(0, s - (depois[l.id] ?: 0))
+                    if (s != 0L || l["status"] == "playing" || l["status"] == INFINITO) foto["${l.id}"] = maxOf(0, s - (depois[l.id] ?: 0))
                 }
                 Dados.guardarAjuste(b, "virada_${limite.year}", Json.escrever(foto))
             }
@@ -71,7 +71,8 @@ object Ritmo {
         for (j in jogos) {
             val total = j.segundos ?: 0
             var comeco = lerDia(j.comecou)
-            val fim = lerDia(j.terminou) ?: if (j.situacao == "playing") hoje else null
+            // num infinito sem a data do começo, o tempo não medido não é de dia nenhum: fica só no total dele
+            val fim = lerDia(j.terminou) ?: if (j.situacao == "playing" || (j.infinito && comeco != null)) hoje else null
             var antes = 0L
             val dele = vezes[j.id].orEmpty()
             for (v in passagens) {

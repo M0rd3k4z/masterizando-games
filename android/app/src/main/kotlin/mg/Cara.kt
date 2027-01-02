@@ -60,7 +60,7 @@ class Cara(private val fontes: Fontes) {
     val perigo = c(0xe5677a)
     val alerta = c(0xe3bd76)
 
-    fun situacao(s: String?) = when (s) { "played" -> texto; "playing" -> agora; "dropped" -> linha2; "backlog" -> c(0xa8a296); "wishlist" -> contexto; else -> fraco }
+    fun situacao(s: String?) = when (s) { "played" -> texto; "playing" -> agora; "dropped" -> linha2; "backlog" -> c(0xa8a296); "wishlist" -> contexto; "endless" -> c(0xcfc8b8); else -> fraco }
     fun atividade(nivel: Int) = if (nivel <= 0) superficie2 else acento.copy(alpha = floatArrayOf(0f, .28f, .5f, .75f, 1f)[nivel.coerceAtMost(4)]).compositeOver(superficie)
 
     private val estilos = HashMap<Any, TextStyle>()

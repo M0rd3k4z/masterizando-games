@@ -163,12 +163,13 @@ class Estatisticas:
             rows, replays, activity, queue = self._everything(db)
             journey_start = store.get_setting(db, "journey_start")
             goal = self.goal(int(ano or today.year), db)
-            sessions = store.list_sessions(db)
+            todas_as_jogatinas, sessions = store.list_sessions(db), self._jogatinas(db, rows)
+            infinitos = self.infinitos(db, ano, today)
             passagens = {limite.year: foto for limite, foto in linhas.viradas(db)}
             horas = self.horas_do_ano(db, ano, rows, replays) if ano else {}
         todos, todas_rejogadas = rows, replays
         anos = sorted({d[:4] for r in todos for d in (r["finished_on"], r["started_on"]) if d and d[:4] <= este}
-                      | {(v["day"] or "")[:4] for v in sessions if v["day"]} | ({este} if todos else set()), reverse=True)
+                      | {(v["day"] or "")[:4] for v in todas_as_jogatinas if v["day"]} | ({este} if todos or infinitos else set()), reverse=True)
         if ano:
             do_ano = lambda dia: (dia or "")[:4] == ano      # noqa: E731
             rows = [r for r in todos if (do_ano(r["finished_on"]) if r["status"] in ("played", "dropped") else ano == este)]
@@ -238,6 +239,7 @@ class Estatisticas:
             "duracaoNota": historia.duracao_e_nota(rows),
             "diaSemana": historia.dia_da_semana(rows),
             "abandono": historia.abandono(rows, self.card),
+            "infinitos": infinitos,
         }
 
         def highlight(row, extra):

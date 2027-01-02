@@ -13,6 +13,7 @@ val SITUACOES: Map<String, String> = linkedMapOf(
     "dropped" to "Abandonado",
     "backlog" to "Na fila",
     "wishlist" to "Lista de desejos",
+    "endless" to "Infinito",
 )
 
 val DICAS_DAS_SITUACOES: Map<String, String> = linkedMapOf(
@@ -21,6 +22,7 @@ val DICAS_DAS_SITUACOES: Map<String, String> = linkedMapOf(
     "dropped" to "Você largou o jogo no meio.",
     "backlog" to "Você tem ou vai jogar, mas ainda não começou.",
     "wishlist" to "Você quer, mas ainda não tem.",
+    "endless" to "Não tem fim, como futebol e basquete. Fica à parte, fora das contas dos zerados.",
 )
 
 val AVANCO_DA_SITUACAO: Map<String, Int> = linkedMapOf(
@@ -29,23 +31,25 @@ val AVANCO_DA_SITUACAO: Map<String, Int> = linkedMapOf(
     "playing" to 1,
     "played" to 2,
     "dropped" to 2,
+    "endless" to 3,
 )
 
 val CAMPOS_POR_SITUACAO: Map<String, List<String>> = linkedMapOf(
-    "started_on" to listOf("playing", "played", "dropped"),
-    "finished_on" to listOf("played", "dropped"),
-    "playtime" to listOf("playing", "played", "dropped"),
+    "started_on" to listOf("playing", "played", "dropped", "endless"),
+    "finished_on" to listOf("played", "dropped", "endless"),
+    "playtime" to listOf("playing", "played", "dropped", "endless"),
     "difficulty" to listOf("playing", "played", "dropped"),
     "completion" to listOf("played"),
     "drop_reason" to listOf("dropped"),
-    "score" to listOf("played", "dropped"),
+    "score" to listOf("played", "dropped", "endless"),
     "hundred" to listOf("played"),
-    "review" to listOf("playing", "played", "dropped"),
+    "review" to listOf("playing", "played", "dropped", "endless"),
     "estimate" to listOf("backlog", "wishlist", "playing"),
     "interest" to listOf("backlog", "wishlist"),
 )
 
 val SITUACOES_DA_FILA = listOf("backlog", "wishlist")
+const val INFINITO = "endless"
 
 val VONTADES: Map<String, String> = linkedMapOf(
     "high" to "Quero muito",
@@ -381,6 +385,7 @@ val CHAVES_DAS_OPCOES: Map<String, String> = linkedMapOf(
 
 val SECOES_DO_INICIO: Map<String, String> = linkedMapOf(
     "playing" to "Jogando agora",
+    "endless" to "Infinitos",
     "queue" to "Próximos",
     "stalled" to "Parados",
     "favorites" to "Favoritos",
@@ -393,7 +398,7 @@ val SECOES_DO_INICIO: Map<String, String> = linkedMapOf(
     "activity" to "Atividade",
 )
 
-val INICIO_CURTO = listOf("playing", "queue", "year", "recent")
+val INICIO_CURTO = listOf("playing", "endless", "queue", "year", "recent")
 
 val COLUNAS_DOS_JOGOS: Map<String, String> = linkedMapOf(
     "name" to "TEXT NOT NULL DEFAULT ''",

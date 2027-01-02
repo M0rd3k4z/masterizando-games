@@ -36,7 +36,7 @@ class Biblioteca:
         color = catalog.score_color(score) if score else ""
         return {
             "id": row["id"], "name": row["name"], "cover": self.cover_url(row["cover"]),
-            "status": row["status"], "statusLabel": catalog.STATUSES.get(row["status"], ""),
+            "status": row["status"], "statusLabel": catalog.STATUSES.get(row["status"], "") + (" (finalizado)" if row["status"] == catalog.ENDLESS and row["finished_on"] else ""),
             "console": row["console"] or "",
             "consoleColor": catalog.console_color(row["console"]) if row["console"] else "",
             "genre": row["genre"] or "", "subgenre": row["subgenre"] or "",
@@ -55,7 +55,7 @@ class Biblioteca:
     def _progress(row) -> dict:
         """Quanto do jogo já foi, quando há duração estimada e tempo jogado."""
         estimate, played = row["estimate_seconds"], row["playtime_seconds"]
-        if not estimate:
+        if not estimate or row["status"] == catalog.ENDLESS:
             return {"progress": -1, "remaining": ""}
         if not played:
             return {"progress": -1, "remaining": catalog.fmt_estimate(estimate) + " no total"}
@@ -86,6 +86,8 @@ class Biblioteca:
         if row["finished_on"] and row["status"] in ("played", "dropped"):
             items.append((row["finished_on"], "circle-check" if row["status"] == "played" else "circle-x",
                           "Zerou" if row["status"] == "played" else "Abandonou"))
+        if row["finished_on"] and row["status"] == catalog.ENDLESS:
+            items.append((row["finished_on"], "circle-check", "Finalizou"))
         if row["hundred"] and row["hundred_on"]:
             items.append((row["hundred_on"], "trophy", "Fez 100%"))
         for replay in replays:
@@ -132,8 +134,10 @@ class Biblioteca:
             "replayTime": catalog.fmt_duration(sum(r["playtime_seconds"] or 0 for r in replays)),
             "sessions": [self._session(r) for r in sessions],
             "sessionsTime": catalog.fmt_hms(sum(r["seconds"] for r in sessions)),
+            "lastPlayed": catalog.fmt_date(max((r["day"] or "" for r in sessions), default="")),
             "history": self._history(row, replays, log),
-            "story": historia.do_jogo(row, rows, date.today()),
+            "story": self.historia_do_infinito(row) if row["status"] == catalog.ENDLESS else
+                     historia.do_jogo(row, [r for r in rows if r["status"] != catalog.ENDLESS], date.today()),
             "idle": f"parado {catalog.fmt_ago(idle)}" if idle else "",
         })
         return out
@@ -152,6 +156,8 @@ class Biblioteca:
         este = ano == str(date.today().year)
 
         def cabe(r):
+            if r["status"] == catalog.ENDLESS:
+                return r["finished_on"][:4] == ano if r["finished_on"] else este
             if r["status"] in ("played", "dropped"):
                 # sem a data do fim, vale a do começo ou o dia em que entrou no app
                 return (r["finished_on"] or r["started_on"] or catalog.local_day(r["created_at"]) or "")[:4] == ano
@@ -172,7 +178,7 @@ class Biblioteca:
             lib, queue = self._library(db, args)
             rows = db.execute("SELECT * FROM games").fetchall()
             anos = sorted({(r["finished_on"] or r["started_on"] or catalog.local_day(r["created_at"]) or str(date.today().year))[:4]
-                           for r in rows if r["status"] in ("played", "dropped")}
+                           for r in rows if r["status"] in ("played", "dropped") or (r["status"] == catalog.ENDLESS and r["finished_on"])}
                           | ({str(date.today().year)} if rows else set()), reverse=True)
             ano = str((args or {}).get("ano") or "")
             ano = str(date.today().year) if ano == "este" else ano
@@ -186,7 +192,7 @@ class Biblioteca:
             "games": [self.card(g, queue) for g in lib.games],
             "filters": lib.filters, "sort": lib.sort, "desc": lib.desc,
             "counts": {s: lib.counts.get(s, 0) for s in catalog.STATUSES},
-            "allCount": sum(lib.counts.values()),
+            "allCount": sum(n for s, n in lib.counts.items() if s != catalog.ENDLESS or lib.filters.get("q")),
             "total": lib.total, "tabTotal": lib.tab_total, "filtered": lib.filtered,
             "panelCount": lib.panel_count, "options": options,
             "chips": [{"name": c["name"], "label": c["label"], "remove": list(c["remove"])} for c in lib.chips()],

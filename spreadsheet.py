@@ -45,6 +45,7 @@ STATUS_WORDS = {
     "jogando": "playing", "em andamento": "playing", "playing": "playing",
     "dropado": "dropped", "dropped": "dropped", "abandonado": "dropped",
     "backlog": "backlog", "na fila": "backlog", "fila": "backlog", "wishlist": "wishlist", "desejado": "wishlist", "desejo": "wishlist", "lista de desejos": "wishlist",
+    "infinito": "endless", "sem fim": "endless", "endless": "endless",
 }
 TOP_ITEM_RE = re.compile(r"^\s*(\d{1,2})\s*[.)ºª°-]*\s*(.*?)\s*$")
 # Campos que a importação compara com o que já existe no app.
@@ -752,6 +753,15 @@ def export_workbook(db) -> bytes:
          _date(g["started_on"]), _time(g["playtime_seconds"]), g["score"], g["difficulty"], g["review"]]
         for g in waiting], [44, 16, 14, 16, 20, 18, 17, 10, 12, 11, 7, 7, 50])
     _style_rows(ws, headers, waiting)
+
+    endless = [g for g in games if g["status"] == catalog.ENDLESS]
+    if endless:
+        headers = ["Jogo", "Situação", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.", "Opinião"]
+        ws = _sheet(wb, "Infinitos", headers, [
+            [g["name"], catalog.STATUSES[g["status"]], g["console"], g["genre"], g["subgenre"], _date(g["started_on"]),
+             _date(g["finished_on"]), _time(g["playtime_seconds"]), g["score"], g["difficulty"], g["review"]] for g in endless],
+            [44, 12, 14, 16, 20, 12, 12, 11, 7, 7, 50])
+        _style_rows(ws, headers, endless)
 
     names = {g["id"]: (g["name"], g["console"]) for g in games}
     replays = [r for r in store.list_replays(db) if r["game_id"] in names]

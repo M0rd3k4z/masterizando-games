@@ -44,7 +44,7 @@ Popup {
         Rotulo { visible: nota.visible; text: "Nota"; fraco: true; font.pixelSize: Tema.px(13); font.weight: Tema.peso(Font.DemiBold) }
         Notas {
             id: nota
-            visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.status === "dropped" || rapido.jogo.score > 0)
+            visible: !!rapido.jogo && (rapido.jogo.status === "played" || rapido.jogo.status === "dropped" || rapido.jogo.status === "endless" || rapido.jogo.score > 0)
             tamanho: Math.min(29, Math.floor((rapido.width - 2 * rapido.padding - 40) / 11))
             nota: rapido.jogo ? rapido.jogo.score : 0
             onEscolhida: function(n) { rapido.atualizar({ score: n }) }
@@ -93,6 +93,14 @@ Popup {
             text: "Zerei este jogo"
             tipo: "primario"
             onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askFinish(id) }
+        }
+        Botao {
+            visible: !!rapido.jogo && rapido.jogo.status === "endless" && !rapido.jogo.finished
+            Layout.fillWidth: true
+            icone: "circle-check"
+            text: "Finalizar"
+            dica: "Parei de jogar: guardar no ano em que terminou"
+            onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askEnd(id) }
         }
         Botao {
             Layout.fillWidth: true
