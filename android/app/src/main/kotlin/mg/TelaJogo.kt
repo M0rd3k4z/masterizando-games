@@ -162,8 +162,9 @@ private fun Fatos(j: Jogo) {
     val l = buildList {
         if (j.comecou != null) add((if (j.infinito && !j.finalizado) "Jogando desde" else "Iniciado em") to dataParaLer(j.comecou))
         if (j.terminou != null) add((if (j.situacao == "dropped") "Abandonado em" else "Finalizado em") to dataParaLer(j.terminou))
-        if (j.segundos != null) add((if (j.depois > 0) "Para zerar" else "Tempo jogado") to horasExatas(j.segundos))
-        if (j.depois > 0) { add("Depois de zerar" to horasExatas(j.depois)); if (j.segundos != null) add("Ao todo" to horasExatas(j.segundos!! + j.depois)) }
+        val partido = j.depois > 0 && !j.infinito      // um infinito não se zera: é tudo um tempo só
+        if (j.segundos != null || (j.infinito && j.depois > 0)) add((if (partido) "Para zerar" else "Tempo jogado") to horasExatas((j.segundos ?: 0) + if (partido) 0 else j.depois))
+        if (partido) { add("Depois de zerar" to horasExatas(j.depois)); if (j.segundos != null) add("Ao todo" to horasExatas(j.segundos!! + j.depois)) }
         if (j.estimados != null && !j.infinito) add("Duração estimada" to j.duracaoEstimada)
         if (j.dificuldade != null) add("Dificuldade" to "${j.dificuldade} · ${DIFICULDADES[j.dificuldade]?.first.orEmpty()}")
         if (j.naFila) add("Vontade de jogar" to VONTADES[j.vontade.orEmpty()].orEmpty())

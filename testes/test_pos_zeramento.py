@@ -147,5 +147,9 @@ def test_pela_tela(tmp_path, sem_avisos):
         assert consulta(j.svc, "SELECT playtime_seconds FROM games") == [(108000,)]
         textos = {str(i.property("text")) for i in j.itens() if i.isVisible()}
         assert {"Para zerar", "30:00:00", "Depois de zerar", "100:00:00", "Ao todo", "130:00:00"} <= textos
+        j.ponte.updateGame(alvo, {"status": "endless", "finished_on": ""})
+        j.esperar(300)
+        textos = {str(i.property("text")) for i in j.itens() if i.isVisible()}
+        assert {"Tempo jogado", "130:00:00"} <= textos and not {"Para zerar", "Ao todo"} & textos
     finally:
         j.fechar()

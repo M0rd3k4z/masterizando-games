@@ -14,7 +14,8 @@ Flow {
         if (j.status === "endless" && !j.finishedOn) por("Jogando desde", j.startedOn)
         else if (j.startedOn && j.finishedOn) por("Jogou de", j.startedOn === j.finishedOn ? j.startedOn : j.startedOn + " a " + j.finishedOn)
         else { por("Iniciado em", j.startedOn); por(fim, j.finishedOn) }
-        if (j.postTime) { por("Para zerar", j.playtime ? j.playtimeEdit : ""); por("Depois de zerar", j.postTime); por("Ao todo", j.playtime ? j.totalTime : "") }
+        if (j.postTime && j.status === "endless") por("Tempo jogado", j.totalTime)      // um infinito não se zera: é tudo um tempo só
+        else if (j.postTime) { por("Para zerar", j.playtime ? j.playtimeEdit : ""); por("Depois de zerar", j.postTime); por("Ao todo", j.playtime ? j.totalTime : "") }
         else por("Tempo jogado", j.playtime ? (j.playtimeEdit || j.playtime) + (j.replayTime ? " + " + j.replayTime + " rejogando" : "") : "")
         if (j.status !== "played" && j.status !== "dropped" && j.status !== "endless") por("Duração estimada", j.estimate)
         por("Dificuldade", j.difficultyLabel)
