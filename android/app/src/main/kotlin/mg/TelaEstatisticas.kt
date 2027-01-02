@@ -71,6 +71,7 @@ fun TelaEstatisticas(cb: Cerebro, t: Tudo) {
                 l.passagem?.let { p -> TrechoDaTela(p.titulo, p.texto) { Fileira(borda = 0.dp) { for ((j, antes) in p.jogos) CapaDoJogo(j, 96.dp, antes, nome = false) } } }
                 l.meses?.let { m -> TrechoDaTela(m.titulo, m.texto) { MesesComCapas(cb, m.meses) } }
                 l.tempo?.let { x -> TrechoDaTela(x.titulo, x.texto) { TempoDosJogos(cb, x.linhas) } }
+                l.posZeramento?.let { x -> TrechoDaTela(x.titulo, x.texto) { TempoDosJogos(cb, x.linhas) } }
                 l.notas?.let { n -> TrechoDaTela(n.titulo, n.texto) {
                     Colunas(colunasDasNotas(l.jogos, n.comuns))
                     Rotulo("As suas maiores notas", Modifier.padding(top = 6.dp), 15, cor = cara.fraco)

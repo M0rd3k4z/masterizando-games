@@ -22,6 +22,11 @@ def _dia(texto):
         return None
 
 
+def pos(vez) -> bool:
+    """Uma jogatina de depois de zerar: conta no dia dela, mas não está no tempo do jogo."""
+    return "post" in vez.keys() and bool(vez["post"])
+
+
 def abrir_o_ano(db, hoje) -> bool:
     """A passagem de ano. Na primeira vez que o app abre num ano novo, guarda quanto cada jogo já tinha de tempo: o que veio
     antes fica no ano que acabou, e só o que se jogar depois conta no novo. Sem isso, as horas de um jogo em andamento,
@@ -36,7 +41,7 @@ def abrir_o_ano(db, hoje) -> bool:
         limite = date(int(visto) + 1, 1, 1)
         depois = defaultdict(int)
         for vez in store.list_sessions(db):
-            if (dia := _dia(vez["day"])) and dia >= limite:
+            if not pos(vez) and (dia := _dia(vez["day"])) and dia >= limite:
                 depois[vez["game_id"]] += vez["seconds"]
         foto = {str(r["id"]): max(0, (r["playtime_seconds"] or 0) - depois[r["id"]])
                 for r in db.execute("SELECT id, status, playtime_seconds FROM games") if r["playtime_seconds"] or r["status"] in ("playing", catalog.ENDLESS)}
@@ -63,7 +68,8 @@ def jogos_por_dia(jogos, rejogadas, jogatinas, hoje, passagens=()) -> dict:
     jogatinas = [vez for vez in jogatinas if vez["game_id"] in ids]
     for vez in jogatinas:
         dia = _dia(vez["day"])
-        vezes[vez["game_id"]].append((dia, vez["seconds"]))
+        if not pos(vez):
+            vezes[vez["game_id"]].append((dia, vez["seconds"]))
         if dia and dia <= hoje:
             dias[dia][vez["game_id"]] += vez["seconds"]
 

@@ -60,7 +60,7 @@ def estado(s):
     with s.db() as db:
         t = {n: [list(map(limpar, r)) for r in db.execute(f"SELECT {cols} FROM {n} ORDER BY {ordem}")] for n, cols, ordem in (
             ("games", "id, " + ", ".join(store.GAME_COLUMNS), "id"), ("up_next", "position, game_id", "position"), ("top10", "position, game_id", "position"),
-            ("replays", "id, game_id, started_on, finished_on, playtime_seconds, console, note, created_at", "id"), ("sessions", "id, game_id, day, seconds, created_at", "id"),
+            ("replays", "id, game_id, started_on, finished_on, playtime_seconds, console, note, created_at", "id"), ("sessions", "id, game_id, day, seconds, created_at, post", "id"),
             ("achievements", "id, title, achieved_on, game_id, kind", "id"), ("activity", "id, game_id, game_name, kind, from_status, to_status, day", "id"),
             ("trash", "id, game_id, name, cover, deleted_at", "id"), ("settings", "key, value", "key"))}
     t["settings"] = [[k, json.loads(v) if k == "taxonomy" else v] for k, v in t["settings"] if k not in ("stopwatch", "last_zip_backup")]
@@ -140,6 +140,7 @@ def historias(s):
             "ano": ano, "anos": r["anos"], "abertura": tt(h["abertura"]),
             "passagem": [*tt(h["passagem"]), [[x["id"], x["antes"]] for x in h["passagem"]["jogos"]]] if h["passagem"] else None,
             "meses": [*tt(h["meses"]), h["meses"]["pico"], [[m["top"], [x["id"] for x in m["jogos"]]] for m in h["meses"]["meses"]]] if h["meses"] else None,
+            "pos": [*tt(h["posZeramento"]), [[x["jogo"]["id"], x["tempo"], x["total"], x["destaque"]] for x in h["posZeramento"]["linhas"]]] if h["posZeramento"] else None,
             "tempo": [*tt(h["tempo"]), [[x["nome"], x["tempo"], x["destaque"]] for x in h["tempo"]["linhas"]]] if h["tempo"] else None,
             "notas": [*tt(h["notas"]), h["notas"]["comuns"], [num(x) for x in h["notas"]["melhores"]]] if h["notas"] else None,
             "adiante": [*tt(h["adiante"]), [[x["nome"], str(x["jogos"])] for x in h["adiante"]["partes"]]] if h["adiante"] else None,
@@ -314,9 +315,13 @@ def sortear():
     if a in ("tirar_rejogada", "tirar_jogatina"):
         return a, R.randint(1, 30)
     if a == "anotar":
+        if R.random() < .4:      # pós-zeramento: quase sempre num jogo já zerado
+            with s.db() as db:
+                zerados = [r[0] for r in db.execute("SELECT id FROM games WHERE status = 'played'")]
+            return a, R.choice(zerados) if zerados and R.random() < .9 else um, relogio_campos | {"post": True}
         return a, um, relogio_campos | ({"total": True} if R.random() < .2 else {})
     if a == "mudar_jogatina":
-        return a, R.randint(1, 20), relogio_campos
+        return a, R.randint(1, 20), relogio_campos | ({"post": R.random() < .5} if R.random() < .5 else {})
     if a == "renomear":
         k = R.choice(["console", "genre", "subgenre"])
         usados = s.value_counts(k)

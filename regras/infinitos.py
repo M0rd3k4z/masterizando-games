@@ -32,7 +32,7 @@ def do_jogo(jogo, jogatinas, no_ano, hoje) -> str:
         frases.append(f"Você jogou de {catalog.fmt_date(desde)} a {catalog.fmt_date(fim)}." if desde and desde < fim else f"Você finalizou em {catalog.fmt_date(fim)}.")
     elif desde and _faz(desde, hoje) > 0:
         frases.append(f"Você joga desde {catalog.fmt_date(desde)}.")
-    total = jogo["playtime_seconds"] or 0
+    total = (jogo["playtime_seconds"] or 0) + sum(v["seconds"] for v in jogatinas if v["post"])
     if no_ano >= 60 and total - no_ano >= 60:
         frases.append(f"Em {fim[:4] or hoje.year}, foram {catalog.fmt_duration(no_ano)}.")
     if not fim and jogatinas and (faz := _faz(max(v["day"] or "" for v in jogatinas), hoje)) >= 0:
@@ -56,11 +56,11 @@ def resumo(jogos, segundos, meses, jogatinas, ano, hoje, cartao) -> dict:
         titulo = f"{em} passou {historia._horas(total)} nos jogos infinitos."
     else:
         titulo = f"{em} ainda não jogou nenhum dos seus infinitos." if agora else f"{em} não jogou nenhum dos seus infinitos."
-    ordem = sorted(jogos, key=lambda r: (-segundos.get(r["id"], 0), -(r["playtime_seconds"] or 0), catalog.key(r["name"])))
+    ordem = sorted(jogos, key=lambda r: (-segundos.get(r["id"], 0), -r["tudo"], catalog.key(r["name"])))
     maior = segundos.get(ordem[0]["id"], 0) if ordem else 0
     lista = []
     for r in ordem:
-        s, tudo = segundos.get(r["id"], 0), r["playtime_seconds"] or 0
+        s, tudo = segundos.get(r["id"], 0), r["tudo"]
         resto = [f"{catalog.fmt_duration(tudo)} ao todo" if tudo - s >= 60 else "", f"finalizado em {catalog.fmt_date(r['finished_on'])}" if r["finished_on"] else ""]
         lista.append({"jogo": cartao(r), "nome": r["name"], "tempo": catalog.fmt_duration(s) if s >= 60 else "0h",
                       "total": ", ".join(x for x in resto if x),
@@ -109,7 +109,10 @@ def _jogatinas(jogos, jogatinas, hoje) -> dict:
 class Infinitos:
     @staticmethod
     def _infinitos(db) -> list:
-        return db.execute("SELECT * FROM games WHERE status = ?", (catalog.ENDLESS,)).fetchall()
+        # o pós-zeramento de quando ele estava em Zerado também é tempo dele
+        depois = store.post_totals(db)
+        return [dict(r) | {"tudo": (r["playtime_seconds"] or 0) + depois.get(r["id"], 0)}
+                for r in db.execute("SELECT * FROM games WHERE status = ?", (catalog.ENDLESS,))]
 
     def infinitos(self, db, ano, hoje) -> dict:
         jogos = self._infinitos(db)
@@ -117,7 +120,7 @@ class Infinitos:
             return {}
         rejogadas, jogatinas = store.list_replays(db), self._jogatinas(db, jogos)
         if not ano:
-            return resumo(jogos, {r["id"]: r["playtime_seconds"] or 0 for r in jogos}, [], jogatinas, "", hoje, self.card)
+            return resumo(jogos, {r["id"]: r["tudo"] for r in jogos}, [], jogatinas, "", hoje, self.card)
         segundos, meses = defaultdict(float), [0.0] * 12
         for dia, quem in linhas.jogos_por_dia(jogos, rejogadas, jogatinas, hoje, linhas.viradas(db)).items():
             if dia.year == int(ano):

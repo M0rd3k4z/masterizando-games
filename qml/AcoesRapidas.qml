@@ -95,6 +95,14 @@ Popup {
             onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askFinish(id) }
         }
         Botao {
+            visible: !!rapido.jogo && rapido.jogo.status === "played"
+            Layout.fillWidth: true
+            icone: "clock"
+            text: "Anotar pós-zeramento"
+            dica: "O tempo que você jogou depois de zerar"
+            onClicked: { var id = rapido.jogo.id; rapido.close(); Nav.askTime(id) }
+        }
+        Botao {
             visible: !!rapido.jogo && rapido.jogo.status === "endless" && !rapido.jogo.finished
             Layout.fillWidth: true
             icone: "circle-check"

@@ -32,7 +32,7 @@ object Ritmo {
             if (ano != null) {
                 val limite = LocalDate.of(ano + 1, 1, 1)
                 val depois = HashMap<Long, Long>()
-                for (v in Dados.jogatinas(b).map(::jogatina)) if (lerDia(v.dia)?.let { it >= limite } == true) depois.merge(v.jogo, v.segundos, Long::plus)
+                for (v in Dados.jogatinas(b).map(::jogatina)) if (!v.depois && lerDia(v.dia)?.let { it >= limite } == true) depois.merge(v.jogo, v.segundos, Long::plus)
                 val foto = LinkedHashMap<String, Long>()
                 for (l in b.ler("SELECT id, status, playtime_seconds FROM games")) {
                     val s = l.numero("playtime_seconds") ?: 0
@@ -58,7 +58,7 @@ object Ritmo {
         fun por(dia: LocalDate, quem: Long, s: Double) { dias.getOrPut(dia) { LinkedHashMap() }.merge(quem, s, Double::plus) }
         for (v in jogatinas) {
             val dia = lerDia(v.dia)
-            vezes.getOrPut(v.jogo) { ArrayList() } += dia to v.segundos
+            if (!v.depois) vezes.getOrPut(v.jogo) { ArrayList() } += dia to v.segundos      // o pós-zeramento conta no dia dele, mas não está no tempo do jogo
             if (dia != null && dia <= hoje) por(dia, v.jogo, v.segundos.toDouble())
         }
         fun repartir(quem: Long, segundos: Long, de: LocalDate?, ate: LocalDate?) {

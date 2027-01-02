@@ -56,7 +56,7 @@ class ProvaReal {
         fun t(sql: String) = a.banco.ler(sql).map { it.values.toList() }
         return mapOf("games" to t("SELECT ${colunas.joinToString()} FROM games ORDER BY id"), "up_next" to t("SELECT position, game_id FROM up_next ORDER BY position"),
             "top10" to t("SELECT position, game_id FROM top10 ORDER BY position"), "replays" to t("SELECT id, game_id, started_on, finished_on, playtime_seconds, console, note, created_at FROM replays ORDER BY id"),
-            "sessions" to t("SELECT id, game_id, day, seconds, created_at FROM sessions ORDER BY id"), "achievements" to t("SELECT id, title, achieved_on, game_id, kind FROM achievements ORDER BY id"),
+            "sessions" to t("SELECT id, game_id, day, seconds, created_at, post FROM sessions ORDER BY id"), "achievements" to t("SELECT id, title, achieved_on, game_id, kind FROM achievements ORDER BY id"),
             "activity" to t("SELECT id, game_id, game_name, kind, from_status, to_status, day FROM activity ORDER BY id"), "trash" to t("SELECT id, game_id, name, cover, deleted_at FROM trash ORDER BY id"),
             "settings" to a.banco.ler("SELECT key, value FROM settings WHERE key NOT IN ('stopwatch', 'last_zip_backup') ORDER BY key").map { listOf(it["key"], if (it["key"] == "taxonomy") Json.ler(it.texto("value")) else it["value"]) })
     }
@@ -107,6 +107,7 @@ class ProvaReal {
             val l = Historia.livro(t, ano)
             cada(q, mapOf("ano" to ano, "anos" to l.anos, "abertura" to tt(l.abertura), "passagem" to l.passagem?.let { x -> listOf(x.titulo, x.texto, x.jogos.map { listOf(it.first.id, it.second) }) },
                 "meses" to l.meses?.let { x -> listOf(x.titulo, x.texto, x.pico, x.meses.map { m -> listOf(m.top, m.jogos.map { it.id }) }) },
+                "pos" to l.posZeramento?.let { x -> listOf(x.titulo, x.texto, x.linhas.map { listOf(it.jogo!!.id, it.valor, it.extra, it.destaque) }) },
                 "tempo" to l.tempo?.let { x -> listOf(x.titulo, x.texto, x.linhas.map { listOf(it.nome, it.valor, it.destaque) }) },
                 "notas" to l.notas?.let { x -> listOf(x.titulo, x.texto, x.comuns, x.melhores.map { it.id }) }, "adiante" to l.adiante?.let { x -> listOf(x.titulo, x.texto, x.linhas.map { listOf(it.nome, it.valor) }) },
                 "generos" to tabela(l.generos), "consoles" to tabela(l.consoles), "dificuldade" to barras(l.dificuldade), "comecoAoFim" to barras(l.comecoAoFim), "duracaoNota" to barras(l.duracaoNota),
@@ -190,9 +191,9 @@ class ProvaReal {
                             "mover" -> { a.moverNaFila(id(), id(1).toInt()); null }
                             "rejogada" -> { a.adicionarRejogada(id(), campos(1)); null }
                             "tirar_rejogada" -> { a.removerRejogada(id()); null }
-                            "anotar" -> { val c = campos(1); a.cronometro.anotar(id(), c["h"], c["m"], c["s"], c["day"], c["total"] == "true"); null }
+                            "anotar" -> { val c = campos(1); a.cronometro.anotar(id(), c["h"], c["m"], c["s"], c["day"], c["total"] == "true", c["post"] == "true"); null }
                             "tirar_jogatina" -> { a.cronometro.removerJogatina(id()); null }
-                            "mudar_jogatina" -> { val c = campos(1); a.cronometro.salvarJogatina(id(), c["h"], c["m"], c["s"], c["day"]); null }
+                            "mudar_jogatina" -> { val c = campos(1); a.cronometro.salvarJogatina(id(), c["h"], c["m"], c["s"], c["day"], c["post"]?.let { it == "true" }); null }
                             "renomear" -> a.renomear(g[0] as String, g[1] as String, g[2] as String, g[3] as String).let { listOf(it.quantos, if (g[4] as Boolean) a.desfazerRenomear(it) else -1) }
                             "meta" -> a.mudarMeta(g[0] as String)
                             "favoritos" -> { a.guardarFavoritos(g[0].m().entries.associate { it.key.toInt() to it.value as Long }); null }

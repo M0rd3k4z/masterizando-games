@@ -148,7 +148,7 @@ def test_conta_pausa_continua_e_guarda(s):
 
 def test_um_de_cada_vez_e_so_para_quem_esta_jogando(s):
     a, b = jogo(s, "Aurora", "playing"), jogo(s, "Bravura", "playing")
-    with pytest.raises(ValueError, match="estão em Jogando"):
+    with pytest.raises(ValueError, match="você está jogando, já zerou ou são infinitos"):
         s.start_stopwatch(jogo(s, "Fila", "backlog"))
     r = Relogio(s)
     s.start_stopwatch(a)

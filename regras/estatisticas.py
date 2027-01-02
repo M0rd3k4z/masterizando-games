@@ -220,14 +220,19 @@ class Estatisticas:
         def fav(entries):
             return [{"label": e["label"], "games": e["games"], "avg": catalog.fmt_number(e["avg"])} for e in entries]
 
-        total_seconds = sum(horas.values()) if ano else seconds(rows) + replay_seconds
+        depois = Counter()      # o pós-zeramento do período
+        for v in sessions:
+            if v["post"] and (not ano or do_ano(v["day"])):
+                depois[v["game_id"]] += v["seconds"]
+        total_seconds = sum(horas.values()) if ano else seconds(rows) + replay_seconds + sum(depois.values())
         by_volume, by_console = self._by_volume(genres), self._by_volume(self._groups(zerados, lambda r: r["console"]))
         story = {
             "abertura": historia.abertura_do_ano(rows, total_seconds, ano, goal, today) if ano and todos else historia.abertura(rows, total_seconds, year, goal),
             "passagem": historia.passagem(todos, passagens.get(today.year, {}), ano, self.card) if ano == este else {},
             "perpetuas": historia.perpetuas(todos, todas_rejogadas, sessions, journey_start, self.card),
             "meses": historia.meses(rows, today, self.card, ano),
-            "tempo": historia.tempo(jogados, [] if ano else replays, self.card),
+            "tempo": historia.tempo(jogados, [] if ano else [*replays, *({"game_id": g, "playtime_seconds": s} for g, s in depois.items())], self.card),
+            "posZeramento": historia.pos_zeramento(todos, depois, ano, self.card),
             "notas": historia.notas(rows, self.card),
             "adiante": historia.adiante(rows, numbers, ano) if ano in ("", este) else {},
             "generos": historia.generos(by_volume),

@@ -687,7 +687,7 @@ def _style_rows(ws, headers, games):
                 ws.cell(offset, cols[header]).number_format = "DD/MM/YYYY"
         if "100%" in cols and "hundred" in game.keys() and game["hundred"]:
             _fill(ws.cell(offset, cols["100%"]), "#F2C14E")
-        for header in ("Tempo", "Duração"):
+        for header in ("Tempo", "Duração", "Pós-zeramento"):
             if header in cols:
                 ws.cell(offset, cols[header]).number_format = "[h]:mm:ss"
         for header in ("Console", "Onde joguei"):
@@ -722,13 +722,14 @@ def export_workbook(db) -> bytes:
 
     zerados = [g for g in games if g["status"] in ("played", "playing")]
     headers = ["Jogo", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.",
-               "Condição de zeramento", "100%", "Opinião", "Duração estimada", "Situação"]
+               "Condição de zeramento", "100%", "Opinião", "Duração estimada", "Situação", "Pós-zeramento"]
+    depois = store.post_totals(db)
     ws = _sheet(wb, "Jogos Zerados", headers, [
         [g["name"], g["console"], g["genre"], g["subgenre"], _date(g["started_on"]),
          _date(g["finished_on"]) if g["status"] == "played" else "-", _time(g["playtime_seconds"]),
          g["score"], g["difficulty"], g["completion"], _hundred(g), g["review"],
-         catalog.fmt_duration(g["estimate_seconds"]) or None, catalog.STATUSES[g["status"]]]
-        for g in zerados], [44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18, 12])
+         catalog.fmt_duration(g["estimate_seconds"]) or None, catalog.STATUSES[g["status"]], _time(depois.get(g["id"]))]
+        for g in zerados], [44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18, 12, 15])
     _style_rows(ws, headers, zerados)
 
     dropped = [g for g in games if g["status"] == "dropped"]

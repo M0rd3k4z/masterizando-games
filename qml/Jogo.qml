@@ -407,9 +407,10 @@ Item {
                             onClicked: { if (pagina.encerrado) pagina.salvar({ finished_on: "" }); else { pagina.descarregar(); Nav.askEnd(pagina.jogoId) } }
                         }
 
-                        // ---- Jogando: cronômetro ----
+                        // ---- Jogando (ou de volta a um zerado): cronômetro ----
+                        Rotulo { visible: pagina.jogo.status === "played" && !pagina.editando; Layout.topMargin: 6; text: "Continua jogando? Anote o pós-zeramento."; fraco: true; font.pixelSize: Tema.px(14) }
                         RowLayout {
-                            visible: pagina.jogo.status === "playing" || (pagina.jogo.status === "endless" && !pagina.encerrado) || botoesTempo.meu
+                            visible: pagina.jogo.status === "playing" || (pagina.jogo.status === "played" && !pagina.editando) || (pagina.jogo.status === "endless" && !pagina.encerrado) || botoesTempo.meu
                             Layout.topMargin: 4
                             spacing: 14
                             Rotulo {
@@ -584,7 +585,8 @@ Item {
                                 font.pixelSize: Tema.px(14)
                                 text: pagina.jogo.sessions.length === 0
                                       ? "Cada jogatina que você concluir no cronômetro ou anotar aparece aqui, com o dia e o tempo exato."
-                                      : (pagina.jogo.sessions.length === 1 ? "1 jogatina, " : pagina.jogo.sessions.length + " jogatinas, ") + pagina.jogo.sessionsTime + " ao todo. Já está somado no tempo jogado."
+                                      : (pagina.jogo.sessions.length === 1 ? "1 jogatina, " : pagina.jogo.sessions.length + " jogatinas, ") + pagina.jogo.sessionsTime + " ao todo. "
+                                        + (pagina.jogo.postTime ? "O que é de depois de zerar fica à parte do tempo que você levou para zerar." : "Já está somado no tempo jogado.")
                             }
                             Repeater {
                                 model: vezes.todas ? pagina.jogo.sessions : pagina.jogo.sessions.slice(0, vezes.poucas)
@@ -594,8 +596,9 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 12
                                     Rotulo { text: vez.modelData.day; color: Tema.text2; font.pixelSize: Tema.px(14); Layout.preferredWidth: 90 }
-                                    Rotulo { text: vez.modelData.time; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: true; font.features: ({ "tnum": 1 }) }
-                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name) }
+                                    Rotulo { text: vez.modelData.time; font.weight: Tema.peso(Font.Bold); Layout.fillWidth: !vez.modelData.post; font.features: ({ "tnum": 1 }) }
+                                    Rotulo { visible: vez.modelData.post; text: "depois de zerar"; fraco: true; font.pixelSize: Tema.px(13); Layout.fillWidth: true }
+                                    Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "pencil"; dica: "Corrigir"; onClicked: corrigirVez.corrigir(vez.modelData, pagina.jogo.name, pagina.jogo.status === "played") }
                                     Botao { visible: pagina.editando; compacto: true; tipo: "fantasma"; icone: "trash-2"; dica: "Apagar esta jogatina"
                                             onClicked: { apagarVez.alvo = vez.modelData; apagarVez.open() } }
                                 }

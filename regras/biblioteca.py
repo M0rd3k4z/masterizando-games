@@ -116,6 +116,9 @@ class Biblioteca:
             log = store.list_activity(db, game_id)
             sessions = store.list_sessions(db, game_id)
             rows = db.execute("SELECT * FROM games").fetchall()
+            depois = store.post_totals(db)
+        mais = depois.get(game_id, 0)
+        ate_o_cem = sum(v["seconds"] for v in sessions if v["post"] and row["hundred_on"] and (v["day"] or "") <= row["hundred_on"])
         out = self.card(row, queue)
         diff = row["difficulty"]
         idle = next((days for r, days in resumos.stalled([row])), 0)
@@ -134,10 +137,12 @@ class Biblioteca:
             "replayTime": catalog.fmt_duration(sum(r["playtime_seconds"] or 0 for r in replays)),
             "sessions": [self._session(r) for r in sessions],
             "sessionsTime": catalog.fmt_hms(sum(r["seconds"] for r in sessions)),
+            # depois de zerar: à parte do tempo que levou para zerar
+            "postTime": catalog.fmt_hms(mais) if mais else "", "totalTime": catalog.fmt_hms((row["playtime_seconds"] or 0) + mais) if mais else "",
             "lastPlayed": catalog.fmt_date(max((r["day"] or "" for r in sessions), default="")),
             "history": self._history(row, replays, log),
             "story": self.historia_do_infinito(row) if row["status"] == catalog.ENDLESS else
-                     historia.do_jogo(row, [r for r in rows if r["status"] != catalog.ENDLESS], date.today()),
+                     historia.do_jogo(row, [r for r in rows if r["status"] != catalog.ENDLESS], date.today(), depois, ate_o_cem),
             "idle": f"parado {catalog.fmt_ago(idle)}" if idle else "",
         })
         return out

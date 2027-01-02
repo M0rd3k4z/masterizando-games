@@ -19,6 +19,7 @@ object Dados {
         TABELAS.forEach { b.fazer(it) }
         completar(b, "games", COLUNAS_DOS_JOGOS)
         completar(b, "achievements", mapOf("kind" to "TEXT NOT NULL DEFAULT 'manual'"))
+        completar(b, "sessions", mapOf("post" to "INTEGER NOT NULL DEFAULT 0"))      // 1: pós-zeramento, a única que não está somada no tempo do jogo
         val versao = versao(b)
         if (versao < 3) converterAntigos(b)
         if (versao < 4) converterGeneros(b)
@@ -178,8 +179,8 @@ object Dados {
     fun jogatinas(b: Banco, jogo: Long? = null) =
         if (jogo == null) b.ler("SELECT * FROM sessions ORDER BY day DESC, id DESC") else b.ler("SELECT * FROM sessions WHERE game_id = ? ORDER BY day DESC, id DESC", jogo)
 
-    fun inserirJogatina(b: Banco, jogo: Long, dia: String, segundos: Long, criada: String? = null) =
-        b.inserir("INSERT INTO sessions (game_id, day, seconds, created_at) VALUES (?, ?, ?, ?)", jogo, dia, segundos, criada ?: Agora.iso())
+    fun inserirJogatina(b: Banco, jogo: Long, dia: String, segundos: Long, criada: String? = null, depois: Boolean = false) =
+        b.inserir("INSERT INTO sessions (game_id, day, seconds, created_at, post) VALUES (?, ?, ?, ?, ?)", jogo, dia, segundos, criada ?: Agora.iso(), if (depois) 1 else 0)
 
     fun registrar(b: Banco, jogo: Long?, nome: String?, tipo: String, de: String? = null, para: String? = null, dia: String? = null) =
         b.inserir("INSERT INTO activity (game_id, game_name, kind, from_status, to_status, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -232,7 +233,7 @@ object Dados {
             b.fazer("INSERT OR REPLACE INTO genre_review (game_id, old_genre, old_subgenre) VALUES (?, ?, ?)", jogo, it["old_genre"], it["old_subgenre"])
         }
         for (r in varios("replays")) inserirRejogada(b, jogo, r, r["created_at"] as String?)
-        for (s in varios("sessions")) inserirJogatina(b, jogo, s.texto("day"), s.numero("seconds")!!, s["created_at"] as String?)
+        for (s in varios("sessions")) inserirJogatina(b, jogo, s.texto("day"), s.numero("seconds")!!, s["created_at"] as String?, (s.numero("post") ?: 0) != 0L)
         for (a in (tudo["activity"] as? List<*>).orEmpty()) b.fazer("UPDATE activity SET game_id = ? WHERE id = ? AND game_id IS NULL", jogo, a)
         tudo["removed_activity"]?.let { b.fazer("DELETE FROM activity WHERE id = ? AND kind = 'removed'", it) }
         val lugar = tudo.numero("queue")?.toInt()

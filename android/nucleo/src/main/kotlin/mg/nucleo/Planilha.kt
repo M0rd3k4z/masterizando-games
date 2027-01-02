@@ -368,11 +368,12 @@ class Planilha(private val a: Acervo) {
         fun durar(j: Linha) = c(duracao(j.numero("estimate_seconds")).ifEmpty { null })
         fun folha(nome: String, titulos: List<String>, linhas: List<List<Xlsx.Celula>>, larguras: List<Int>) = Xlsx.Folha(nome, listOf(titulos.map { c(it, CABECALHO) }) + linhas, larguras, filtro = true)
 
-        val zerados = folha("Jogos Zerados", listOf("Jogo", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.", "Condição de zeramento", "100%", "Opinião", "Duração estimada", "Situação"),
+        val depois = Dados.jogatinas(b).map(::jogatina).filter { it.depois }.groupBy { it.jogo }.mapValues { (_, v) -> v.sumOf { it.segundos } }
+        val zerados = folha("Jogos Zerados", listOf("Jogo", "Console", "Gênero", "Subgênero", "Iniciado", "Finalizado", "Tempo", "Nota", "Dif.", "Condição de zeramento", "100%", "Opinião", "Duração estimada", "Situação", "Pós-zeramento"),
             jogos.filter { it["status"] == "played" || it["status"] == "playing" }.map { j -> listOf(c(j["name"]), console(j), c(j["genre"]), c(j["subgenre"]), c(d(j["started_on"])),
                 c(if (j["status"] == "played") d(j["finished_on"]) else "-"), tempo(j), nota(j), dificuldade(j), c(j["completion"]),
-                if ((j.numero("hundred") ?: 0) != 0L) c(d(j["hundred_on"]) ?: "Sim", "#F2C14E") else c(null), c(j["review"]), durar(j), c(SITUACOES[j["status"]])) },
-            listOf(44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18, 12))
+                if ((j.numero("hundred") ?: 0) != 0L) c(d(j["hundred_on"]) ?: "Sim", "#F2C14E") else c(null), c(j["review"]), durar(j), c(SITUACOES[j["status"]]), c(depois[j.id]?.let { Tempo(it.toDouble()) })) },
+            listOf(44, 14, 16, 20, 12, 12, 11, 7, 7, 34, 12, 50, 18, 12, 15))
         val abandonados = folha("Abandonados", listOf("Jogo", "Console", "Gênero", "Subgênero", "Iniciado", "Abandonado em", "Tempo", "Motivo do abandono", "Nota", "Dif.", "Condição de zeramento", "Opinião"),
             jogos.filter { it["status"] == "dropped" }.map { j -> listOf(c(j["name"]), console(j), c(j["genre"]), c(j["subgenre"]), c(d(j["started_on"])), c(d(j["finished_on"]) ?: "-"), tempo(j), c(j["drop_reason"]), nota(j),
                 dificuldade(j), c(j["completion"]), c(j["review"])) }, listOf(44, 14, 16, 20, 12, 13, 11, 50, 7, 7, 30, 50))

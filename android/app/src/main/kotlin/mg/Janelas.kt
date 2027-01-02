@@ -114,6 +114,7 @@ private fun Acoes(cb: Cerebro, j: Jogo, fechar: () -> Unit) = Folha(j.nome, fech
         Botao(if (j.fila > 0) "Tirar dos próximos (${j.fila}º)" else "Colocar nos próximos", if (j.fila > 0) "list-x" else "list-plus", m = Modifier.fillMaxWidth()) { if (j.fila > 0) cb.sairDaFila(j.id) else cb.entrarNaFila(j.id) }
         Botao("Começar a jogar", "play", Tipo.PRIMARIO, Modifier.fillMaxWidth()) { fechar(); cb.mudarSituacao(j.id, "playing") }
     }
+    if (j.situacao == "played") Botao("Anotar pós-zeramento", "clock", m = Modifier.fillMaxWidth()) { cb.janela = Janela.Anotar(j.id) }
     if (j.infinito && !j.finalizado) Botao("Finalizar", "circle-check", m = Modifier.fillMaxWidth()) { cb.finalizei(j.id) }
     if (j.situacao == "playing" || (j.infinito && !j.finalizado)) Botao("Anotar tempo", "clock", m = Modifier.fillMaxWidth()) { cb.janela = Janela.Anotar(j.id) }
     if (j.situacao == "playing") {
@@ -247,15 +248,26 @@ private fun Finalizar(cb: Cerebro, t: Tudo, j: Jogo, fechar: () -> Unit) {
 private fun Anotar(cb: Cerebro, j: Jogo, fechar: () -> Unit) {
     val p = remember { PartesDoTempo() }
     var total by remember { mutableStateOf(false) }
+    val zerado = j.situacao == "played"      // aí o tempo é de depois de zerar (pós-zeramento) ou de antes
+    var depois by remember { mutableStateOf(zerado) }
     var dia by remember { mutableStateOf(dataParaLer(cb.hoje.toString())) }
-    Folha("Quanto você jogou?", fechar, j.nome + if (j.segundos != null) ". Total até agora: ${horasExatas(j.segundos)}." else ". Ainda sem tempo anotado.", fechaFora = false, rodape = {
-        Rodape("Guardar", fechar = fechar) { cb.fazer<Unit>(depois = { fechar() }) { it.cronometro.anotar(j.id, p.h, p.m, p.s, dia, total) } }
+    Folha("Quanto você jogou?", fechar, j.nome + if (j.segundos == null) ". Ainda sem tempo anotado." else if (zerado) ". Zerado em ${horasExatas(j.segundos)}" + (if (j.depois > 0) ", e mais ${horasExatas(j.depois)} depois." else ".") else ". Total até agora: ${horasExatas(j.segundos)}.", fechaFora = false, rodape = {
+        Rodape("Guardar", fechar = fechar) { cb.fazer<Unit>(depois = { fechar() }) { it.cronometro.anotar(j.id, p.h, p.m, p.s, dia, total, depois && !total) } }
     }) {
         CampoTempo(p, "Tempo jogado")
-        Segmentos(listOf(Escolha("somar", "Somar ao total"), Escolha("total", "Este é o total certo")), if (total) "total" else "somar") { total = it == "total"; if (total && p.vazio) p.por(j.segundos) }
-        if (total) Paragrafo("Troca o total do jogo por este tempo. As jogatinas já guardadas continuam no histórico e no diário.", cor = cara.fraco)
+        if (zerado) {
+            DeQueLado(if (total) "total" else if (depois) "depois" else "antes", comTotal = true) { depois = it == "depois"; total = it == "total"; if (total && p.vazio) p.por(j.segundos) }
+        } else Segmentos(listOf(Escolha("somar", "Somar ao total"), Escolha("total", "Este é o total certo")), if (total) "total" else "somar") { total = it == "total"; if (total && p.vazio) p.por(j.segundos) }
+        if (total) Paragrafo((if (zerado) "Troca o tempo que você levou para zerar por este." else "Troca o total do jogo por este tempo.") + " As jogatinas já guardadas continuam no histórico e no diário.", cor = cara.fraco)
         else ComNome("Dia em que jogou") { CampoData(dia, { dia = it }, "Dia em que jogou") }
     }
+}
+
+/** Num jogo zerado, a jogatina foi depois de zerar (pós-zeramento) ou antes. */
+@Composable
+private fun DeQueLado(atual: String, comTotal: Boolean = false, mudar: (String) -> Unit) {
+    Segmentos(listOf(Escolha("depois", "Depois de zerar"), Escolha("antes", "Antes")) + if (comTotal) listOf(Escolha("total", "Total certo")) else emptyList(), atual) { mudar(it) }
+    if (atual != "total") Paragrafo(if (atual == "depois") "É o pós-zeramento: conta nas suas horas, sem mexer no tempo que você levou para zerar." else "Soma no tempo que você levou para zerar.", n = 13, cor = cara.fraco)
 }
 
 @Composable
@@ -264,7 +276,7 @@ private fun Concluir(cb: Cerebro, seguinte: Janela?, fechar: () -> Unit) {
     val nome = cb.tudo?.porId?.get(c.jogo)?.nome.orEmpty()
     val p = remember { PartesDoTempo(cb.segundos) }
     var dia by remember { mutableStateOf(dataParaLer(c.dia)) }
-    Folha("Concluir a jogatina", fechar, "$nome. Confira o tempo que o cronômetro contou e corrija se precisar.", fechaFora = false, rodape = {
+    Folha("Concluir a jogatina", fechar, "$nome. Confira o tempo que o cronômetro contou e corrija se precisar." + if (c.depois) " Entra como pós-zeramento." else "", fechaFora = false, rodape = {
         Rodape("Guardar no histórico", nao = "Agora não", fechar = fechar, antes = {
             Botao("Descartar", "trash-2", Tipo.PERIGO, Modifier.weight(1f)) {
                 cb.janela = Janela.Confirmar("Descartar este tempo?", "O cronômetro volta para zero e este tempo não é somado ao jogo. Não dá para desfazer.", "Descartar", true) { cb.fazer<Unit> { it.cronometro.descartar() } }
@@ -280,9 +292,11 @@ private fun Concluir(cb: Cerebro, seguinte: Janela?, fechar: () -> Unit) {
 private fun Corrigir(cb: Cerebro, s: Jogatina, fechar: () -> Unit) {
     val p = remember { PartesDoTempo(s.segundos) }
     var dia by remember { mutableStateOf(dataParaLer(s.dia)) }
+    val zerado = cb.tudo?.porId?.get(s.jogo)?.situacao == "played"
+    var depois by remember { mutableStateOf(s.depois) }
     Folha("Corrigir a jogatina", fechar, "${cb.tudo?.porId?.get(s.jogo)?.nome.orEmpty()}. O total do jogo acompanha a correção.", fechaFora = false, rodape = {
-        Rodape("Guardar", fechar = fechar) { cb.fazer<Unit>(depois = { fechar() }) { it.cronometro.salvarJogatina(s.id, p.h, p.m, p.s, dia) } }
-    }) { CampoTempo(p, "Tempo jogado"); ComNome("Dia em que jogou") { CampoData(dia, { dia = it }, "Dia em que jogou") } }
+        Rodape("Guardar", fechar = fechar) { cb.fazer<Unit>(depois = { fechar() }) { it.cronometro.salvarJogatina(s.id, p.h, p.m, p.s, dia, if (zerado) depois else null) } }
+    }) { CampoTempo(p, "Tempo jogado"); if (zerado) DeQueLado(if (depois) "depois" else "antes") { depois = it == "depois" }; ComNome("Dia em que jogou") { CampoData(dia, { dia = it }, "Dia em que jogou") } }
 }
 
 @Composable

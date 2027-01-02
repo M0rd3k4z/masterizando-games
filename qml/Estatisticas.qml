@@ -137,6 +137,14 @@ Item {
                     TempoDosJogos { Layout.fillWidth: true; linhas: trechoTempo.d.linhas; estreito: trechoTempo.width < 700 }
                 }
                 Trecho {
+                    id: trechoDepois
+                    objectName: "posZeramento"
+                    readonly property var d: pagina.trecho("posZeramento")
+                    visible: d.linhas.length > 0
+                    titulo: d.titulo; texto: d.texto
+                    TempoDosJogos { Layout.fillWidth: true; linhas: trechoDepois.d.linhas; estreito: trechoDepois.width < 700 }
+                }
+                Trecho {
                     id: trechoNotas
                     readonly property var d: pagina.trecho("notas")
                     visible: d.titulo !== ""

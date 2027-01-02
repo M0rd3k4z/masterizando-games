@@ -9,6 +9,8 @@ object Infinitos {
     data class Resumo(val titulo: String, val texto: String, val tempo: Trecho, val meses: Trecho?, val jogatinas: Trecho?)
     data class NoInicio(val jogo: Jogo, val esteAno: String, val quando: String)
 
+    /** O tempo todo dele, com o pós-zeramento de quando ele estava em Zerado. */
+    private fun tudoDe(j: Jogo) = (j.segundos ?: 0) + j.depois
     private fun faz(dia: String?, hoje: LocalDate): Long = lerDia(dia)?.let { ChronoUnit.DAYS.between(it, hoje) } ?: -1
     private fun tempoOuZero(s: Long) = if (s >= 60) duracao(s) else "0h"
 
@@ -23,7 +25,7 @@ object Infinitos {
         return listOfNotNull(
             if (fim != null) (if (desde != null && desde < fim) "Você jogou de ${dataParaLer(desde)} a ${dataParaLer(fim)}." else "Você finalizou em ${dataParaLer(fim)}.")
             else if (desde != null && faz(desde, t.hoje) > 0) "Você joga desde ${dataParaLer(desde)}." else null,
-            if (noAno >= 60 && (j.segundos ?: 0) - noAno >= 60) "Em $ano, foram ${duracao(noAno)}." else null,
+            if (noAno >= 60 && tudoDe(j) - noAno >= 60) "Em $ano, foram ${duracao(noAno)}." else null,
             if (fim == null && ultima >= 0) "A última jogatina foi ${haQuantoTempo(ultima)}." else null).joinToString(" ")
     }
 
@@ -33,7 +35,7 @@ object Infinitos {
         if (t.jogos.isEmpty() || t.jogos.none { it.infinito }) return null
         val meses = DoubleArray(12)
         if (ano.isNotEmpty()) for ((dia, quem) in t.porDia) if (dia.year.toString() == ano) meses[dia.monthValue - 1] += Ritmo.somar(quem.values)
-        val segundos = if (ano.isEmpty()) t.jogos.associate { it.id to (it.segundos ?: 0) } else Ritmo.horasDoAno(t, ano)
+        val segundos = if (ano.isEmpty()) t.jogos.associate { it.id to tudoDe(it) } else Ritmo.horasDoAno(t, ano)
         fun s(j: Jogo) = segundos[j.id] ?: 0
         val agora = ano.isEmpty() || ano == t.hoje.year.toString()
         val em = if (ano.isEmpty()) "Você" else "Em $ano, você"
@@ -42,9 +44,9 @@ object Infinitos {
             else if (agora) "$em ainda não jogou nenhum dos seus infinitos." else "$em não jogou nenhum dos seus infinitos."
         // cada ano mostra os que se jogou ou finalizou nele; o de agora, também os que continuam
         val doAno = if (ano.isEmpty()) t.jogos else t.jogos.filter { s(it) >= 60 || it.terminou?.take(4) == ano || (ano == t.hoje.year.toString() && !it.finalizado) }
-        val ordem = doAno.sortedWith(compareBy({ -s(it) }, { -(it.segundos ?: 0) }, { chave(it.nome) }))
+        val ordem = doAno.sortedWith(compareBy({ -s(it) }, { -tudoDe(it) }, { chave(it.nome) }))
         val maior = if (ordem.isEmpty()) 0L else s(ordem[0])
-        val linhas = ordem.map { j -> Fato(j.nome, tempoOuZero(s(j)), if (maior > 0) s(j) / maior.toFloat() else 0f, maior > 0 && s(j) == maior, j, listOfNotNull(if ((j.segundos ?: 0) - s(j) >= 60) "${duracao(j.segundos)} ao todo" else null, if (j.finalizado) "finalizado em ${dataParaLer(j.terminou)}" else null).joinToString(", ")) }
+        val linhas = ordem.map { j -> Fato(j.nome, tempoOuZero(s(j)), if (maior > 0) s(j) / maior.toFloat() else 0f, maior > 0 && s(j) == maior, j, listOfNotNull(if (tudoDe(j) - s(j) >= 60) "${duracao(tudoDe(j))} ao todo" else null, if (j.finalizado) "finalizado em ${dataParaLer(j.terminou)}" else null).joinToString(", ")) }
         val fechados = ordem.filter { it.finalizado && (ano.isEmpty() || it.terminou?.take(4) == ano) }.sortedWith(compareBy({ it.terminou }, { it.id })).map { it.nome }
         val fim = if (fechados.isEmpty()) "" else "Você finalizou ${if (fechados.size <= 3) juntarPalavras(fechados) else "${fechados.size} deles"}. "
         val tempo = if (maior < 60) Trecho("Os seus jogos infinitos.", "", linhas)

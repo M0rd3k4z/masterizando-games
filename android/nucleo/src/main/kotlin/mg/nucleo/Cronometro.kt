@@ -14,7 +14,7 @@ class Cronometro(private val a: Acervo) {
         @Volatile var parede: () -> Double = { System.currentTimeMillis() / 1000.0 }
     }
 
-    data class Contagem(val jogo: Long, val segundos: Double, val desde: Double?, val dia: String, val voltou: Boolean) { val contando get() = desde != null }
+    data class Contagem(val jogo: Long, val segundos: Double, val desde: Double?, val dia: String, val voltou: Boolean, val depois: Boolean = false) { val contando get() = desde != null }
 
     var agora: Contagem? = null; private set
 
@@ -37,13 +37,14 @@ class Cronometro(private val a: Acervo) {
         val segundos = (m["seconds"] as? Number)?.toLong() ?: return
         val dia = lerDia(m["day"] as? String)?.toString() ?: return
         val desde = if (continuar) ondeEstava(m) else null
-        if ((segundos > 0 || desde != null) && a.banco.existe("SELECT 1 FROM games WHERE id = ?", jogo)) agora = Contagem(jogo, segundos.toDouble(), desde, dia, desde == null)
+        if ((segundos > 0 || desde != null) && a.banco.existe("SELECT 1 FROM games WHERE id = ?", jogo)) agora = Contagem(jogo, segundos.toDouble(), desde, dia, desde == null, ((m["post"] as? Number)?.toInt() ?: 0) != 0)
     }
 
     /** Grava o que contou até agora, sem parar de contar. */
     fun guardar() {
         val c = agora ?: return
         val m = linkedMapOf<String, Any?>("game_id" to c.jogo, "day" to c.dia, "seconds" to segundos)
+        if (c.depois) m["post"] = 1
         if (c.contando) { m["clock"] = relogio(); m["wall"] = parede() }
         a.guardarAjuste(AJUSTE, Json.escrever(m))
     }
@@ -52,9 +53,9 @@ class Cronometro(private val a: Acervo) {
         val l = a.linha(jogo)
         val c = agora
         if (c != null && c.jogo != jogo) throw Aviso("O cronômetro está em “${nome()}”. Conclua essa jogatina antes de começar outra.")
-        if (c == null && l["status"] != "playing" && l["status"] != INFINITO) throw Aviso("O cronômetro é para os jogos que estão em Jogando e para os infinitos.")
+        if (c == null && l["status"] != "playing" && l["status"] != "played" && l["status"] != INFINITO) throw Aviso("O cronômetro é para os jogos que você está jogando, já zerou ou são infinitos.")
         if (c == null && l["status"] == INFINITO && l.cheio("finished_on") != null) throw Aviso("Este jogo foi finalizado. Toque em “Voltar a jogar” na página dele para usar o cronômetro.")
-        val novo = c ?: Contagem(jogo, 0.0, null, Agora.hoje().toString(), false)
+        val novo = c ?: Contagem(jogo, 0.0, null, Agora.hoje().toString(), false, l["status"] == "played")
         agora = novo.copy(desde = novo.desde ?: relogio(), voltou = false)
         guardar()
     }
@@ -72,9 +73,10 @@ class Cronometro(private val a: Acervo) {
         val c = agora ?: throw Aviso("O cronômetro já foi parado.")
         val s = campos(horas, minutos, segundos)
         val d = campoDia(dia)
+        val depois = c.depois && a.linha(c.jogo)["status"] == "played"
         a.banco.junto {
-            somar(c.jogo, s)
-            Dados.inserirJogatina(a.banco, c.jogo, d, s)
+            if (!depois) somar(c.jogo, s)
+            Dados.inserirJogatina(a.banco, c.jogo, d, s, depois = depois)
             a.guardarAjuste(AJUSTE, null)
         }
         agora = null
@@ -82,8 +84,10 @@ class Cronometro(private val a: Acervo) {
 
     internal fun guardarDoRemovido(jogo: Long) {
         val c = agora?.takeIf { it.jogo == jogo } ?: return
-        val s = minOf(segundos, MAXIMO_DE_SEGUNDOS - (a.linha(jogo).numero("playtime_seconds") ?: 0))
-        if (s > 0) { somar(jogo, s); Dados.inserirJogatina(a.banco, jogo, c.dia, s) }
+        val l = a.linha(jogo)
+        val depois = c.depois && l["status"] == "played"
+        val s = if (depois) segundos else minOf(segundos, MAXIMO_DE_SEGUNDOS - (l.numero("playtime_seconds") ?: 0))
+        if (s > 0) { if (!depois) somar(jogo, s); Dados.inserirJogatina(a.banco, jogo, c.dia, s, depois = depois) }
         a.guardarAjuste(AJUSTE, null)
     }
     internal fun esquecerSe(jogo: Long) { if (agora?.jogo == jogo) agora = null }
@@ -118,10 +122,13 @@ class Cronometro(private val a: Acervo) {
         Dados.mudarJogo(a.banco, jogo, mapOf("playtime_seconds" to total.takeIf { it > 0 }))
     }
 
-    /** Anota um tempo digitado: soma ao total e entra no diário ou, com `corrigirTotal`, vira o total. */
-    fun anotar(jogo: Long, h: String?, m: String?, s: String?, dia: String?, corrigirTotal: Boolean = false) {
+    private fun soZerados(l: Linha) { if (l["status"] != "played") throw Aviso("O pós-zeramento é para os jogos que você já zerou.") }
+
+    /** Anota um tempo digitado: soma ao total e entra no diário; com `corrigirTotal`, vira o total; com `depois`, é pós-zeramento e não mexe no total. */
+    fun anotar(jogo: Long, h: String?, m: String?, s: String?, dia: String?, corrigirTotal: Boolean = false, depois: Boolean = false) {
         val total = campos(h, m, s)
-        a.linha(jogo)
+        val l = a.linha(jogo)
+        if (depois) { soZerados(l); Dados.inserirJogatina(a.banco, jogo, campoDia(dia), total, depois = true); return }
         if (corrigirTotal) return Dados.mudarJogo(a.banco, jogo, mapOf("playtime_seconds" to total))
         val d = campoDia(dia)
         a.banco.junto { somar(jogo, total); Dados.inserirJogatina(a.banco, jogo, d, total) }
@@ -129,15 +136,19 @@ class Cronometro(private val a: Acervo) {
 
     private fun jogatinaCerta(id: Long) = a.banco.ler("SELECT * FROM sessions WHERE id = ?", id).firstOrNull()?.let(::jogatina) ?: throw Aviso("Essa jogatina não existe mais.")
 
-    fun salvarJogatina(id: Long, h: String?, m: String?, s: String?, dia: String?) {
+    /** `depois` diz de que lado do zeramento ela foi; sem dizer, continua onde está. */
+    fun salvarJogatina(id: Long, h: String?, m: String?, s: String?, dia: String?, depois: Boolean? = null) {
         val total = campos(h, m, s)
         val d = campoDia(dia)
         val j = jogatinaCerta(id)
-        a.banco.junto { somar(j.jogo, total - j.segundos); a.banco.fazer("UPDATE sessions SET day = ?, seconds = ? WHERE id = ?", d, total, id) }
+        val fica = depois ?: j.depois
+        if (fica && !j.depois) soZerados(a.linha(j.jogo))
+        val mudanca = (if (fica) 0 else total) - (if (j.depois) 0 else j.segundos)      // no tempo do jogo só está o que veio antes de zerar
+        a.banco.junto { if (mudanca != 0L) somar(j.jogo, mudanca); a.banco.fazer("UPDATE sessions SET day = ?, seconds = ?, post = ? WHERE id = ?", d, total, if (fica) 1 else 0, id) }
     }
 
     fun removerJogatina(id: Long) {
         val j = jogatinaCerta(id)
-        a.banco.junto { somar(j.jogo, -j.segundos); a.banco.fazer("DELETE FROM sessions WHERE id = ?", id) }
+        a.banco.junto { if (!j.depois) somar(j.jogo, -j.segundos); a.banco.fazer("DELETE FROM sessions WHERE id = ?", id) }
     }
 }
