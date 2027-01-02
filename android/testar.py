@@ -2,7 +2,7 @@
 """Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
 
 Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
-Com o ANTIGO (a 1.6, em Qt, a 1.7 ou a 2.0), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+Com o ANTIGO (a 1.6, em Qt, a 1.7, a 2.0 ou a 2.0.1), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
 """
 import os
 import re

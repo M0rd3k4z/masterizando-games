@@ -1,3 +1,15 @@
+# Novidades do Masterizando Games 2.1
+
+- **Jogos infinitos:** futebol, basquete e outros que não dá para zerar ganharam a situação **Infinito**. Eles têm uma seção no
+  Início, uma aba na Biblioteca e outra nas Estatísticas, e não entram mais nos zerados, na meta, nas médias nem nos recordes.
+- **Em aberto ou finalizado, você escolhe:** um jogo infinito segue com você de um ano para o outro. Quando parar de jogar, toque
+  em **Finalizar**: ele fica guardado no ano em que terminou. **Voltar a jogar** reabre.
+- **Pós-zeramento:** continue usando o cronômetro ou anotando o tempo depois de zerar. As horas contam no ano e no Diário, mas
+  ficam à parte do tempo que você levou para zerar. A página do jogo mostra as duas partes, o total e quanto levou até o 100%.
+- **Nas Estatísticas,** uma parte nova mostra as horas passadas em jogos já zerados, e as Perpétuas ganharam o recorde de mais
+  tempo de pós-zeramento.
+- **Instale por cima:** jogos, capas e ajustes continuam lá, e as cópias de segurança (.zip) antigas seguem abrindo.
+
 # Novidades do Masterizando Games 2.0.1
 
 - **Dropar:** um botão novo na página do jogo, para quando você desiste dele. Pergunta o motivo, a data, o tempo e a nota, e dá

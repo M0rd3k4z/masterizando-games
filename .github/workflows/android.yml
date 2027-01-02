@@ -82,6 +82,7 @@ jobs:
           - { api: 35, nome: por-cima, antiga: v1.6, soma: 1b3e722c4b4624dca6a963e55b1de6ea3f6b3cea634ce86316ab248b06aafe2b }
           - { api: 35, nome: por-cima-da-1.7, antiga: v1.7, soma: 6d56170bd39a9070fd626080c575e9413372a0a5d84ec4977728504f75118032 }
           - { api: 35, nome: por-cima-da-2.0, antiga: v2.0, soma: da02c603b01cecc90e721c7fce47a9f365934910d4d8c26254d29e8611acba71 }
+          - { api: 35, nome: por-cima-da-2.0.1, antiga: v2.0.1, soma: cbacde055bdec6d0b3e48725f9dd7a87ec00ebdb8808cea4a92eaf559995fd28 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
