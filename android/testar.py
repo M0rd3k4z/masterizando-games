@@ -418,7 +418,7 @@ time.sleep(1)
 conferir(banco("SELECT status, finished_on FROM games WHERE name = 'Castelo Novo'") == [("endless", None)], "“Desfazer” reabriu o jogo")
 tocar("Estatísticas", inteiro=True, ultimo=True)
 aba_da_tela("Infinitos")
-y = procurar("Perpétuas", inteiro=True)[2]
+y = achar("Infinitos", inteiro=True)[2]      # a altura das abas: as outras podem estar fora da tela
 for _ in range(3):
     shell(f"input swipe {int(L * .25)} {y} {int(L * .8)} {y} 300")
     time.sleep(.6)
