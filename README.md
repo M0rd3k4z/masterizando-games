@@ -72,6 +72,8 @@ exemplo: o Masterizando Games não vem com capas, você põe as suas.</sub>
 | ⏱️ | **Cronômetro.** Inicie, pause, continue e conclua a jogatina: o tempo soma no jogo e fica no histórico. No computador, ele para enquanto a máquina está suspensa. No celular, continua com a tela apagada ou o aplicativo fechado. |
 | 🏆 | **Zerei!** Um botão para guardar nota, tempo, data, condição de zeramento e 100% numa janela só. |
 | 🚪 | **Dropar.** Não deu liga? Guarde o motivo, a data e o tempo jogado, e siga para o próximo. |
+| ♾️ | **Jogos infinitos.** Futebol, basquete e outros sem fim têm uma seção e estatísticas só deles, sem mexer nos números dos zerados. Ficam em aberto até você finalizar. |
+| ➕ | **Pós-zeramento.** Zerou em 30h e jogou mais 100h atrás do 100%? As horas de depois ficam anotadas à parte do tempo para zerar. |
 | 💙 | **Notas de 1 a 10, e a 11.** A 11 é do Jogo da vida. |
 | 🎲 | **O que jogar agora.** Um sorteio que respeita o tempo que você tem e o gênero que quer. |
 | 📋 | **Próximos.** Uma fila de até 5 jogos, em ordem, para decidir de antemão. |

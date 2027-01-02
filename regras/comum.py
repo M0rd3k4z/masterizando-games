@@ -9,7 +9,7 @@ from pathlib import Path
 import catalog
 
 log = logging.getLogger("backlog")
-VERSION = "2.0.1"
+VERSION = "2.1"
 MAX_COVER_BYTES = 20 * 1024 * 1024
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 TEXT_LIMITS = {"console": 60, "genre": 60, "subgenre": 60, "completion": 200,
@@ -29,13 +29,13 @@ UI_KEYS = {"coverSize": "ui_cover_size",
            "start": "ui_start", "scale": "ui_scale", "view": "ui_view", "hidden": "ui_home_hidden"}
 # Seções da página Início que a pessoa pode esconder.
 HOME_SECTIONS = {
-    "playing": "Jogando agora", "queue": "Próximos", "stalled": "Parados", "favorites": "Favoritos",
+    "playing": "Jogando agora", "endless": "Infinitos", "queue": "Próximos", "stalled": "Parados", "favorites": "Favoritos",
     "recent": "Últimos zerados", "hundred": "Vitrine do 100%", "reviews": "Últimas opiniões",
     "year": "O ano e a meta", "scores": "Suas notas", "genres": "Gêneros que você mais zera",
     "activity": "Atividade",
 }
 # O Início começa curto; as outras seções se ligam em Ajustes.
-HOME_START = ("playing", "queue", "year", "recent")
+HOME_START = ("playing", "endless", "queue", "year", "recent")
 AUTO_BACKUP_DAYS = 7
 AUTO_BACKUP_KEEP = 5
 AUTO_BACKUP_PREFIX = "backlog-copia-automatica-"

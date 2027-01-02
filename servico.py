@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
+import catalog
 import desktop
 import erros
 import store
@@ -24,12 +25,13 @@ from regras.cronometro import Cronometro
 from regras.diario import Diario
 from regras.estatisticas import Estatisticas
 from regras.importacao import Importacao
+from regras.infinitos import Infinitos
 from regras.inicio import Inicio
 from regras.jogos import Jogos
 from regras.linhas import Linhas, abrir_o_ano
 
 
-class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias, Linhas):
+class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajustes, Importacao, Copias, Linhas, Infinitos):
     def __init__(self, data_dir=None):
         # sempre o caminho inteiro: o endereço das capas (file://...) não existe para caminho relativo
         self.data_dir = Path(data_dir or os.environ.get("BACKLOG_DATA_DIR") or desktop.default_data_dir()).expanduser().absolute()
@@ -107,6 +109,14 @@ class Servico(Biblioteca, Jogos, Cronometro, Inicio, Diario, Estatisticas, Ajust
             db.commit()
 
     def _everything(self, db):
-        """(jogos, rejogadas, atividade, {id: posição em Próximos})."""
-        return (db.execute("SELECT * FROM games").fetchall(), store.list_replays(db),
-                store.list_activity(db), store.queue_map(db))
+        """(jogos, rejogadas, atividade, {id: posição em Próximos}), sem os jogos infinitos, que têm a conta deles."""
+        rows = db.execute("SELECT * FROM games").fetchall()
+        fora = {r["id"] for r in rows if r["status"] == catalog.ENDLESS}
+        return ([r for r in rows if r["id"] not in fora], [r for r in store.list_replays(db) if r["game_id"] not in fora],
+                [a for a in store.list_activity(db) if a["game_id"] not in fora], store.queue_map(db))
+
+    @staticmethod
+    def _jogatinas(db, rows) -> list:
+        """As jogatinas só destes jogos."""
+        ids = {r["id"] for r in rows}
+        return [v for v in store.list_sessions(db) if v["game_id"] in ids]

@@ -59,7 +59,7 @@ class CopiasECronometro {
         val r = a.remover(j)
         assertEquals(null, a.cronometro.agora)
         assertEquals(60, a.trazerDeVolta(r.lixo).segundos); assertEquals(1, a.tudo().jogatinas.size)
-        assertEquals("O cronômetro é para os jogos que estão em Jogando.", assertFailsWith<Aviso> { a.cronometro.comecar(a.novo("Outro", "backlog")) }.message)
+        assertEquals("O cronômetro é para os jogos que você está jogando, já zerou ou são infinitos.", assertFailsWith<Aviso> { a.cronometro.comecar(a.novo("Outro", "backlog")) }.message)
         a.close()
     }
 

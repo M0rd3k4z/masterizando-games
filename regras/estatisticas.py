@@ -163,12 +163,13 @@ class Estatisticas:
             rows, replays, activity, queue = self._everything(db)
             journey_start = store.get_setting(db, "journey_start")
             goal = self.goal(int(ano or today.year), db)
-            sessions = store.list_sessions(db)
+            todas_as_jogatinas, sessions = store.list_sessions(db), self._jogatinas(db, rows)
+            infinitos = self.infinitos(db, ano, today)
             passagens = {limite.year: foto for limite, foto in linhas.viradas(db)}
             horas = self.horas_do_ano(db, ano, rows, replays) if ano else {}
         todos, todas_rejogadas = rows, replays
         anos = sorted({d[:4] for r in todos for d in (r["finished_on"], r["started_on"]) if d and d[:4] <= este}
-                      | {(v["day"] or "")[:4] for v in sessions if v["day"]} | ({este} if todos else set()), reverse=True)
+                      | {(v["day"] or "")[:4] for v in todas_as_jogatinas if v["day"]} | ({este} if todos or infinitos else set()), reverse=True)
         if ano:
             do_ano = lambda dia: (dia or "")[:4] == ano      # noqa: E731
             rows = [r for r in todos if (do_ano(r["finished_on"]) if r["status"] in ("played", "dropped") else ano == este)]
@@ -219,14 +220,19 @@ class Estatisticas:
         def fav(entries):
             return [{"label": e["label"], "games": e["games"], "avg": catalog.fmt_number(e["avg"])} for e in entries]
 
-        total_seconds = sum(horas.values()) if ano else seconds(rows) + replay_seconds
+        depois = Counter()      # o pós-zeramento do período
+        for v in sessions:
+            if v["post"] and (not ano or do_ano(v["day"])):
+                depois[v["game_id"]] += v["seconds"]
+        total_seconds = sum(horas.values()) if ano else seconds(rows) + replay_seconds + sum(depois.values())
         by_volume, by_console = self._by_volume(genres), self._by_volume(self._groups(zerados, lambda r: r["console"]))
         story = {
             "abertura": historia.abertura_do_ano(rows, total_seconds, ano, goal, today) if ano and todos else historia.abertura(rows, total_seconds, year, goal),
             "passagem": historia.passagem(todos, passagens.get(today.year, {}), ano, self.card) if ano == este else {},
             "perpetuas": historia.perpetuas(todos, todas_rejogadas, sessions, journey_start, self.card),
             "meses": historia.meses(rows, today, self.card, ano),
-            "tempo": historia.tempo(jogados, [] if ano else replays, self.card),
+            "tempo": historia.tempo(jogados, [] if ano else [*replays, *({"game_id": g, "playtime_seconds": s} for g, s in depois.items())], self.card),
+            "posZeramento": historia.pos_zeramento(todos, depois, ano, self.card),
             "notas": historia.notas(rows, self.card),
             "adiante": historia.adiante(rows, numbers, ano) if ano in ("", este) else {},
             "generos": historia.generos(by_volume),
@@ -238,6 +244,7 @@ class Estatisticas:
             "duracaoNota": historia.duracao_e_nota(rows),
             "diaSemana": historia.dia_da_semana(rows),
             "abandono": historia.abandono(rows, self.card),
+            "infinitos": infinitos,
         }
 
         def highlight(row, extra):

@@ -2,13 +2,22 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// "Zerei" e "Abandonei": a tela inteira para o jogo que terminou ou que ficou pelo caminho.
+// "Zerado", "Dropar" e "Finalizar": a tela inteira para o jogo que terminou, que ficou pelo caminho ou, sem ter fim, que se parou de jogar.
 // Zerado: data, tempo, nota, condição de zeramento, 100% e opinião. As linhas sobem quando ela abre, e a nota mexe na altura delas.
 // Abandonado: data, tempo, nota e o motivo, sem as linhas.
+// Infinito finalizado: data (a da última jogatina), tempo, nota e opinião, também sem as linhas: não conta como zerado.
 Popup {
     id: fimDeJogo
     property var jogo: ({})
-    property bool largou: false
+    property string modo: "zerar"        // zerar, largar ou finalizar
+    readonly property bool largou: modo === "largar"
+    readonly property bool zerou: modo === "zerar"
+    readonly property var textos: ({
+        zerar: { alto: "Você zerou", data: "Terminou em", leitor: "Finalizado em", botao: "Marcar como zerado", icone: "flag" },
+        largar: { alto: "Você abandonou", data: "Abandonou em", leitor: "Abandonado em", botao: "Marcar como abandonado", icone: "circle-x" },
+        finalizar: { alto: "Você finalizou", data: "Parou de jogar em", leitor: "Parou de jogar em", botao: "Marcar como finalizado", icone: "circle-check" }
+    })[modo]
+    readonly property string fimDoAnoPassado: "31/12/" + (Number(app.today().slice(-4)) - 1)
     property var condicoes: []
     property int nota: 0
     property int previa: 0
@@ -21,15 +30,15 @@ Popup {
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
-    function abrir(id, abandono) {
+    function abrir(id, qual) {
         var r = app.game(id)
         if (r.error) { Nav.toast("error", r.error); return }
         jogo = r
-        largou = !!abandono
+        modo = qual || "zerar"
         condicoes = app.taxonomy().completions
         nota = r.score || 0
         previa = 0
-        fim.text = r.finishedOn || app.today()
+        fim.text = r.finishedOn || (modo === "finalizar" && r.lastPlayed) || app.today()
         tempo.text = r.playtimeEdit || ""
         cem.checked = !!r.hundred
         condicao.trocar(r.completion || "")
@@ -44,8 +53,9 @@ Popup {
         condicao.firmar()
         var dados = { finished_on: fim.text, playtime: tempo.text, score: nota }
         if (largou) dados.drop_reason = opiniao.text
-        else { dados.completion = condicao.text.trim(); dados.hundred = cem.checked ? 1 : 0; dados.review = opiniao.text }
-        var r = largou ? app.dropGame(jogo.id, dados) : app.finishGame(jogo.id, dados)
+        else dados.review = opiniao.text
+        if (zerou) { dados.completion = condicao.text.trim(); dados.hundred = cem.checked ? 1 : 0 }
+        var r = largou ? app.dropGame(jogo.id, dados) : zerou ? app.finishGame(jogo.id, dados) : app.endGame(jogo.id, dados)
         if (r.error) { Nav.toast("error", r.error); return }
         close()
     }
@@ -58,7 +68,7 @@ Popup {
             anchors.fill: parent
             // as linhas ficam só no espaço que sobra embaixo: nunca atrás do texto
             readonly property real folga: height * .93 - (centro.y + centro.implicitHeight + 24)
-            visible: !fimDeJogo.largou && folga > 20
+            visible: fimDeJogo.zerou && folga > 20
             onFolgaChanged: requestPaint()
             property real subida: 0
             property real forca: .35 + .65 * fimDeJogo.mostrada / 11
@@ -105,14 +115,14 @@ Popup {
                 url: fimDeJogo.jogo.cover || ""
                 nome: fimDeJogo.jogo.name || ""
                 corBase: fimDeJogo.jogo.consoleColor || Tema.surface3
-                cem: cem.checked && !fimDeJogo.largou
+                cem: cem.checked && fimDeJogo.zerou
                 seloGrande: true
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 spacing: 10
-                Rotulo { text: fimDeJogo.largou ? "Você abandonou" : "Você zerou"; color: fimDeJogo.largou ? Tema.muted : Tema.agora; font.pixelSize: 18 }
+                Rotulo { text: fimDeJogo.textos.alto; color: fimDeJogo.zerou ? Tema.agora : Tema.muted; font.pixelSize: 18 }
                 Rotulo {
                     Layout.fillWidth: true
                     text: fimDeJogo.jogo.name || ""
@@ -162,14 +172,22 @@ Popup {
                     columns: 2
                     columnSpacing: 18
                     rowSpacing: 4
-                    Rotulo { text: fimDeJogo.largou ? "Abandonou em" : "Terminou em"; fraco: true; font.pixelSize: 14 }
+                    Rotulo { text: fimDeJogo.textos.data; fraco: true; font.pixelSize: 14 }
                     Rotulo { text: "Tempo jogado"; fraco: true; font.pixelSize: 14 }
-                    CampoData { id: fim; nomeLeitor: fimDeJogo.largou ? "Abandonado em" : "Finalizado em"; Layout.fillWidth: true }
+                    CampoData { id: fim; nomeLeitor: fimDeJogo.textos.leitor; Layout.fillWidth: true }
                     CampoTempo { id: tempo; nomeLeitor: "Tempo jogado"; Layout.fillWidth: true }
                 }
-                Rotulo { visible: !fimDeJogo.largou; text: "Condição de zeramento"; fraco: true; font.pixelSize: 14; Layout.topMargin: 4; Layout.bottomMargin: -6 }
+                // quem finaliza em janeiro o jogo do ano que passou não quer que ele caia no ano novo
+                Botao {
+                    visible: fimDeJogo.modo === "finalizar"
+                    Layout.leftMargin: -11
+                    compacto: true; tipo: "fantasma"; icone: "calendar"
+                    text: "Foi no fim de " + fimDeJogo.fimDoAnoPassado.slice(-4)
+                    onClicked: fim.text = fimDeJogo.fimDoAnoPassado
+                }
+                Rotulo { visible: fimDeJogo.zerou; text: "Condição de zeramento"; fraco: true; font.pixelSize: 14; Layout.topMargin: 4; Layout.bottomMargin: -6 }
                 RowLayout {
-                    visible: !fimDeJogo.largou
+                    visible: fimDeJogo.zerou
                     Layout.fillWidth: true
                     spacing: 18
                     CampoLista {
@@ -192,7 +210,7 @@ Popup {
                 RowLayout {
                     Layout.topMargin: 6
                     spacing: 10
-                    Botao { text: fimDeJogo.largou ? "Marcar como abandonado" : "Marcar como zerado"; icone: fimDeJogo.largou ? "circle-x" : "flag"; tipo: fimDeJogo.largou ? "primario" : "destaque"; onClicked: fimDeJogo.salvar() }
+                    Botao { text: fimDeJogo.textos.botao; icone: fimDeJogo.textos.icone; tipo: fimDeJogo.zerou ? "destaque" : "primario"; onClicked: fimDeJogo.salvar() }
                     Botao { text: "Ainda não"; tipo: "fantasma"; dica: "Fechar sem mudar nada (Esc)"; onClicked: fimDeJogo.close() }
                 }
             }

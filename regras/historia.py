@@ -439,6 +439,22 @@ def abandono(jogos, cartao) -> dict:
                         "motivo": " ".join((r["drop_reason"] or "").split())} for r in ordem[:5]]}
 
 
+def pos_zeramento(jogos, segundos, ano, cartao) -> dict:
+    """As horas jogadas depois de zerar. `segundos`: {id do jogo: quanto, no período}."""
+    ordem = sorted((r for r in jogos if segundos.get(r["id"], 0) >= 60), key=lambda r: (-segundos[r["id"]], catalog.key(r["name"])))
+    if not ordem:
+        return {}
+    total, maior = sum(segundos[r["id"]] for r in ordem), segundos[ordem[0]["id"]]
+    if len(ordem) == 1:
+        titulo = f"Depois de zerar {ordem[0]['name']}, você jogou mais {_horas(total)}."
+    else:
+        titulo = f"Você passou {_horas(total)} em {_jogos(len(ordem))} que já tinha zerado."
+    return {"titulo": titulo, "texto": f"O pós-zeramento conta nas suas horas{f' de {ano}' if ano else ''}, mas não no tempo que você levou para zerar.",
+            "linhas": [{"jogo": cartao(r), "nome": r["name"], "tempo": catalog.fmt_duration(segundos[r["id"]]),
+                        "total": ", ".join(x for x in (f"{catalog.fmt_duration(r['playtime_seconds'])} para zerar" if r["playtime_seconds"] else "", "100%" if r["hundred"] else "") if x),
+                        "pct": round(segundos[r["id"]] / maior * 100, 1), "destaque": segundos[r["id"]] == maior} for r in ordem[:8]]}
+
+
 # --------------------------------------------------------------------------
 # As outras telas
 # --------------------------------------------------------------------------
@@ -464,7 +480,9 @@ def ultimo_zerado(jogos, hoje) -> str:
 
 
 def biblioteca(jogos, situacao, numeros, hoje) -> str:
-    """Uma frase para cada aba da Biblioteca."""
+    """Uma frase para cada aba da Biblioteca. Os infinitos só contam na deles."""
+    if situacao != catalog.ENDLESS:
+        jogos = [r for r in jogos if r["status"] != catalog.ENDLESS]
     grupo = [r for r in jogos if r["status"] == situacao] if situacao else jogos
     if not grupo:
         return ""
@@ -479,6 +497,10 @@ def biblioteca(jogos, situacao, numeros, hoje) -> str:
         return f"{len(grupo)} abandonado{'s' if len(grupo) > 1 else ''}" + (f", {cedo} antes de completar 1 hora." if cedo else ".")
     if situacao == "backlog":
         return _espera(numeros)
+    if situacao == catalog.ENDLESS:
+        fechados = sum(1 for r in grupo if r["finished_on"])
+        return (f"{len(grupo)} infinito{'s' if len(grupo) > 1 else ''}" + (f", {fechados} finalizado{'s' if fechados > 1 else ''}" if fechados else "")
+                + (f", {_horas(segundos)} até agora." if segundos else "."))
     if situacao == "wishlist":
         muito = sum(1 for r in grupo if r["interest"] == "high")
         return f"{_jogos(len(grupo))} na lista de desejos" + (f", {muito} que você quer muito." if muito else ".")
@@ -535,8 +557,12 @@ def favoritos(escolhidos, jogos) -> dict:
     return {"titulo": titulo or "Os seus favoritos são bem diferentes entre si.", "fatos": fatos}
 
 
-def do_jogo(jogo, jogos, hoje) -> str:
-    """O lugar de um jogo na história da pessoa, em até três frases."""
+def do_jogo(jogo, jogos, hoje, depois=None, ate_o_cem=0) -> str:
+    """O lugar de um jogo na história da pessoa, em poucas frases.
+
+    `depois`: {id: segundos de pós-zeramento}; `ate_o_cem`: os deste jogo até o dia em que fez 100%."""
+    depois = depois or {}
+    mais = depois.get(jogo["id"], 0)
     frases, situacao = [], jogo["status"]
     outros = [r for r in jogos if r["id"] != jogo["id"]]
     comeco, segundos = _data(jogo["started_on"]), jogo["playtime_seconds"] or 0
@@ -554,9 +580,13 @@ def do_jogo(jogo, jogos, hoje) -> str:
         do_genero = [r["score"] for r in outros if r["status"] == "played" and r["score"] and jogo["genre"] and catalog.key(r["genre"]) == catalog.key(jogo["genre"])]
         if len(do_genero) >= 2:
             frases.append(f"Aos jogos de {jogo['genre']}, você costuma dar {catalog.fmt_number(sum(do_genero) / len(do_genero))}.")
-    com_tempo = [r["playtime_seconds"] for r in outros if r["playtime_seconds"]]
+    if mais >= 60:
+        frases.append(f"Depois de zerar, foram mais {catalog.fmt_duration(mais)}.")
+    if jogo["hundred"] and ate_o_cem >= 60 and segundos:
+        frases.append(f"Até o 100%, {catalog.fmt_duration(segundos + ate_o_cem)} ao todo.")
+    com_tempo = [s for r in outros if (s := (r["playtime_seconds"] or 0) + depois.get(r["id"], 0))]
     if segundos and situacao in ("played", "playing") and len(com_tempo) >= 5:
-        lugar = 1 + sum(1 for s in com_tempo if s > segundos)
+        lugar = 1 + sum(1 for s in com_tempo if s > segundos + mais)
         if lugar == 1:
             frases.append("É o jogo que mais tomou o seu tempo.")
         elif lugar <= 5:
@@ -594,7 +624,10 @@ def perpetuas(jogos, rejogadas, jogatinas, desde, cartao) -> dict:
     if not jogos:
         return {}
     zerados = [r for r in jogos if r["status"] == "played"]
-    segundos = sum(r["playtime_seconds"] or 0 for r in jogos) + sum(v["playtime_seconds"] or 0 for v in rejogadas)
+    depois = Counter()
+    for v in jogatinas:
+        depois[v["game_id"]] += v["seconds"] if v["post"] else 0
+    segundos = sum(r["playtime_seconds"] or 0 for r in jogos) + sum(v["playtime_seconds"] or 0 for v in rejogadas) + sum(depois.values())
     grupos = []
 
     def recorde(lista, nome, valor, *partes):
@@ -646,6 +679,7 @@ def perpetuas(jogos, rejogadas, jogatinas, desde, cartao) -> dict:
         pico = max(v["seconds"] for v in longas)
         quem = {v["game_id"] for v in longas if v["seconds"] == pico}
         recorde(marcas, "Jogatina mais longa no cronômetro", catalog.fmt_duration(pico), ("", [r for r in jogos if r["id"] in quem]))
+    extremo(marcas, "Mais tempo de pós-zeramento", jogos, lambda r: depois[r["id"]] if depois[r["id"]] >= 60 else 0, catalog.fmt_duration)
     extremo(marcas, "Mais tempo jogado antes de abandonar", [r for r in jogos if r["status"] == "dropped"], tempo_, catalog.fmt_duration)
     for nome, lista in (("Para zerar", zerar), ("Nas notas", notas_), ("Marcas", marcas)):
         if lista:

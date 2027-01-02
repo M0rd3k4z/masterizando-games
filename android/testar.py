@@ -2,7 +2,7 @@
 """Usa o aplicativo como uma pessoa usaria, num celular virtual já ligado, com jogos inventados.
 
 Uso: testar.py NOVO.apk PASTA_DAS_FOTOS [ANTIGO.apk]
-Com o ANTIGO (a 1.6, em Qt, a 1.7 ou a 2.0), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
+Com o ANTIGO (a 1.6, em Qt, a 1.7, a 2.0 ou a 2.0.1), instala primeiro ele, põe os jogos e atualiza por cima: nada pode se perder.
 """
 import os
 import re
@@ -278,7 +278,7 @@ foto("biblioteca-rolada")
 tocar("Diário", inteiro=True, ultimo=True)
 foto("diario")
 tocar("Estatísticas", inteiro=True, ultimo=True)
-for aba, telas in (("Visão geral", 5), ("Seu jeito", 3), ("Gêneros", 2), ("Consoles", 2), ("Fila", 2), ("Perpétuas", 4)):
+for aba, telas in (("Visão geral", 5), ("Seu jeito", 3), ("Gêneros", 2), ("Consoles", 2), ("Fila", 2), ("Infinitos", 1), ("Perpétuas", 4)):
     if aba != "Visão geral":
         aba_da_tela(aba)
     for n in range(telas):
@@ -366,6 +366,20 @@ tocar("Marcar como zerado")
 conferir(bool(achar("zerado. É o seu")), "o aviso de zerado aparece")
 conferir(banco("SELECT status, score, finished_on IS NOT NULL FROM games WHERE name = 'Castelo Novo'") == [("played", 9, 1)], "ficou zerado, com nota e data")
 conferir(bool(banco("SELECT completion FROM games WHERE name = 'Castelo Novo'")[0][0]), "guardou a condição de zeramento")
+antes = banco("SELECT playtime_seconds FROM games WHERE name = 'Castelo Novo'")
+rolar_e_tocar("Anotar tempo", inteiro=True)
+achar("Depois de zerar")
+tocar("Tempo jogado, horas")
+shell("input text 1")
+time.sleep(1)
+shell("input keyevent BACK")
+foto("pos-zeramento")
+tocar("Guardar", inteiro=True)
+time.sleep(1)
+conferir(banco("SELECT MAX(s.seconds) FROM sessions s JOIN games g ON g.id = s.game_id WHERE g.name = 'Castelo Novo' AND s.post = 1") == [(3600,)], "o pós-zeramento foi anotado")
+conferir(banco("SELECT playtime_seconds FROM games WHERE name = 'Castelo Novo'") == antes, "o tempo para zerar não mudou")
+rolar(True, 3)
+foto("pos-zeramento-na-pagina")
 rolar(True, 3)
 tocar("Editar", inteiro=True)
 foto("editar")
@@ -375,6 +389,54 @@ conferir(banco("SELECT COUNT(*) FROM games")[0][0] == 166, "saiu da biblioteca")
 tocar("Desfazer", inteiro=True)
 achar("voltou para a biblioteca")
 conferir(banco("SELECT status, score FROM games WHERE name = 'Castelo Novo'") == [("played", 9)], "“Desfazer” trouxe de volta")
+
+passo("Um jogo infinito")
+tocar("Castelo Novo", inteiro=True)
+tocar("Editar", inteiro=True)
+rolar_e_tocar("Infinito", inteiro=True)
+time.sleep(1)
+conferir(banco("SELECT status FROM games WHERE name = 'Castelo Novo'") == [("endless",)], "virou infinito")
+rolar(True, 4)
+tocar("Pronto", inteiro=True)
+rolar_e_tocar("Voltar a jogar", inteiro=True)      # estava zerado, com a data do fim: veio já finalizado
+time.sleep(1)
+conferir(banco("SELECT status, finished_on FROM games WHERE name = 'Castelo Novo'") == [("endless", None)], "“Voltar a jogar” tirou a data do fim")
+rolar_e_tocar("Anotar tempo", inteiro=True)
+tocar("Tempo jogado, horas")
+shell("input text 2")
+time.sleep(1)
+shell("input keyevent BACK")
+tocar("Guardar", inteiro=True)
+time.sleep(1)
+conferir(banco("SELECT MAX(s.seconds) FROM sessions s JOIN games g ON g.id = s.game_id WHERE g.name = 'Castelo Novo'") == [(7200,)], "a jogatina foi anotada")
+foto("infinito")
+tocar("Início", inteiro=True, ultimo=True)
+rolar_ate("Infinitos", inteiro=True)
+foto("inicio-infinitos")
+tocar("Estatísticas", inteiro=True, ultimo=True)
+aba_da_tela("Infinitos")
+conferir(bool(achar("nos jogos infinitos")), "as Estatísticas têm a parte deles")
+foto("estatisticas-infinitos")
+tocar("Início", inteiro=True, ultimo=True)
+rolar_ate("Infinitos", inteiro=True)
+rolar_e_tocar("Castelo Novo")
+rolar_e_tocar("Finalizar", inteiro=True)
+achar("Parou de jogar em")
+foto("finalizar")
+tocar("Marcar como finalizado")
+achar("finalizado. Ele fica em")
+conferir(banco("SELECT status, finished_on FROM games WHERE name = 'Castelo Novo'") != [("endless", None)], "ficou finalizado")
+foto("finalizado")
+tocar("Desfazer", inteiro=True)
+time.sleep(1)
+conferir(banco("SELECT status, finished_on FROM games WHERE name = 'Castelo Novo'") == [("endless", None)], "“Desfazer” reabriu o jogo")
+tocar("Estatísticas", inteiro=True, ultimo=True)
+aba_da_tela("Infinitos")
+y = achar("Infinitos", inteiro=True)[2]      # a altura das abas: as outras podem estar fora da tela
+for _ in range(3):
+    shell(f"input swipe {int(L * .25)} {y} {int(L * .8)} {y} 300")
+    time.sleep(.6)
+tocar("Visão geral", inteiro=True)
 
 passo("Fazer uma cópia e abrir no computador")
 tocar("Ajustes", inteiro=True, ultimo=True)
@@ -392,6 +454,8 @@ passo("Retrospectiva, sorteio, favoritos e filtros")
 tocar("Estatísticas", inteiro=True, ultimo=True)
 rolar(True, 3)
 tocar("Visão geral", inteiro=True)
+if time.localtime().tm_mon != 12:      # a do ano de agora só é oferecida em dezembro
+    tocar(str(int(ano) - 1), inteiro=True)
 rolar_e_tocar("Retrospectiva")
 achar("Salvar imagem")
 for n in range(6):
@@ -466,7 +530,7 @@ time.sleep(2)
 tocar("Biblioteca", inteiro=True, ultimo=True)
 rolar(vezes=8)
 tocar("Todos", inteiro=True)      # a Biblioteca abre no ano de agora; "Todos" junta os outros
-conferir(bool(achar("167 jogos")), "a Biblioteca continua inteira")
+conferir(bool(achar("166 jogos")), "a Biblioteca continua inteira, com o infinito à parte")
 foto("biblioteca-todos-os-anos")
 conferir(ID not in quedas(), "nenhuma queda")
 shell("input keyevent 3")      # o ícone na lista de aplicativos do aparelho

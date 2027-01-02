@@ -83,7 +83,7 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
                     }
                 }
             }
-            val historiaDele = remember(t, j) { Historia.doJogo(j, t.jogos, t.hoje) }      // o lugar deste jogo na sua história
+            val historiaDele = remember(t, j) { Historia.doJogo(j, t) }      // o lugar deste jogo na sua história
             if (!editando && historiaDele.isNotEmpty()) Rotulo(historiaDele, n = 20, linhas = 12, linha = 1.3f)
             if (editando) {
                 Paragrafo("Cada mudança se salva sozinha.", cor = c.fraco)
@@ -92,10 +92,14 @@ fun TelaJogo(cb: Cerebro, t: Tudo, lugar: Lugar) {
             } else Botao("Editar", "pencil", m = Modifier.fillMaxWidth()) { editando = true }
 
             val meu = cb.contagem?.jogo == j.id
-            if (j.situacao == "playing" || meu) Painel(if (meu) "Jogando agora" else "Hora de jogar", "timer") {
+            if (j.finalizado) Botao("Voltar a jogar", "rotate-ccw", m = Modifier.fillMaxWidth()) { terminar { cb.salvar(j.id, "finished_on" to "") } }
+            val zerado = j.situacao == "played"
+            if (j.situacao == "playing" || (zerado && !editando) || (j.infinito && !j.finalizado) || meu) Painel(if (meu) "Jogando agora" else if (zerado) "Pós-zeramento" else "Hora de jogar", "timer") {
+                if (zerado && !meu) Paragrafo("Continua jogando? O tempo daqui fica à parte do que você levou para zerar.", cor = c.fraco)
                 if (meu) Rotulo(horaExata(cb.segundos), n = 38, titulo = true, cor = if (cb.contagem?.contando == true) c.agora else c.fraco)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BotoesDoCronometro(j.id, anotar = true) }
                 if (j.progresso >= 0) { Progresso(j.progresso / 100f); Rotulo("${j.progresso}% da estimativa, ${j.falta}", n = 13, cor = c.fraco) } else if (j.falta.isNotEmpty()) Rotulo(j.falta, n = 13, cor = c.fraco)
+                if (j.infinito && !j.finalizado) Botao("Finalizar", "circle-check", Tipo.CONTORNO, Modifier.fillMaxWidth()) { terminar { cb.finalizei(j.id) } }
                 if (j.situacao == "playing") {
                     Botao("Zerado", "flag", Tipo.CONTORNO, Modifier.fillMaxWidth()) { terminar { cb.zerei(j.id) } }
                     Botao("Dropar", "circle-x", m = Modifier.fillMaxWidth()) { terminar { cb.abandonei(j.id) } }
@@ -146,6 +150,7 @@ fun historico(j: Jogo, rejogadas: List<Rejogada>, registro: List<Registro>): Lis
     diaLocal(j.criado)?.let { d -> val onde = SITUACOES[registro.firstOrNull { it.tipo == "added" }?.para]; add(Triple(d, "plus", "Adicionado à biblioteca" + if (onde != null) " ($onde)" else "")) }
     if (j.comecou != null) add(Triple(j.comecou!!, "circle-play", "Começou a jogar"))
     if (j.terminou != null && (j.situacao == "played" || j.situacao == "dropped")) add(Triple(j.terminou!!, if (j.situacao == "played") "circle-check" else "circle-x", if (j.situacao == "played") "Zerou" else "Abandonou"))
+    if (j.finalizado) add(Triple(j.terminou!!, "circle-check", "Finalizou"))
     if (j.cem && j.cemEm != null) add(Triple(j.cemEm!!, "trophy", "Fez 100%"))
     for (r in rejogadas) (r.terminou ?: r.comecou)?.let { add(Triple(it, "repeat", "Rejogou" + if (r.segundos != null) " (${duracao(r.segundos)})" else "")) }
     val datas = mapOf("playing" to j.comecou, "played" to j.terminou, "dropped" to j.terminou)
@@ -155,10 +160,12 @@ fun historico(j: Jogo, rejogadas: List<Rejogada>, registro: List<Registro>): Lis
 @Composable
 private fun Fatos(j: Jogo) {
     val l = buildList {
-        if (j.comecou != null) add("Iniciado em" to dataParaLer(j.comecou))
+        if (j.comecou != null) add((if (j.infinito && !j.finalizado) "Jogando desde" else "Iniciado em") to dataParaLer(j.comecou))
         if (j.terminou != null) add((if (j.situacao == "dropped") "Abandonado em" else "Finalizado em") to dataParaLer(j.terminou))
-        if (j.segundos != null) add("Tempo jogado" to horasExatas(j.segundos))
-        if (j.estimados != null) add("Duração estimada" to j.duracaoEstimada)
+        val partido = j.depois > 0 && !j.infinito      // um infinito não se zera: é tudo um tempo só
+        if (j.segundos != null || (j.infinito && j.depois > 0)) add((if (partido) "Para zerar" else "Tempo jogado") to horasExatas((j.segundos ?: 0) + if (partido) 0 else j.depois))
+        if (partido) { add("Depois de zerar" to horasExatas(j.depois)); if (j.segundos != null) add("Ao todo" to horasExatas(j.segundos!! + j.depois)) }
+        if (j.estimados != null && !j.infinito) add("Duração estimada" to j.duracaoEstimada)
         if (j.dificuldade != null) add("Dificuldade" to "${j.dificuldade} · ${DIFICULDADES[j.dificuldade]?.first.orEmpty()}")
         if (j.naFila) add("Vontade de jogar" to VONTADES[j.vontade.orEmpty()].orEmpty())
         if (j.conclusao != null) add("Condição de zeramento" to j.conclusao!!)
@@ -174,9 +181,9 @@ private fun Jogatinas(cb: Cerebro, t: Tudo, j: Jogo, editando: Boolean) {
     var todas by remember(j.id) { mutableStateOf(false) }
     Painel("Histórico de jogatinas", "timer") {
         Paragrafo(if (l.isEmpty()) "Cada jogatina que você concluir no cronômetro ou anotar aparece aqui, com o dia e o tempo exato."
-            else "${plural(l.size, "jogatina", "jogatinas")}, ${horasExatas(l.sumOf { it.segundos })} ao todo. Já está somado no tempo jogado.", cor = cara.fraco)
+            else "${plural(l.size, "jogatina", "jogatinas")}, ${horasExatas(l.sumOf { it.segundos })} ao todo. " + if (j.depois > 0) "O que é de depois de zerar fica à parte do tempo que você levou para zerar." else "Já está somado no tempo jogado.", cor = cara.fraco)
         for (s in if (todas) l else l.take(6)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Rotulo(dataParaLer(s.dia), Modifier.weight(1f), cor = cara.texto2)
+            Column(Modifier.weight(1f)) { Rotulo(dataParaLer(s.dia), cor = cara.texto2); if (s.depois) Rotulo("depois de zerar", n = 12, cor = cara.fraco) }
             Rotulo(horasExatas(s.segundos), peso = Peso.FORTE)
             if (editando) {
                 Botao(icone = "pencil", tipo = Tipo.FANTASMA, dica = "Corrigir a jogatina de ${dataParaLer(s.dia)}", compacto = true) { cb.janela = Janela.Corrigir(s) }

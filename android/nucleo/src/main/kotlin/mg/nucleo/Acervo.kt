@@ -91,10 +91,12 @@ class Acervo(val pasta: File, val abre: AbreBanco) : AutoCloseable {
         Ritmo.abrirOAno(banco)      // também com o aplicativo aberto na virada
         val fila = Dados.fila(banco).withIndex().associate { it.value to it.index + 1 }
         val linhas = banco.ler("SELECT * FROM games")
-        return Tudo(linhas.map { jogo(it, fila[it.id] ?: 0) }, Dados.rejogadas(banco).map(::rejogada), Dados.jogatinas(banco).map(::jogatina),
+        val vezes = Dados.jogatinas(banco).map(::jogatina)
+        val depois = vezes.filter { it.depois }.groupingBy { it.jogo }.fold(0L) { s, v -> s + v.segundos }
+        return Tudo(linhas.map { jogo(it, fila[it.id] ?: 0, depois[it.id] ?: 0) }, Dados.rejogadas(banco).map(::rejogada), vezes,
             Dados.registro(banco).map(::registro), listas(linhas), banco.ler("SELECT position, game_id FROM top10 ORDER BY position").associate { it.numero("position")!!.toInt() to it.numero("game_id")!! },
             Ritmo.viradas(banco), banco.ler("SELECT key, value FROM settings WHERE key LIKE 'goal_%'").mapNotNull { l -> l.texto("key").removePrefix("goal_").toIntOrNull()?.let { it to maxOf(0, l.texto("value").toIntOrNull() ?: 0) } }.toMap(),
-            ajuste("journey_start")?.ifEmpty { null }).also { it.porDia }      // a conta dos dias fica pronta aqui, fora da linha que desenha a tela
+            ajuste("journey_start")?.ifEmpty { null }).also { it.comFim.porDia; it.soInfinitos.porDia }      // a conta dos dias fica pronta aqui, fora da linha que desenha a tela
     }
 
     /** As listas salvas mais os valores que já estão em uso. */
@@ -298,6 +300,13 @@ class Acervo(val pasta: File, val abre: AbreBanco) : AutoCloseable {
         val antes = estado(jogo)
         val salvo = salvar(jogo, campos + ("status" to situacao))
         salvo to ficha(jogo, antes, estado(jogo))
+    }
+
+    /** Fecha um jogo infinito na data dada, com tempo, nota e opinião. */
+    fun finalizar(jogo: Long, campos: Map<String, String?>): Pair<Salvo, Ficha> {
+        if (linha(jogo)["status"] != INFINITO) throw Aviso("Só dá para finalizar os jogos infinitos.")
+        if (campos["finished_on"].isNullOrBlank()) throw Aviso("Informe quando você parou de jogar.")
+        return mudarSituacao(jogo, INFINITO, campos)
     }
 
     private class Estado(val campos: Linha, val mudado: String, val fila: List<Long>, val registro: List<Long>)

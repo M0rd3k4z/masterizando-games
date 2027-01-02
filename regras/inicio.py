@@ -63,7 +63,8 @@ class Inicio:
         today = date.today()
         with self.db() as db:
             rows, replays, activity, queue = self._everything(db)
-            sessions = store.list_sessions(db)
+            sessions = self._jogatinas(db, rows)
+            infinitos = self.infinitos_do_inicio(db, today, queue)
             top10 = store.get_top10(db)
             year = self._year_block(rows, replays, db, today)
             horas = self.horas_do_ano(db, today.year, rows, replays)
@@ -96,7 +97,8 @@ class Inicio:
                           key=lambda r: (r["finished_on"] or r["started_on"] or "", r["updated_at"] or ""), reverse=True)
         numbers = resumos.queue_numbers(rows, today)
         return {
-            "hasData": bool(rows), "total": len(rows),
+            "hasData": bool(rows or infinitos), "total": len(rows),
+            "infinitos": infinitos,
             "counts": {s: len(by_status[s]) for s in catalog.STATUSES},
             "time": catalog.fmt_hours(resumos.total_seconds(rows, replays)),
             "hundredCount": len(hundred),

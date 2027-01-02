@@ -618,6 +618,16 @@ class Ponte(QObject):
         self.notice.emit("undo", f"“{result['game']['name']}” agora está em Abandonado.", "Desfazer", f"undo:{token}")
         return result
 
+    @Slot(int, "QVariant", result="QVariant")
+    @_safe
+    def endGame(self, game_id, data):
+        """"Finalizar" um jogo infinito: ele fica guardado no ano em que terminou, e dá para desfazer."""
+        result, undo = self.svc.finalizar(game_id, _plain(data) or {})
+        token = self._remember_undo(undo)
+        self.dataChanged.emit()
+        self.notice.emit("undo", f"“{result['game']['name']}” finalizado. Ele fica em {result['game']['finishedOn'][-4:]}.", "Desfazer", f"undo:{token}")
+        return result
+
     @Slot(int, result="QVariant")
     @_safe
     def touchGame(self, game_id):
@@ -756,12 +766,17 @@ class Ponte(QObject):
         """O tempo contado, separado para os três campos: {h, m, s}."""
         return clock_parts(self.svc.stopwatch_seconds())
 
+    @staticmethod
+    def _total_de(game, post) -> str:
+        return f"Depois de zerar: {game['postTime']}." if post and game["postTime"] else f"Total: {game['playtimeEdit']}."
+
     @Slot("QVariant", result="QVariant")
     @_safe
     def finishStopwatch(self, data):
+        post = self.svc.stopwatch()["post"]
         game = self.svc.finish_stopwatch(_plain(data) or {})
         self.dataChanged.emit()
-        self.notice.emit("ok", f"Tempo guardado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
+        self.notice.emit("ok", f"Tempo guardado em “{game['name']}”. {self._total_de(game, post)}", "", "")
         return {"game": game}
 
     @Slot(result="QVariant")
@@ -774,9 +789,10 @@ class Ponte(QObject):
     @Slot(int, "QVariant", result="QVariant")
     @_safe
     def addTime(self, game_id, data):
-        game = self.svc.add_time(game_id, _plain(data) or {})
+        data = _plain(data) or {}
+        game = self.svc.add_time(game_id, data)
         self.dataChanged.emit()
-        self.notice.emit("ok", f"Tempo anotado em “{game['name']}”. Total: {game['playtimeEdit']}.", "", "")
+        self.notice.emit("ok", f"Tempo anotado em “{game['name']}”. {self._total_de(game, data.get('post'))}", "", "")
         return {"game": game}
 
     @Slot(int, "QVariant", result="QVariant")

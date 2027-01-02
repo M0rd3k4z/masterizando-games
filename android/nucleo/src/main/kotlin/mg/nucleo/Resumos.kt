@@ -23,12 +23,13 @@ object Resumos {
         val porId = jogos.associateBy { it.id }
         val e = ArrayList<Evento>()
         for (j in jogos) {
+            if (j.infinito) continue      // de um jogo infinito, o diário só conta as jogatinas
             if (j.comecou != null && j.comecou != j.terminou) e += Evento(j.comecou, "started", j)
             if (j.terminou != null && (j.situacao == "played" || j.situacao == "dropped")) e += Evento(j.terminou, if (j.situacao == "played") "finished" else "dropped", j)
             if (j.cem && j.cemEm != null) e += Evento(j.cemEm, "hundred", j)
         }
         for (r in rejogadas) {
-            val j = porId[r.jogo] ?: continue
+            val j = porId[r.jogo]?.takeUnless { it.infinito } ?: continue
             e += Evento(r.terminou ?: r.comecou ?: continue, "replay", j, r)
         }
         val dias = LinkedHashMap<Pair<String, Long>, Long>()

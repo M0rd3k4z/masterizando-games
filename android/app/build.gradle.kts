@@ -23,7 +23,7 @@ android {
         // -Pteste: outro endereço e outro nome, para experimentar uma versão nova sem encostar na que já está no aparelho.
         val teste = project.hasProperty("teste")
         if (teste) applicationIdSuffix = ".teste"
-        manifestPlaceholders["nome"] = if (teste) "MG 2.0 teste" else "Masterizando Games"
+        manifestPlaceholders["nome"] = if (teste) "MG teste" else "Masterizando Games"
         minSdk = 29
         targetSdk = 35
         versionCode = versao.split(".").map { it.toInt() }.let { it[0] * 10_000 + it[1] * 100 + (it.getOrNull(2) ?: 0) }

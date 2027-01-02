@@ -53,6 +53,8 @@ EDITABLE_FIELDS = (
 # Colunas que outras tabelas ganharam depois da primeira versão.
 EXTRA_COLUMNS = {
     "achievements": {"kind": "TEXT NOT NULL DEFAULT 'manual'"},  # 'manual' ou 'hundred' (automática)
+    # 1: pós-zeramento, jogado depois de zerar. É a única jogatina que não está somada em games.playtime_seconds.
+    "sessions": {"post": "INTEGER NOT NULL DEFAULT 0"},
 }
 HUNDRED_TITLE = "100% concluído"
 TRASH_DAYS = 30
@@ -110,7 +112,8 @@ CREATE TABLE IF NOT EXISTS replays (
     note             TEXT,
     created_at       TEXT NOT NULL
 );
--- Cada vez que a pessoa jogou, com o tempo exato. O tempo daqui já está somado em games.playtime_seconds.
+-- Cada vez que a pessoa jogou, com o tempo exato. O tempo daqui já está somado em games.playtime_seconds (menos o de
+-- pós-zeramento: veja EXTRA_COLUMNS).
 CREATE TABLE IF NOT EXISTS sessions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     game_id    INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
@@ -514,10 +517,15 @@ def list_sessions(db, game_id=None):
     return db.execute("SELECT * FROM sessions WHERE game_id = ? ORDER BY day DESC, id DESC", (game_id,)).fetchall()
 
 
-def add_session(db, game_id, day, seconds, created_at=None) -> int:
-    cur = db.execute("INSERT INTO sessions (game_id, day, seconds, created_at) VALUES (?, ?, ?, ?)",
-                     (game_id, day, int(seconds), created_at or now_iso()))
+def add_session(db, game_id, day, seconds, created_at=None, post=False) -> int:
+    cur = db.execute("INSERT INTO sessions (game_id, day, seconds, created_at, post) VALUES (?, ?, ?, ?, ?)",
+                     (game_id, day, int(seconds), created_at or now_iso(), int(bool(post))))
     return cur.lastrowid
+
+
+def post_totals(db) -> dict:
+    """{id do jogo: segundos jogados depois de zerar}."""
+    return {r[0]: r[1] for r in db.execute("SELECT game_id, SUM(seconds) FROM sessions WHERE post GROUP BY game_id")}
 
 
 # --------------------------------------------------------------------------
@@ -603,7 +611,7 @@ def restore_from_trash(db, trash_id):
     for replay in data.get("replays") or []:
         add_replay(db, game_id, replay, created_at=replay.get("created_at"))
     for session in data.get("sessions") or []:
-        add_session(db, game_id, session["day"], session["seconds"], created_at=session.get("created_at"))
+        add_session(db, game_id, session["day"], session["seconds"], created_at=session.get("created_at"), post=session.get("post"))
     for activity_id in data.get("activity") or []:
         db.execute("UPDATE activity SET game_id = ? WHERE id = ? AND game_id IS NULL", (game_id, activity_id))
     if data.get("removed_activity"):

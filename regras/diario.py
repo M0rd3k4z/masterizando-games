@@ -15,8 +15,8 @@ class Diario:
     def diary(self, args=None) -> dict:
         args = args or {}
         with self.db() as db:
-            rows, replays, _activity, queue = self._everything(db)
-            sessions = store.list_sessions(db)
+            rows, replays = db.execute("SELECT * FROM games").fetchall(), store.list_replays(db)
+            queue, sessions = store.queue_map(db), store.list_sessions(db)
         este = str(date.today().year)
         # a tela começa sempre no ano de agora, mesmo que ele ainda esteja em branco
         data = resumos.diary(rows, replays, args.get("year"), args.get("kind") or "", sessions=sessions, este=este if args.get("esteAno") else "")

@@ -38,6 +38,8 @@ def events(rows, replays=(), sessions=()) -> list:
     by_id = {r["id"]: r for r in rows}
     out = []
     for r in rows:
+        if r["status"] == catalog.ENDLESS:
+            continue      # de um jogo infinito, o diário só conta as jogatinas
         if r["started_on"] and r["started_on"] != r["finished_on"]:
             out.append({"date": r["started_on"], "kind": "started", "game": r})
         if r["finished_on"] and r["status"] in ("played", "dropped"):
@@ -48,7 +50,7 @@ def events(rows, replays=(), sessions=()) -> list:
     for replay in replays:
         game = by_id.get(replay["game_id"])
         when = replay["finished_on"] or replay["started_on"]
-        if game is not None and when:
+        if game is not None and when and game["status"] != catalog.ENDLESS:
             out.append({"date": when, "kind": "replay", "game": game, "replay": replay})
     days = Counter()
     for session in sessions:

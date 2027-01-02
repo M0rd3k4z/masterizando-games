@@ -35,7 +35,7 @@ data class DiarioDaHistoria(val titulo: String, val texto: String, val meses: Li
 /** Tudo o que as Estatísticas contam de um ano. */
 class Livro(val ano: String, val este: Boolean, val anos: List<String>, val abertura: Trecho?, val passagem: Passagem?, val meses: MesesDaHistoria?, val tempo: Trecho?, val notas: NotasDaHistoria?, val adiante: Trecho?,
             val generos: Tabela?, val subgeneros: List<Pair<String, List<Fato>>>, val consoles: Tabela?, val dificuldade: Trecho?, val comecoAoFim: Trecho?, val duracaoNota: Trecho?, val diaSemana: Trecho?, val abandono: Trecho?,
-            val fila: Trecho, val saldo: Trecho?, val duracao: Trecho?, val jogos: List<Jogo>)
+            val fila: Trecho, val saldo: Trecho?, val duracao: Trecho?, val jogos: List<Jogo>, val infinitos: Infinitos.Resumo?, val posZeramento: Trecho?)
 
 /** As frases saem dos dados. Igual ao regras/historia.py do computador: ferramentas/prova.py compara palavra por palavra. */
 object Historia {
@@ -44,7 +44,7 @@ object Historia {
     private val DIAS = listOf("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")
 
     private fun jogos(n: Int) = plural(n, "jogo", "jogos")
-    private fun porExtenso(s: Long): String = if (s < 3600) plural(maxOf(1, arredondar(s / 60.0)).toInt(), "minuto", "minutos") else plural(arredondar(s / 3600.0).toInt(), "hora", "horas")
+    internal fun porExtenso(s: Long): String = if (s < 3600) plural(maxOf(1, arredondar(s / 60.0)).toInt(), "minuto", "minutos") else plural(arredondar(s / 3600.0).toInt(), "hora", "horas")
     private fun parte(s: Long, total: Long) = if (s < 3600) "São ${porExtenso(s)} de um total de ${porExtenso(total)}." else "São ${arredondar(s / 3600.0)} das suas ${porExtenso(total)}."
     private fun <T> maiores(m: Map<T, Int>): List<T> { val pico = m.values.maxOrNull() ?: 0; return m.filter { it.value == pico && pico > 0 }.keys.toList() }
     private fun maiuscula(t: String) = t.replaceFirstChar { it.uppercase() }
@@ -275,6 +275,18 @@ object Historia {
             largados.sortedWith(compareBy<Jogo> { it.motivo.isNullOrBlank() }.thenByDescending { dia(it.terminou) ?: LocalDate.MIN }).take(5).map { Fato(it.nome, it.tempo, jogo = it, extra = limpo(it.motivo)) })
     }
 
+    /** As horas jogadas depois de zerar. `tempo`: {jogo: quanto, no período}. */
+    fun posZeramento(l: List<Jogo>, tempo: Map<Long, Long>, ano: String): Trecho? {
+        fun s(j: Jogo) = tempo[j.id] ?: 0
+        val ordem = l.filter { s(it) >= 60 }.sortedWith(compareBy({ -s(it) }, { chave(it.nome) }))
+        if (ordem.isEmpty()) return null
+        val total = ordem.sumOf(::s)
+        val maior = s(ordem[0])
+        return Trecho(if (ordem.size == 1) "Depois de zerar ${ordem[0].nome}, você jogou mais ${porExtenso(total)}." else "Você passou ${porExtenso(total)} em ${jogos(ordem.size)} que já tinha zerado.",
+            "O pós-zeramento conta nas suas horas de $ano, mas não no tempo que você levou para zerar.",
+            ordem.take(8).map { j -> Fato(j.nome, duracao(s(j)), f(s(j), maior), s(j) == maior, j, listOfNotNull(j.segundos?.let { "${duracao(it)} para zerar" }, if (j.cem) "100%" else null).joinToString(", ")) })
+    }
+
     // ---------- As outras telas ----------
     fun metaDoAno(feitos: Int, meta: Int, hoje: LocalDate): String {
         if (meta <= 0) return if (hoje.monthValue == 1) "Quantos jogos você quer zerar em ${hoje.year}?" else ""
@@ -288,7 +300,9 @@ object Historia {
     fun ultimoZerado(l: List<Jogo>, hoje: LocalDate): String =
         l.filter { it.situacao == "played" }.mapNotNull { dia(it.terminou) }.filter { it <= hoje }.maxOrNull()?.let { "o último foi ${haQuantoTempo(ChronoUnit.DAYS.between(it, hoje))}" }.orEmpty()
 
-    fun biblioteca(l: List<Jogo>, situacao: String, q: Resumos.NumerosDaFila, hoje: LocalDate): String {
+    /** Os infinitos só contam na aba deles. */
+    fun biblioteca(todos: List<Jogo>, situacao: String, q: Resumos.NumerosDaFila, hoje: LocalDate): String {
+        val l = if (situacao == INFINITO) todos else todos.filterNot { it.infinito }
         val g = if (situacao.isEmpty()) l else l.filter { it.situacao == situacao }
         if (g.isEmpty()) return ""
         val s = g.sumOf { it.segundos ?: 0 }
@@ -298,6 +312,7 @@ object Historia {
             "playing" -> "$n em andamento" + if (s > 0) ", ${porExtenso(s)} até agora." else "."
             "dropped" -> "$n abandonado${if (n > 1) "s" else ""}" + g.count { (it.segundos ?: 0) in 1 until 3600 }.let { if (it > 0) ", $it antes de completar 1 hora." else "." }
             "backlog" -> espera(q)
+            INFINITO -> "$n infinito${if (n > 1) "s" else ""}" + g.count { it.finalizado }.let { if (it > 0) ", $it finalizado${if (it > 1) "s" else ""}" else "" } + if (s > 0) ", ${porExtenso(s)} até agora." else "."
             "wishlist" -> "${jogos(n)} na lista de desejos" + g.count { it.vontade == "high" }.let { if (it > 0) ", $it que você quer muito." else "." }
             else -> {
                 val zerados = l.count { it.situacao == "played" }
@@ -346,8 +361,10 @@ object Historia {
         return titulo.ifEmpty { "Os seus favoritos são bem diferentes entre si." } to fatos
     }
 
+    fun doJogo(j: Jogo, t: Tudo): String = if (j.infinito) Infinitos.doJogo(j, t) else doJogo(j, t.comFim.jogos, t.hoje, j.cemEm?.let { cem -> t.jogatinas.filter { it.jogo == j.id && it.depois && it.dia <= cem }.sumOf { it.segundos } } ?: 0)
+
     /** O lugar de um jogo na história da pessoa. */
-    fun doJogo(j: Jogo, l: List<Jogo>, hoje: LocalDate): String {
+    fun doJogo(j: Jogo, l: List<Jogo>, hoje: LocalDate, ateOCem: Long = 0): String {
         val outros = l.filter { it.id != j.id }
         val s = j.segundos ?: 0
         val comecou = dia(j.comecou)
@@ -362,9 +379,11 @@ object Historia {
             val doGenero = if (j.genero == null) emptyList() else outros.filter { it.situacao == "played" && it.nota != null && chave(it.genero) == chave(j.genero) }.map { it.nota!! }
             if (doGenero.size >= 2) x += "Aos jogos de ${j.genero}, você costuma dar ${numeroComVirgula(doGenero.sum().toDouble() / doGenero.size)}."
         }
-        val tempos = outros.mapNotNull { it.segundos }
+        if (j.depois >= 60) x += "Depois de zerar, foram mais ${duracao(j.depois)}."
+        if (j.cem && ateOCem >= 60 && s > 0) x += "Até o 100%, ${duracao(s + ateOCem)} ao todo."
+        val tempos = outros.map { (it.segundos ?: 0) + it.depois }.filter { it > 0 }
         if (s > 0 && (j.situacao == "played" || j.situacao == "playing") && tempos.size >= 5) {
-            val lugar = 1 + tempos.count { it > s }
+            val lugar = 1 + tempos.count { it > s + j.depois }
             if (lugar == 1) x += "É o jogo que mais tomou o seu tempo." else if (lugar <= 5) x += "É o ${lugar}º jogo que mais tomou o seu tempo."
         }
         val n = outros.mapNotNull { it.nota }
@@ -423,8 +442,9 @@ object Historia {
             val quem = longas.filter { it.segundos == pico }.mapTo(HashSet()) { it.jogo }
             marcas += recorde("Jogatina mais longa no cronômetro", duracao(pico), listOf("" to l.filter { it.id in quem }))
         }
+        extremo("Mais tempo de pós-zeramento", l, { if (it.depois >= 60) it.depois else 0 }, ::duracao)?.let { marcas += it }
         extremo("Mais tempo jogado antes de abandonar", l.filter { it.situacao == "dropped" }, { it.segundos ?: 0 }, ::duracao)?.let { marcas += it }
-        val s = Resumos.somar(l, t.rejogadas)
+        val s = Resumos.somar(l, t.rejogadas) + l.sumOf { it.depois }
         val desde = (listOf(t.jornada) + l.flatMap { listOf(it.comecou, it.terminou) }).filter { dia(it) != null }.minByOrNull { it!! }
         val cem = l.count { it.cem }
         return Perpetuas((if (desde != null) "Desde ${dataParaLer(desde)}, você" else "Você") + (if (zerados.isNotEmpty()) " zerou ${jogos(zerados.size)}" else " ainda não zerou nenhum jogo") + (if (s >= 60) " e passou ${porExtenso(s)} jogando" else "") + ".",
@@ -435,11 +455,12 @@ object Historia {
     // ---------- Tudo de um ano ----------
     fun anosComDados(t: Tudo): List<String> {
         val este = t.hoje.year.toString()
-        return (t.jogos.flatMap { listOfNotNull(it.terminou, it.comecou) }.map { it.take(4) }.filter { it <= este } + t.jogatinas.map { it.dia.take(4) }.filter { it.isNotEmpty() } + if (t.jogos.isNotEmpty()) listOf(este) else emptyList()).distinct().sortedDescending()
+        return (t.comFim.jogos.flatMap { listOfNotNull(it.terminou, it.comecou) }.map { it.take(4) }.filter { it <= este } + t.jogatinas.map { it.dia.take(4) }.filter { it.isNotEmpty() } + if (t.jogos.isNotEmpty()) listOf(este) else emptyList()).distinct().sortedDescending()
     }
 
     /** Um jogo zerado ou abandonado é do ano em que terminou. O que está em andamento e a fila são do ano de agora. */
-    fun livro(t: Tudo, ano: String): Livro {
+    fun livro(tudo: Tudo, ano: String): Livro {
+        val t = tudo.comFim
         val este = ano == t.hoje.year.toString()
         val horas = Ritmo.horasDoAno(t, ano)
         val l = t.jogos.filter { if (it.situacao == "played" || it.situacao == "dropped") it.terminou?.take(4) == ano else este }
@@ -447,9 +468,10 @@ object Historia {
         val noAno: (Jogo) -> Long = { horas[it.id] ?: 0 }
         val g = grupos(zerados, noAno) { it.genero }
         val q = Resumos.numerosDaFila(t.jogos, t.hoje)
-        return Livro(ano, este, anosComDados(t), if (t.jogos.isEmpty()) null else abertura(l, horas.values.sum(), ano, t.metas[ano.toInt()] ?: 0, t.hoje),
+        return Livro(ano, este, anosComDados(tudo), if (t.jogos.isEmpty()) null else abertura(l, horas.values.sum(), ano, t.metas[ano.toInt()] ?: 0, t.hoje),
             if (este) passagem(t.jogos, t.viradas.firstOrNull { it.limite.year == t.hoje.year }?.foto.orEmpty(), ano) else null, meses(l, ano), tempo(t.jogos, horas), notas(l), if (este) adiante(l, q, ano) else null,
             generos(g), g.mapNotNull { x -> grupos(zerados.filter { chave(it.genero) == chave(x.nome) }, noAno) { it.subgenero ?: "Sem subgênero" }.takeIf { it.size > 1 }?.let { s -> x.nome to s.map { Fato(it.nome, "${it.jogos}", f(it.jogos, s[0].jogos), it === s[0] && s[1].jogos < s[0].jogos) } } },
-            consoles(grupos(zerados, noAno) { it.console }), dificuldade(l), doComecoAoFim(l), duracaoENota(l), diaDaSemana(l), abandono(l), fila(q), saldo(Resumos.saldo(t, t.hoje)), duracaoDaFila(t.jogos), l)
+            consoles(grupos(zerados, noAno) { it.console }), dificuldade(l), doComecoAoFim(l), duracaoENota(l), diaDaSemana(l), abandono(l), fila(q), saldo(Resumos.saldo(t, t.hoje)), duracaoDaFila(t.jogos), l, Infinitos.resumo(tudo, ano),
+            posZeramento(t.jogos, t.jogatinas.filter { it.depois && it.dia.take(4) == ano }.groupBy { it.jogo }.mapValues { (_, v) -> v.sumOf { it.segundos } }, ano))
     }
 }

@@ -17,6 +17,7 @@ QtObject {
     signal focusSearch()
     signal askFinish(int id)             // abrir a janela "Zerei"
     signal askDrop(int id)               // abrir a janela "Abandonei"
+    signal askEnd(int id)                // abrir a janela "Finalizar" de um jogo infinito
     signal askTime(int id)               // abrir "Quanto você jogou?" para anotar um tempo
     signal askStop()                     // parar o cronômetro e conferir o tempo
     signal askSuggest()                  // abrir "O que jogar agora"
